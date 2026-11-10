@@ -17,7 +17,7 @@ public static class LevelLayerMenu
             var g = active.GetComponentInParent<Grid>();
             if (g != null) return g;
         }
-        return Object.FindFirstObjectByType<Grid>();
+        return Object.FindAnyObjectByType<Grid>();
     }
 
     static Tilemap[] Layers(Grid grid) =>

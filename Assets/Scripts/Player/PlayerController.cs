@@ -25,6 +25,10 @@ public class PlayerController : MonoBehaviour
     [SerializeField] float coyoteTime = 0.1f;
     [SerializeField] float jumpBuffer = 0.1f;
 
+    [Header("Dimension")]
+    [Tooltip("Layer of the projected colliders used in 2D mode.")]
+    [SerializeField] string flat2DLayer = "Flat2D";
+
     [Header("Visual")]
     [SerializeField] Transform visual;
     [SerializeField] Animator animator;
@@ -68,11 +72,37 @@ public class PlayerController : MonoBehaviour
         moveAction?.Enable();
         jumpAction?.Enable();
         DimensionManager.Changed += OnDimensionChanged;
+        DimensionManager.Validators.Add(CanEnterMode);
     }
 
     void OnDisable()
     {
         DimensionManager.Changed -= OnDimensionChanged;
+        DimensionManager.Validators.Remove(CanEnterMode);
+    }
+
+    /// <summary>
+    /// Refuses switching to 2D when the player's capsule would overlap a projected block,
+    /// i.e. a block in another Z layer that lines up with the player when seen from the front.
+    /// </summary>
+    public bool CanEnterMode(DimensionMode target)
+    {
+        if (target != DimensionMode.Mode2D) return true;
+        return !OverlapsLayer(flat2DLayer);
+    }
+
+    bool OverlapsLayer(string layerName)
+    {
+        int layer = LayerMask.NameToLayer(layerName);
+        if (layer < 0) return false;
+        // Shrink slightly so resting on the floor or touching a wall doesn't count as overlap.
+        const float shrink = 0.05f;
+        float radius = controller.radius - shrink;
+        Vector3 center = transform.TransformPoint(controller.center);
+        float half = Mathf.Max(controller.height * 0.5f - controller.radius - shrink, 0f);
+        Vector3 bottom = center - Vector3.up * half;
+        Vector3 top = center + Vector3.up * half;
+        return Physics.CheckCapsule(bottom, top, radius, 1 << layer, QueryTriggerInteraction.Ignore);
     }
 
     void OnDimensionChanged(DimensionMode mode)
