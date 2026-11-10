@@ -1,0 +1,164 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// Block-world platformer movement on a CharacterController.
+// The capsule is 2 blocks tall and stepOffset is tiny, so climbing a 1-block ledge needs a jump.
+// 3D mode: WASD relative to the camera on the XZ plane. 2D mode: A/D only, Z locked.
+[RequireComponent(typeof(CharacterController))]
+public class PlayerController : MonoBehaviour
+{
+    [Header("Input")]
+    [SerializeField] InputActionAsset actions;
+    [SerializeField] string moveActionPath = "Player/Move";
+    [SerializeField] string jumpActionPath = "Player/Jump";
+
+    [Header("Movement")]
+    [SerializeField] float moveSpeed = 5f;
+    [SerializeField] float acceleration = 40f;
+
+    [Header("Jump")]
+    [Tooltip("Apex height in blocks. Must be above 1 to climb a 1-block ledge and below 2 to block 2-block walls.")]
+    [SerializeField] float jumpHeight = 1.4f;
+    [SerializeField] float gravity = 25f;
+    [SerializeField] float maxFallSpeed = 30f;
+    [SerializeField] float coyoteTime = 0.1f;
+    [SerializeField] float jumpBuffer = 0.1f;
+
+    [Header("Visual")]
+    [SerializeField] Transform visual;
+    [SerializeField] Animator animator;
+    [SerializeField] Transform cameraTransform;
+
+    // Test hooks: lets editor scripts drive the player without a keyboard.
+    [NonSerialized] public bool useDebugInput;
+    [NonSerialized] public Vector2 debugMove;
+    [NonSerialized] public bool debugJump;
+
+    public bool IsGrounded => controller.isGrounded;
+    public Vector3 Velocity => velocity;
+
+    static readonly int IsRunHash = Animator.StringToHash("isRun");
+    static readonly int IsJumpHash = Animator.StringToHash("isJump");
+
+    CharacterController controller;
+    InputAction moveAction, jumpAction;
+    Vector3 velocity;
+    float lastGroundedTime = float.NegativeInfinity;
+    float lastJumpPressTime = float.NegativeInfinity;
+    float lockedZ;
+    float facing = 1f;
+    float visualScale = 1f;
+
+    void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        if (actions != null)
+        {
+            moveAction = actions.FindAction(moveActionPath);
+            jumpAction = actions.FindAction(jumpActionPath);
+        }
+        if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
+        if (visual != null) visualScale = Mathf.Abs(visual.localScale.y);
+        lockedZ = transform.position.z;
+    }
+
+    void OnEnable()
+    {
+        moveAction?.Enable();
+        jumpAction?.Enable();
+        DimensionManager.Changed += OnDimensionChanged;
+    }
+
+    void OnDisable()
+    {
+        DimensionManager.Changed -= OnDimensionChanged;
+    }
+
+    void OnDimensionChanged(DimensionMode mode)
+    {
+        if (mode == DimensionMode.Mode2D) lockedZ = transform.position.z;
+    }
+
+    void Update()
+    {
+        float dt = Time.deltaTime;
+        bool is2D = DimensionManager.Mode == DimensionMode.Mode2D;
+
+        Vector2 input = ReadMove();
+        if (ReadJumpPressed()) lastJumpPressTime = Time.time;
+        if (controller.isGrounded) lastGroundedTime = Time.time;
+
+        // Horizontal
+        Vector3 wish = is2D ? new Vector3(input.x, 0f, 0f) : CameraRelative(input);
+        if (wish.sqrMagnitude > 1f) wish.Normalize();
+        Vector3 horizontal = Vector3.MoveTowards(new Vector3(velocity.x, 0f, velocity.z), wish * moveSpeed, acceleration * dt);
+        velocity.x = horizontal.x;
+        velocity.z = is2D ? 0f : horizontal.z;
+
+        // Vertical
+        if (controller.isGrounded && velocity.y < 0f) velocity.y = -2f;
+        bool canJump = Time.time - lastGroundedTime <= coyoteTime;
+        bool wantsJump = Time.time - lastJumpPressTime <= jumpBuffer;
+        if (canJump && wantsJump)
+        {
+            velocity.y = Mathf.Sqrt(2f * gravity * jumpHeight);
+            lastJumpPressTime = float.NegativeInfinity;
+            lastGroundedTime = float.NegativeInfinity;
+        }
+        velocity.y = Mathf.Max(velocity.y - gravity * dt, -maxFallSpeed);
+
+        Vector3 delta = velocity * dt;
+        if (is2D) delta.z = lockedZ - transform.position.z;
+        CollisionFlags flags = controller.Move(delta);
+        if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0f) velocity.y = 0f;
+
+        UpdateVisual(input.x);
+    }
+
+    Vector2 ReadMove()
+    {
+        if (useDebugInput) return debugMove;
+        return moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
+    }
+
+    bool ReadJumpPressed()
+    {
+        if (useDebugInput)
+        {
+            bool pressed = debugJump;
+            debugJump = false;
+            return pressed;
+        }
+        return jumpAction != null && jumpAction.WasPressedThisFrame();
+    }
+
+    Vector3 CameraRelative(Vector2 input)
+    {
+        Vector3 forward = cameraTransform != null
+            ? Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up)
+            : Vector3.forward;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+        forward.Normalize();
+        Vector3 right = Vector3.Cross(Vector3.up, forward);
+        return right * input.x + forward * input.y;
+    }
+
+    void UpdateVisual(float inputX)
+    {
+        if (visual != null)
+        {
+            if (inputX > 0.01f) facing = 1f;
+            else if (inputX < -0.01f) facing = -1f;
+            visual.localScale = new Vector3(facing * visualScale, visualScale, visualScale);
+        }
+
+        if (animator != null)
+        {
+            bool airborne = Time.time - lastGroundedTime > 0.05f;
+            float speed = new Vector2(velocity.x, velocity.z).magnitude;
+            animator.SetBool(IsJumpHash, airborne);
+            animator.SetBool(IsRunHash, !airborne && speed > 0.1f);
+        }
+    }
+}
