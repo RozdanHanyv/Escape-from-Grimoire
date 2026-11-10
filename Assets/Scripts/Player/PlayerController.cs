@@ -85,8 +85,10 @@ public class PlayerController : MonoBehaviour
         float dt = Time.deltaTime;
         bool is2D = DimensionManager.Mode == DimensionMode.Mode2D;
 
-        Vector2 input = ReadMove();
-        if (ReadJumpPressed()) lastJumpPressTime = Time.time;
+        // Freeze player input while the camera switches perspective; gravity keeps running.
+        bool frozen = DimensionManager.IsTransitioning;
+        Vector2 input = frozen ? Vector2.zero : ReadMove();
+        if (ReadJumpPressed() && !frozen) lastJumpPressTime = Time.time;
         if (controller.isGrounded) lastGroundedTime = Time.time;
 
         // Horizontal
