@@ -27,7 +27,7 @@ Merging is the job of the people who own the repository. Merge with a merge comm
 
 ## Unity notes
 
-- Commit the `.meta` file of every asset together with the asset. A missing `.meta` file breaks references for everyone else. The "Unity files" check fails on a missing or orphan `.meta` file, on tracked `Library` or `Temp` files, on a file over 50 MiB and on a conflict marker. You can run it before you push with `bash .github/scripts/check-unity-files.sh`.
+- Commit the `.meta` file of every asset together with the asset. A missing `.meta` file breaks references for everyone else. The "Unity files" check fails on a missing or orphan `.meta` file, on committed `Library` or `Temp` files, on a file over 50 MiB and on a conflict marker. After you commit, you can run it before you push with `bash .github/scripts/check-unity-files.sh`. It reads the commit and needs bash 4 or newer, which on macOS you can install with Homebrew.
 - Do not commit `Library`, `Temp`, `Logs`, `UserSettings` or generated project files. `.gitignore` already covers them.
 - Open the project with Unity 6000.6.7f1, the version in `ProjectSettings/ProjectVersion.txt`. Do not upgrade the editor in a feature pull request.
 - Two people editing the same scene or prefab at the same time causes merge conflicts that are hard to fix. Say in the chat who works on which scene, and keep scene changes in small pull requests.
