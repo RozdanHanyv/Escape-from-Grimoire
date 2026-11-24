@@ -30,6 +30,12 @@ public class PlayerController : MonoBehaviour
     [Header("Dimension")]
     [Tooltip("Layer of the projected colliders used in 2D mode.")]
     [SerializeField] string flat2DLayer = "Flat2D";
+    [Tooltip("Layer of the level blocks used in 3D mode.")]
+    [SerializeField] string world3DLayer = "World3D";
+
+    [Header("Ground probe")]
+    [Tooltip("How far below the feet a surface may be and still count as ground for jumping.")]
+    [SerializeField, Min(0.01f)] float groundProbeDistance = 0.15f;
 
     [Header("Visual")]
     [SerializeField] Transform visual;
@@ -41,7 +47,8 @@ public class PlayerController : MonoBehaviour
     [NonSerialized] public Vector2 debugMove;
     [NonSerialized] public bool debugJump;
 
-    public bool IsGrounded => controller.isGrounded;
+    /// <summary>True when the controller reports ground and a surface really sits below the feet (see ProbeGround).</summary>
+    public bool IsGrounded { get; private set; }
     public Vector3 Velocity => velocity;
 
     /// <summary>Position between the last two physics steps. Follow this instead of transform.position for smooth motion.</summary>
@@ -110,6 +117,23 @@ public class PlayerController : MonoBehaviour
         return !OverlapsLayer(flat2DLayer);
     }
 
+    /// <summary>
+    /// CharacterController.isGrounded can be true for a frame while the capsule scrapes along a wall or a collider edge,
+    /// which would allow a jump in mid air. This casts a slightly narrower sphere down from the feet against the
+    /// colliders of the current mode and only accepts a surface that is flat enough to stand on.
+    /// </summary>
+    bool ProbeGround()
+    {
+        int layer = LayerMask.NameToLayer(DimensionManager.Mode == DimensionMode.Mode2D ? flat2DLayer : world3DLayer);
+        if (layer < 0) return true;
+        float radius = controller.radius * 0.9f;
+        Vector3 origin = transform.TransformPoint(controller.center) + Vector3.down * (controller.height * 0.5f - controller.radius);
+        float distance = controller.skinWidth + groundProbeDistance + (controller.radius - radius);
+        if (!Physics.SphereCast(origin, radius, Vector3.down, out RaycastHit hit, distance, 1 << layer, QueryTriggerInteraction.Ignore))
+            return false;
+        return hit.normal.y >= Mathf.Cos(controller.slopeLimit * Mathf.Deg2Rad);
+    }
+
     bool OverlapsLayer(string layerName)
     {
         int layer = LayerMask.NameToLayer(layerName);
@@ -153,7 +177,8 @@ public class PlayerController : MonoBehaviour
         // Freeze player input while the camera switches perspective; gravity keeps running.
         bool frozen = DimensionManager.IsTransitioning;
         Vector2 input = frozen ? Vector2.zero : ReadMove();
-        if (controller.isGrounded) lastGroundedTime = Time.time;
+        IsGrounded = controller.isGrounded && ProbeGround();
+        if (IsGrounded) lastGroundedTime = Time.time;
 
         // Horizontal
         Vector3 wish = is2D ? new Vector3(input.x, 0f, 0f) : CameraRelative(input);
