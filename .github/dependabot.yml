@@ -1,0 +1,40 @@
+# Version updates for the pinned GitHub Actions and for the container images of the lint and secret scan jobs.
+# The Unity packages are not covered, because Dependabot has no ecosystem for the Unity Package Manager.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Jakarta
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    assignees:
+      - SyafaHadyan
+    # Minor and patch updates arrive as one pull request. A major update gets a pull request of its own, so it can be reviewed alone.
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # The Dockerfile in this folder is never built. It lists the images that the workflows run, see .github/tools/image.sh.
+  - package-ecosystem: docker
+    directory: /.github/tools
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Jakarta
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    assignees:
+      - SyafaHadyan

@@ -32,7 +32,7 @@ jobs:
           # gh adds the labels and the assignee of a new pull request in a call after it created the pull request, so a missing
           # one is read again a few times before it counts
           for attempt in 1 2 3; do
-            pr="$(gh pr view "$PULL_REQUEST" --json headRefName,body,labels,assignees)"
+            pr="$(gh pr view "$PULL_REQUEST" --json headRefName,body,labels,assignees,author)"
             if [ "$(jq '(.labels | length) > 0 and (.assignees | length) > 0' <<<"$pr")" = true ]; then
               break
             fi
@@ -41,6 +41,17 @@ jobs:
             fi
           done
           branch="$(jq -r .headRefName <<<"$pr")"
+          bot="$(jq -r .author.is_bot <<<"$pr")"
+
+          # The pull requests that Dependabot opens from its own branches are skipped, and only a bot author counts.
+          case "$branch" in
+            dependabot/*)
+              if [ "$bot" = true ]; then
+                echo "The branch $branch belongs to a bot, so the format is not checked."
+                exit 0
+              fi
+              ;;
+          esac
 
           failed=0
           fail() {
