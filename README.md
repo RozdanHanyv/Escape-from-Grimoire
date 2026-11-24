@@ -49,6 +49,7 @@ The bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset 
 - `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
 - `Assets/Input` holds the input actions asset.
 - `Assets/Scenes` holds `LevelTest` and `SampleScene`.
+- `Assets/Settings` holds the Universal Render Pipeline assets and volume profiles.
 - `Assets/Tests` holds the play mode tests.
 - `Assets/ThirdParty` holds assets from other authors, so they stay apart from the code and assets of this project.
 
