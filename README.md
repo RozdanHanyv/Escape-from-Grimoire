@@ -15,7 +15,7 @@ A block-world platformer in Unity where the player switches between a 2D side vi
 - Unity 6000.6.7f1 with the Universal Render Pipeline 17.6.0
 - Input System 1.20.1
 - 2D Animation 16.0.1 and 2D Tilemap Extras 9.0.1
-- The "Wizard - 2D Character" asset for the player visual
+- The "Wizard - 2D Character" asset for the player visual, kept in `Assets/ThirdParty/Wizard2DCharacter`
 - MCP for Unity (`com.coplaydev.unity-mcp`), a bridge that lets AI assistants control the editor. It is fetched from GitHub.
 
 The exact package versions are in `Packages/manifest.json`.
@@ -37,7 +37,7 @@ The first import takes a while, because Unity builds the `Library` folder, which
 | Jump | `Space` | South button |
 | Switch 2D and 3D | `Tab` | North button |
 
-The bindings are in `Assets/InputSystem_Actions.inputactions`. That asset also holds the actions of the Unity template (Look, Attack, Interact, Crouch, Previous, Next and Sprint). No script reads them yet, and Interact shares the North button with the 2D and 3D switch.
+The bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset also holds the actions of the Unity template (Look, Attack, Interact, Crouch, Previous, Next and Sprint). No script reads them yet, and Interact shares the North button with the 2D and 3D switch.
 
 ## Project layout
 
@@ -45,8 +45,12 @@ The bindings are in `Assets/InputSystem_Actions.inputactions`. That asset also h
 - `Assets/Scripts/Player` holds `PlayerController`, the movement on a `CharacterController`.
 - `Assets/Scripts/Camera` holds `DimensionCamera`, the follow camera that blends between the two views.
 - `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts.
-- `Assets/Level` holds the level tools, which are the block prefab, the material, the brush, the palette and the editor menu.
+- `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu.
+- `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
+- `Assets/Input` holds the input actions asset.
 - `Assets/Scenes` holds `LevelTest` and `SampleScene`.
+- `Assets/Tests` holds the play mode tests.
+- `Assets/ThirdParty` holds assets from other authors, so they stay apart from the code and assets of this project.
 
 ## Editing the level
 
