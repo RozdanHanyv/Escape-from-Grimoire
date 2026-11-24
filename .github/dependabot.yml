@@ -15,10 +15,14 @@ updates:
       prefix: ci
     assignees:
       - SyafaHadyan
+    # Minor and patch updates arrive as one pull request. A major update gets a pull request of its own, so it can be reviewed alone.
     groups:
       github-actions:
         patterns:
           - "*"
+        update-types:
+          - minor
+          - patch
 
   # The Dockerfile in this folder is never built. It lists the images that the workflows run, see .github/tools/image.sh.
   - package-ecosystem: docker
