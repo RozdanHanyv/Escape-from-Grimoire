@@ -81,7 +81,8 @@ public class MovementTests
         }
         level.Player.debugMove = Vector2.zero;
 
-        Assert.Less(maxX, 5f, "The player got through the wall.");
+        // The capsule centre stops one radius (0.35) before the wall face at x = 5, so allow a small tolerance.
+        Assert.Less(maxX, 5f - 0.35f + 0.05f, "The player got through the wall.");
         Assert.Less(maxY, FloorTop + 1.6f, "The player climbed higher than one jump allows.");
     }
 
@@ -110,7 +111,8 @@ public class MovementTests
         }
         level.Player.debugMove = Vector2.zero;
 
-        Assert.Less(maxX, 5f, "The player got through the wall.");
+        // The capsule centre stops one radius (0.35) before the wall face at x = 5, so allow a small tolerance.
+        Assert.Less(maxX, 5f - 0.35f + 0.05f, "The player got through the wall.");
         Assert.Less(maxY, FloorTop + 1.6f, "The player climbed the wall with repeated jumps.");
     }
 }

@@ -99,4 +99,17 @@ public class DimensionTests
         }
         Assert.Greater(level.Builder.ColliderCount, 0);
     }
+
+    // A column of blocks must become one box and not one box for each block, because the seams between stacked boxes let a held jump climb a wall.
+    [UnityTest]
+    public IEnumerator ATallColumnBecomesOneFlatBox()
+    {
+        level.Floor(0, 9);
+        level.Column(5, 1, 3);
+        level.Start(new Vector3(2.5f, FloorTop + 0.02f, 0.5f));
+        yield return null;
+
+        // One box for the floor row and one for the column.
+        Assert.AreEqual(2, level.Builder.ColliderCount);
+    }
 }
