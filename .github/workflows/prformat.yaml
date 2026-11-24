@@ -73,7 +73,7 @@ jobs:
             if [[ "$line" =~ ^-\ [^[:space:]] ]]; then
               bullets=$((bullets + 1))
             else
-              fail "The body may only hold bullets, one for each commit, and line $number is not one."
+              fail "Every line of the body must be a bullet of the form '- text' with one space after the dash, and line $number is not."
             fi
           done < <(jq -r .body <<<"$pr")
 
