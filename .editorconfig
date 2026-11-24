@@ -3,14 +3,18 @@ root = true
 [*]
 charset = utf-8
 insert_final_newline = true
-trim_trailing_whitespace = true
 indent_style = space
 
 [*.cs]
 indent_size = 4
+trim_trailing_whitespace = true
 
 [*.{yml,yaml,json}]
 indent_size = 2
+trim_trailing_whitespace = true
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Unity writes trailing spaces in its own YAML files (assets, materials, prefabs, scenes and .meta files),
+# so nothing is trimmed there and an editor does not create noise changes in them.
