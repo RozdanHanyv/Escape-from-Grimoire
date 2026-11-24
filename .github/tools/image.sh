@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the image of a stage in .github/tools/Dockerfile, so the workflows run the version that the update bot keeps current.
+# Prints the image of a stage in .github/tools/Dockerfile, so the workflows run the version that is written there.
 set -euo pipefail
 
 stage="$1"
