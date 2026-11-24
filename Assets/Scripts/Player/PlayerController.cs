@@ -83,8 +83,14 @@ public class PlayerController : MonoBehaviour
             visualLocalPosition = visual.localPosition;
         }
         lockedZ = transform.position.z;
-        previousPosition = currentPosition = transform.position;
+        ResetInterpolation();
     }
+
+    /// <summary>
+    /// Forgets the previous physics position. Call it after moving the player from code (a respawn or a teleport),
+    /// before DimensionCamera.Snap(), so the visual and the camera do not slide from the old spot.
+    /// </summary>
+    public void ResetInterpolation() => previousPosition = currentPosition = transform.position;
 
     void OnEnable()
     {
@@ -92,12 +98,15 @@ public class PlayerController : MonoBehaviour
         jumpAction?.Enable();
         DimensionManager.Changed += OnDimensionChanged;
         DimensionManager.Validators.Add(CanEnterMode);
+        ResetInterpolation();
     }
 
     void OnDisable()
     {
         DimensionManager.Changed -= OnDimensionChanged;
         DimensionManager.Validators.Remove(CanEnterMode);
+        // LateUpdate stops while disabled, so put the visual back where the hierarchy expects it.
+        if (visual != null) visual.localPosition = visualLocalPosition;
     }
 
     /// <summary>
