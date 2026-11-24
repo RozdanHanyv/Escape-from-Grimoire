@@ -3,8 +3,9 @@ using UnityEngine;
 
 // Builds the 2D-mode collision: every World3D block under this Grid is projected onto the XY plane
 // (its Z is ignored) and turned into box colliders stretched far along Z on the Flat2D layer.
-// Adjacent cells are merged into as few rectangles as possible (rows first, then identical rows stacked), so a
-// wall has no internal seams for the CharacterController to catch on. Built at runtime, so it always matches the painted level.
+// Adjacent cells are merged into rectangles (row runs first, then runs with the same x range stacked), so a wall of
+// uniform width has no internal seams for the CharacterController to catch on. The cover is greedy and not minimal, and
+// side faces can still have a seam where the width changes between rows. Built at runtime, so it always matches the painted level.
 [DefaultExecutionOrder(-200)]
 public class FlatColliderBuilder : MonoBehaviour
 {
@@ -73,6 +74,7 @@ public class FlatColliderBuilder : MonoBehaviour
                     next[run] = (y, y);
                 }
             }
+            // Whatever is still in "open" was not continued by this row (a different x range, or a gap row), so it is complete.
             foreach (var pair in open) AddRect(pair.Key.x0, pair.Key.x1, pair.Value.y0, pair.Value.y1, dst);
             open = next;
         }
