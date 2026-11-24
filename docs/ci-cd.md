@@ -21,10 +21,14 @@ The repository is private and on a free plan, and only the owner has admin right
 - Rulesets and branch protection, which would make the two checks above required and require signed commits.
 - The merge method. The repository still allows squash and rebase merges, which drop the commits that the checks read. CONTRIBUTING.md asks for merge commits, and the owner can turn the other two off.
 - GitHub secret scanning, code scanning and dependency alerts. The Gitleaks workflow above is the only secret scan.
-- Update bots. See the Dependabot notes if the repository has them.
+- Dependabot alerts and Dependabot security updates, which are repository settings. Version updates do work from the file alone, see below.
 - A build or test job for the Unity project. A hosted Unity build needs a Unity license stored as a repository secret, which only an admin can add.
 
 An owner who wants these can turn them on in the repository settings. The checks above are then the first required ones.
+
+## Dependabot
+
+`.github/dependabot.yml` asks Dependabot for weekly version updates on Monday at 07:00 Asia/Jakarta, with a cooldown of 7 days. It covers the pinned GitHub Actions, which arrive as one grouped pull request, and the images in `.github/tools/Dockerfile`. The Unity packages are not covered, because Dependabot has no ecosystem for the Unity Package Manager. The pull requests of Dependabot get the `ci` prefix and are assigned to `SyafaHadyan`. The PR format check skips them, because their branch names and bodies are not the ones of this repository.
 
 ## Notes
 

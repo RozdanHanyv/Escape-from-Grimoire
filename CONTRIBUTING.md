@@ -21,7 +21,7 @@ Name a branch `type/short-description`, with a Conventional Commits type and low
 - The body is only a list of bullets, one for each commit, for example `- fix(player): confirm ground before a jump`. Every line is a bullet of the form `- text`, with one space after the dash. Do not add other sections. The check does not count the bullets against the commits, so keep them matched yourself.
 - Add yourself as the assignee and add one label of the repository, such as `bug` for a fix or `enhancement` for a new feature.
 - Update the bullets when you push more commits.
-- The "PR format" check reads the branch name, the label, the assignee and the body. A label or an assignee that you add after a run needs a rerun of that check.
+- The "PR format" check reads the branch name, the label, the assignee and the body. It skips the pull requests that Dependabot opens. A label or an assignee that you add after a run needs a rerun of that check.
 
 Merging is the job of the people who own the repository. Merge with a merge commit and not a squash, so the commits that the check read stay in the history.
 
