@@ -5,6 +5,8 @@ using UnityEngine.InputSystem;
 // Block-world platformer movement on a CharacterController.
 // The capsule is 2 blocks tall and stepOffset is tiny, so climbing a 1-block ledge needs a jump.
 // 3D mode: WASD relative to the camera on the XZ plane. 2D mode: A/D only, Z locked.
+// Movement runs in FixedUpdate with Time.fixedDeltaTime, so jump height and speed do not depend on the frame rate.
+// The visual (and RenderPosition, used by the camera) is interpolated between the last two physics steps.
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
@@ -42,6 +44,16 @@ public class PlayerController : MonoBehaviour
     public bool IsGrounded => controller.isGrounded;
     public Vector3 Velocity => velocity;
 
+    /// <summary>Position between the last two physics steps. Follow this instead of transform.position for smooth motion.</summary>
+    public Vector3 RenderPosition
+    {
+        get
+        {
+            float alpha = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
+            return Vector3.Lerp(previousPosition, currentPosition, alpha);
+        }
+    }
+
     static readonly int IsRunHash = Animator.StringToHash("isRun");
     static readonly int IsJumpHash = Animator.StringToHash("isJump");
 
@@ -53,6 +65,8 @@ public class PlayerController : MonoBehaviour
     float lockedZ;
     float facing = 1f;
     float visualScale = 1f;
+    Vector3 visualLocalPosition;
+    Vector3 previousPosition, currentPosition;
 
     void Awake()
     {
@@ -63,9 +77,20 @@ public class PlayerController : MonoBehaviour
             jumpAction = actions.FindAction(jumpActionPath);
         }
         if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
-        if (visual != null) visualScale = Mathf.Abs(visual.localScale.y);
+        if (visual != null)
+        {
+            visualScale = Mathf.Abs(visual.localScale.y);
+            visualLocalPosition = visual.localPosition;
+        }
         lockedZ = transform.position.z;
+        ResetInterpolation();
     }
+
+    /// <summary>
+    /// Forgets the previous physics position. Call it after moving the player from code (a respawn or a teleport),
+    /// before DimensionCamera.Snap(), so the visual and the camera do not slide from the old spot.
+    /// </summary>
+    public void ResetInterpolation() => previousPosition = currentPosition = transform.position;
 
     void OnEnable()
     {
@@ -73,12 +98,15 @@ public class PlayerController : MonoBehaviour
         jumpAction?.Enable();
         DimensionManager.Changed += OnDimensionChanged;
         DimensionManager.Validators.Add(CanEnterMode);
+        ResetInterpolation();
     }
 
     void OnDisable()
     {
         DimensionManager.Changed -= OnDimensionChanged;
         DimensionManager.Validators.Remove(CanEnterMode);
+        // LateUpdate stops while disabled, so put the visual back where the hierarchy expects it.
+        if (visual != null) visual.localPosition = visualLocalPosition;
     }
 
     /// <summary>
@@ -112,13 +140,28 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        float dt = Time.deltaTime;
+        // The jump press is an edge that only exists for one frame, so it is read here and consumed by FixedUpdate.
+        bool frozen = DimensionManager.IsTransitioning;
+        if (ReadJumpPressed() && !frozen) lastJumpPressTime = Time.time;
+
+        UpdateVisual(frozen ? 0f : ReadMove().x);
+    }
+
+    void LateUpdate()
+    {
+        if (visual == null) return;
+        // Draw the visual between the last two physics steps. Everything else in the hierarchy stays on the physics position.
+        visual.position = transform.TransformPoint(visualLocalPosition) + (RenderPosition - currentPosition);
+    }
+
+    void FixedUpdate()
+    {
+        float dt = Time.fixedDeltaTime;
         bool is2D = DimensionManager.Mode == DimensionMode.Mode2D;
 
         // Freeze player input while the camera switches perspective; gravity keeps running.
         bool frozen = DimensionManager.IsTransitioning;
         Vector2 input = frozen ? Vector2.zero : ReadMove();
-        if (ReadJumpPressed() && !frozen) lastJumpPressTime = Time.time;
         if (controller.isGrounded) lastGroundedTime = Time.time;
 
         // Horizontal
@@ -145,7 +188,8 @@ public class PlayerController : MonoBehaviour
         CollisionFlags flags = controller.Move(delta);
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0f) velocity.y = 0f;
 
-        UpdateVisual(input.x);
+        previousPosition = currentPosition;
+        currentPosition = transform.position;
     }
 
     Vector2 ReadMove()
