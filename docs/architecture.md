@@ -1,0 +1,94 @@
+# Architecture
+
+The game is one level that can be played in two ways. In 3D mode the player walks through the cubes with a perspective camera. In 2D mode the same cubes are flattened onto the front plane, and the player walks along them with an orthographic camera. This page explains how the four runtime scripts make that work together.
+
+## Components
+
+| Script | Lives on | Job |
+| --- | --- | --- |
+| `DimensionManager` | An empty object in the scene | Holds the current mode and the transition value, switches the collision layers, and runs the checks before a switch. |
+| `PlayerController` | The `Player` prefab | Moves a `CharacterController` and registers the check that refuses an unsafe switch to 2D. |
+| `DimensionCamera` | The main camera | Follows the player and blends between the perspective view and the orthographic view. |
+| `FlatColliderBuilder` | The `Grid` that holds the level | Builds the 2D collision from the cubes when the scene starts. |
+
+The scripts talk through static members of `DimensionManager`, so there are almost no scene references between them. The camera has its target, and the manager has the input asset.
+
+## Layers and collision
+
+Three layers drive everything.
+
+- `World3D` holds the cube colliders of the level.
+- `Flat2D` holds the projected colliders that `FlatColliderBuilder` creates.
+- `Player` is the layer of the player.
+
+`DimensionManager` changes the collision matrix with `Physics.IgnoreLayerCollision` each time the mode changes.
+
+| Mode | Player and `World3D` | Player and `Flat2D` |
+| --- | --- | --- |
+| 3D | Collide | Ignored |
+| 2D | Ignored | Collide |
+
+The manager restores the 3D setting when it is destroyed, because `IgnoreLayerCollision` edits the project collision matrix in the editor and the change would stay after Play mode. If one of the three layers does not exist, the manager does nothing and the collision stays as it was.
+
+## Switching modes
+
+A switch starts in `DimensionManager.Toggle()`, which the `ToggleDimension` input action calls.
+
+1. The call is ignored while a transition plays.
+2. Every function in the static list `DimensionManager.Validators` is asked whether the target mode is allowed. When one says no, the event `ToggleBlocked` is raised and the switch does not happen. Nothing in the project listens to that event yet, so a refused switch gives no feedback.
+3. `SetMode` stores the new mode, changes the collision layers and raises the event `Changed`.
+
+`PlayerController` adds one validator while it is enabled. It refuses a switch to 2D when the player capsule would overlap a `Flat2D` collider. That happens when a block in another Z layer lines up with the player seen from the front. The capsule is shrunk a little for this test, so standing on the floor or touching a wall does not count as an overlap. A switch to 3D is always allowed.
+
+`SetMode` also exists to force a mode without the validators.
+
+## The transition
+
+`DimensionManager.Blend2D` runs from 0 (fully 3D) to 1 (fully 2D). It moves toward the target at a constant speed, so a full switch takes `transitionDuration`, which is 0.6 seconds by default. It uses unscaled time, so it keeps moving when `Time.timeScale` is 0. `IsTransitioning` is true while the blend has not reached its target.
+
+During a transition the player ignores the move and jump input, and gravity keeps working.
+
+## The camera
+
+`DimensionCamera` reads `Blend2D`, applies a smooth step to it and uses the result for everything.
+
+- The position blends between the 3D offset and the 2D offset from the smoothed focus point, which follows the target with `SmoothDamp`.
+- The rotation only pitches, and never yaws. The 3D view is a one-point perspective, and the 2D view looks straight ahead.
+- The projection blends from perspective to orthographic through the projection matrix. A plain blend of the two matrices would keep almost all of the perspective until the very end, so the blend weight uses the distance to the focus point. The remaining perspective then falls off evenly. Outside the transition the camera uses the normal perspective or orthographic mode.
+
+The offsets, the pitch, the field of view and the orthographic size are serialized fields. The values in the scene replace the defaults in the script.
+
+## Building the 2D collision
+
+`FlatColliderBuilder` runs in `Awake` with an execution order of -200, which is before `DimensionManager` at -100, so the colliders exist when the first mode is applied.
+
+1. It collects every `BoxCollider` below the `Grid` that is on the `World3D` layer.
+2. It turns each one into whole cells on the front plane. The Z position is ignored, so cubes in different Z layers land in the same cells.
+3. It merges adjacent cells into boxes, and creates each box on the `Flat2D` layer under a child object named `FlatColliders`. A box is 1000 units deep, so it stops the player at any Z.
+
+The builder assumes that the cubes are axis aligned, one unit in size and on the integer grid. It builds once at the start. After a change to the level at run time, call `Rebuild()`.
+
+## The player
+
+`PlayerController` moves a `CharacterController` that is 2 blocks tall.
+
+- In 3D mode the input is relative to the camera on the ground plane. In 2D mode only the horizontal input counts, and the Z position stays at the value it had when the switch happened.
+- A jump sets the vertical speed from the jump height and the gravity, so the apex is about the serialized jump height. The height must stay above 1 to climb a 1-block ledge and below 2 to be stopped by a 2-block wall.
+- Coyote time and the jump buffer are 0.1 seconds each.
+- A hit on the head stops the upward speed.
+
+`useDebugInput`, `debugMove` and `debugJump` replace the keyboard, so an editor script can drive the player in a test.
+
+## Order of events at start
+
+1. `FlatColliderBuilder.Awake` builds the 2D colliders.
+2. `DimensionManager.Awake` stores the start mode (3D by default), sets the blend and applies the collision layers.
+3. `PlayerController` registers its validator and its listener when it is enabled.
+4. `DimensionCamera.Start` snaps to the player.
+
+## Known limits
+
+- The 2D collision assumes unit cubes on the integer grid and does not follow a rotated or scaled cube.
+- A refused switch to 2D has no feedback on screen.
+- `DimensionManager.Mode` reports 3D when no manager exists in the scene, and `Blend2D` reports 0.
+- The static validator list and the static events are not cleared between Play sessions. This only matters when the editor setting that skips the domain reload on entering Play mode is on.
