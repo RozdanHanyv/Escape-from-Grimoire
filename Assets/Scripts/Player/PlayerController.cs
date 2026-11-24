@@ -30,6 +30,12 @@ public class PlayerController : MonoBehaviour
     [Header("Dimension")]
     [Tooltip("Layer of the projected colliders used in 2D mode.")]
     [SerializeField] string flat2DLayer = "Flat2D";
+    [Tooltip("Layer of the level blocks used in 3D mode.")]
+    [SerializeField] string world3DLayer = "World3D";
+
+    [Header("Ground probe")]
+    [Tooltip("How far below the feet a surface may be and still count as ground for jumping.")]
+    [SerializeField, Min(0.01f)] float groundProbeDistance = 0.15f;
 
     [Header("Visual")]
     [SerializeField] Transform visual;
@@ -41,7 +47,8 @@ public class PlayerController : MonoBehaviour
     [NonSerialized] public Vector2 debugMove;
     [NonSerialized] public bool debugJump;
 
-    public bool IsGrounded => controller.isGrounded;
+    /// <summary>True when the controller reports ground and a surface really sits below the feet (see ProbeGround).</summary>
+    public bool IsGrounded { get; private set; }
     public Vector3 Velocity => velocity;
 
     /// <summary>Position between the last two physics steps. Follow this instead of transform.position for smooth motion.</summary>
@@ -67,10 +74,15 @@ public class PlayerController : MonoBehaviour
     float visualScale = 1f;
     Vector3 visualLocalPosition;
     Vector3 previousPosition, currentPosition;
+    int flat2DLayerId = -1, world3DLayerId = -1;
 
     void Awake()
     {
         controller = GetComponent<CharacterController>();
+        flat2DLayerId = LayerMask.NameToLayer(flat2DLayer);
+        world3DLayerId = LayerMask.NameToLayer(world3DLayer);
+        if (flat2DLayerId < 0 || world3DLayerId < 0)
+            Debug.LogWarning($"PlayerController: layer '{flat2DLayer}' or '{world3DLayer}' is missing, so the ground probe is off.", this);
         if (actions != null)
         {
             moveAction = actions.FindAction(moveActionPath);
@@ -119,6 +131,23 @@ public class PlayerController : MonoBehaviour
         return !OverlapsLayer(flat2DLayer);
     }
 
+    /// <summary>
+    /// CharacterController.isGrounded can be true for a frame while the capsule scrapes along a wall or a collider edge,
+    /// which would allow a jump in mid air. This casts a slightly narrower sphere down from the feet against the
+    /// colliders of the current mode. Only the World3D layer (3D) and the Flat2D layer (2D) count as ground, so a
+    /// collider on another layer needs this to be extended. The surface normal is not tested, because the level is made
+    /// of blocks and CharacterController already enforces its slope limit while moving.
+    /// </summary>
+    bool ProbeGround()
+    {
+        int layer = DimensionManager.Mode == DimensionMode.Mode2D ? flat2DLayerId : world3DLayerId;
+        if (layer < 0) return true;
+        float radius = controller.radius * 0.9f;
+        Vector3 origin = transform.TransformPoint(controller.center) + Vector3.down * (controller.height * 0.5f - controller.radius);
+        float distance = controller.skinWidth + groundProbeDistance + (controller.radius - radius);
+        return Physics.SphereCast(origin, radius, Vector3.down, out _, distance, 1 << layer, QueryTriggerInteraction.Ignore);
+    }
+
     bool OverlapsLayer(string layerName)
     {
         int layer = LayerMask.NameToLayer(layerName);
@@ -162,7 +191,8 @@ public class PlayerController : MonoBehaviour
         // Freeze player input while the camera switches perspective; gravity keeps running.
         bool frozen = DimensionManager.IsTransitioning;
         Vector2 input = frozen ? Vector2.zero : ReadMove();
-        if (controller.isGrounded) lastGroundedTime = Time.time;
+        IsGrounded = controller.isGrounded && ProbeGround();
+        if (IsGrounded) lastGroundedTime = Time.time;
 
         // Horizontal
         Vector3 wish = is2D ? new Vector3(input.x, 0f, 0f) : CameraRelative(input);
@@ -172,7 +202,7 @@ public class PlayerController : MonoBehaviour
         velocity.z = is2D ? 0f : horizontal.z;
 
         // Vertical
-        if (controller.isGrounded && velocity.y < 0f) velocity.y = -2f;
+        if (IsGrounded && velocity.y < 0f) velocity.y = -2f;
         bool canJump = Time.time - lastGroundedTime <= coyoteTime;
         bool wantsJump = Time.time - lastJumpPressTime <= jumpBuffer;
         if (canJump && wantsJump)
