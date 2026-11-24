@@ -11,7 +11,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `DimensionCamera` | The main camera | Follows the player and blends between the perspective view and the orthographic view. |
 | `FlatColliderBuilder` | The `Grid` that holds the level | Builds the 2D collision from the cubes when the scene starts. |
 
-The scripts talk through static members of `DimensionManager`, so there are almost no scene references between them. The camera has its target, and the manager has the input asset.
+The scripts talk through static members of `DimensionManager`, so there are almost no scene references between them. The camera has its target, and the manager and the player each have the input asset. The player also holds a camera transform for its 3D movement and falls back to `Camera.main` when it is empty.
 
 ## Layers and collision
 
@@ -35,18 +35,18 @@ The manager restores the 3D setting when it is destroyed, because `IgnoreLayerCo
 A switch starts in `DimensionManager.Toggle()`, which the `ToggleDimension` input action calls.
 
 1. The call is ignored while a transition plays.
-2. Every function in the static list `DimensionManager.Validators` is asked whether the target mode is allowed. When one says no, the event `ToggleBlocked` is raised and the switch does not happen. Nothing in the project listens to that event yet, so a refused switch gives no feedback.
+2. The functions in the static list `DimensionManager.Validators` are asked in order whether the target mode is allowed. The first one that says no stops the check, the event `ToggleBlocked` is raised and the switch does not happen. Nothing in the project listens to that event yet, so a refused switch gives no feedback.
 3. `SetMode` stores the new mode, changes the collision layers and raises the event `Changed`.
 
 `PlayerController` adds one validator while it is enabled. It refuses a switch to 2D when the player capsule would overlap a `Flat2D` collider. That happens when a block in another Z layer lines up with the player seen from the front. The capsule is shrunk a little for this test, so standing on the floor or touching a wall does not count as an overlap. A switch to 3D is always allowed.
 
-`SetMode` also exists to force a mode without the validators.
+`SetMode` also exists to force a mode. It skips the validators and it is not stopped by a transition in progress. When the scene has no player, nothing refuses a switch to 2D, because the player is the only validator. If the action `Player/ToggleDimension` is missing from the input asset, the manager logs a warning and the key does nothing.
 
 ## The transition
 
 `DimensionManager.Blend2D` runs from 0 (fully 3D) to 1 (fully 2D). It moves toward the target at a constant speed, so a full switch takes `transitionDuration`, which is 0.6 seconds by default. It uses unscaled time, so it keeps moving when `Time.timeScale` is 0. `IsTransitioning` is true while the blend has not reached its target.
 
-During a transition the player ignores the move and jump input, and gravity keeps working.
+During a transition the player ignores the move and jump input, and gravity keeps working. The input is frozen so that the player does not walk while the view is changing. The blend uses unscaled time so that a pause with `Time.timeScale` at 0 does not freeze a switch halfway.
 
 ## The camera
 
@@ -60,24 +60,24 @@ The offsets, the pitch, the field of view and the orthographic size are serializ
 
 ## Building the 2D collision
 
-`FlatColliderBuilder` runs in `Awake` with an execution order of -200, which is before `DimensionManager` at -100, so the colliders exist when the first mode is applied.
+`FlatColliderBuilder` runs in `Awake` with an execution order of -200, which is before `DimensionManager` at -100. The 2D colliders therefore exist before any `Start` method, the first validator check and the first physics step.
 
-1. It collects every `BoxCollider` below the `Grid` that is on the `World3D` layer.
-2. It turns each one into whole cells on the front plane. The Z position is ignored, so cubes in different Z layers land in the same cells.
+1. It collects every `BoxCollider` below the `Grid` that is on the `World3D` layer. A deactivated object is skipped, so a block that is switched off at the start gets no flat collider.
+2. It turns each one into whole cells on the front plane from the size of the box and the scale of the object. The Z position is ignored, so cubes in different Z layers land in the same cells.
 3. It merges adjacent cells into boxes, and creates each box on the `Flat2D` layer under a child object named `FlatColliders`. A box is 1000 units deep, so it stops the player at any Z.
 
-The builder assumes that the cubes are axis aligned, one unit in size and on the integer grid. It builds once at the start. After a change to the level at run time, call `Rebuild()`.
+The builder assumes that the edges of the boxes sit on the integer grid, and it ignores rotation. A scaled box is followed as long as its edges stay on the grid. It builds once at the start. After a change to the level at run time, call `Rebuild()`.
 
 ## The player
 
 `PlayerController` moves a `CharacterController` that is 2 blocks tall.
 
-- In 3D mode the input is relative to the camera on the ground plane. In 2D mode only the horizontal input counts, and the Z position stays at the value it had when the switch happened.
+- In 3D mode the input is relative to the camera on the ground plane, which works because the camera never yaws. In 2D mode only the horizontal input counts, and the Z position stays at the value it had when the switch happened, or at the starting value when the scene starts in 2D. The lock keeps the player in the plane that the 2D view shows.
 - A jump sets the vertical speed from the jump height and the gravity, so the apex is about the serialized jump height. The height must stay above 1 to climb a 1-block ledge and below 2 to be stopped by a 2-block wall.
 - Coyote time and the jump buffer are 0.1 seconds each.
 - A hit on the head stops the upward speed.
 
-`useDebugInput`, `debugMove` and `debugJump` replace the keyboard, so an editor script can drive the player in a test.
+`useDebugInput`, `debugMove` and `debugJump` replace the keyboard. They are meant for ad hoc editor scripts and tests, and nothing in the repository uses them yet. `debugJump` clears itself after one read and `debugMove` stays until it is changed.
 
 ## Order of events at start
 
@@ -88,7 +88,8 @@ The builder assumes that the cubes are axis aligned, one unit in size and on the
 
 ## Known limits
 
-- The 2D collision assumes unit cubes on the integer grid and does not follow a rotated or scaled cube.
+- The 2D collision assumes box edges on the integer grid and does not follow a rotated cube.
 - A refused switch to 2D has no feedback on screen.
+- The move and jump actions are read without a warning, so a missing `Player/Move` or `Player/Jump` action makes the player stand still. A second `DimensionManager` in a scene silently replaces the first one.
 - `DimensionManager.Mode` reports 3D when no manager exists in the scene, and `Blend2D` reports 0.
-- The static validator list and the static events are not cleared between Play sessions. This only matters when the editor setting that skips the domain reload on entering Play mode is on.
+- The static validator list and the static events live as long as the domain. This project skips the domain reload on entering Play mode (`m_EnterPlayModeOptions` in `ProjectSettings/EditorSettings.asset`), so they survive between Play sessions. `PlayerController` and `DimensionManager` clean up in `OnDisable` and `OnDestroy`, and any new listener or validator must do the same.
