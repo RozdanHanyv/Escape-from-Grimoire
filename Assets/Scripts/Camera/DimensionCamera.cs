@@ -29,6 +29,10 @@ public class DimensionCamera : MonoBehaviour
 
     public Transform Target { get => target; set => target = value; }
 
+    // A player moves in FixedUpdate, so follow its interpolated position to avoid stepping at the physics rate.
+    Vector3 TargetPosition =>
+        target.TryGetComponent<PlayerController>(out var player) ? player.RenderPosition : target.position;
+
     void Awake()
     {
         cam = GetComponent<Camera>();
@@ -39,7 +43,7 @@ public class DimensionCamera : MonoBehaviour
     /// <summary>Jumps straight to the target without smoothing.</summary>
     public void Snap()
     {
-        if (target != null) focus = target.position;
+        if (target != null) focus = TargetPosition;
         focusVelocity = Vector3.zero;
         Apply();
     }
@@ -47,7 +51,7 @@ public class DimensionCamera : MonoBehaviour
     void LateUpdate()
     {
         if (target != null)
-            focus = Vector3.SmoothDamp(focus, target.position, ref focusVelocity, followSmoothTime);
+            focus = Vector3.SmoothDamp(focus, TargetPosition, ref focusVelocity, followSmoothTime);
         Apply();
     }
 
