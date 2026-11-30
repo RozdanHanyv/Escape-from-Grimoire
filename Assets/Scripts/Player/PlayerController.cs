@@ -182,6 +182,48 @@ public class PlayerController : MonoBehaviour
     void OnDimensionChanged(DimensionMode mode)
     {
         if (mode == DimensionMode.Mode2D) lockedZ = transform.position.z;
+        else SnapToSolidLane();
+    }
+
+    /// <summary>
+    /// When the view goes back to 3D, moves the player along Z onto the block that held them up in 2D, or the one they
+    /// are falling onto. Without it the player keeps the Z they entered 2D with and falls whenever the floor they walked
+    /// on in 2D belongs to another lane, so a puzzle would depend on picking the right lane before the switch.
+    /// The nearest lane wins when several blocks share the same top, and the player stays put when their own lane has one.
+    /// </summary>
+    void SnapToSolidLane()
+    {
+        if (world3DLayerId < 0) return;
+
+        Vector3 pos = transform.position;
+        float feet = pos.y + controller.center.y - controller.height * 0.5f;
+        // A thin slab just above the feet, long enough along Z to cover every lane, swept down.
+        var halfExtents = new Vector3(controller.radius * 0.9f, 0.05f, 500f);
+        var origin = new Vector3(pos.x, feet + 0.15f, pos.z);
+        RaycastHit[] hits = Physics.BoxCastAll(origin, halfExtents, Vector3.down, Quaternion.identity,
+            200f, 1 << world3DLayerId, QueryTriggerInteraction.Ignore);
+
+        // The highest top below the player is the floor they had, or will land on, in 2D.
+        float top = float.PositiveInfinity;
+        foreach (var hit in hits)
+            if (hit.distance > 0f && hit.distance < top) top = hit.distance;
+        if (float.IsPositiveInfinity(top)) return; // Nothing below in any lane, so the player falls in 2D as well.
+
+        float targetZ = pos.z, bestDelta = float.PositiveInfinity;
+        foreach (var hit in hits)
+        {
+            if (hit.distance <= 0f || hit.distance > top + 0.05f) continue;
+            Bounds b = hit.collider.bounds;
+            if (pos.z >= b.min.z - controller.radius && pos.z <= b.max.z + controller.radius) return;
+            float delta = Mathf.Abs(b.center.z - pos.z);
+            if (delta < bestDelta) { bestDelta = delta; targetZ = b.center.z; }
+        }
+
+        controller.enabled = false;
+        transform.position = new Vector3(pos.x, pos.y, targetZ);
+        controller.enabled = true;
+        lockedZ = targetZ;
+        ResetInterpolation();
     }
 
     void Update()
