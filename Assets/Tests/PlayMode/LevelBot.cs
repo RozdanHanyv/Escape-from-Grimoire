@@ -22,7 +22,7 @@ sealed class LevelBot
     {
         onRespawn = _ => Respawns++;
         onExitRefused = () => ExitRefusals++;
-        // The jump of the player depends on the frame time, so keep the longest frame short.
+        // The player moves in FixedUpdate, and this cap limits how many fixed steps one frame may run, so a slow frame cannot skip a long stretch of movement.
         Time.maximumDeltaTime = 0.02f;
     }
 
