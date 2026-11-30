@@ -50,7 +50,7 @@ In the pause menu `R` restarts the level and `M` goes to the main menu. In the m
 - `Assets/Scripts/Camera` holds `DimensionCamera`, the follow camera that blends between the two views.
 - `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts, `Checkpoint`, the trigger that sets the respawn point, and `PagePickup`, `ExitPortal` and `LevelProgress`, which make up the goal of a level, and `DimensionGate`, a block that is solid in only one view.
 - `Assets/Scripts/UI` holds `LevelHud`, the page count and the end screen, `PauseMenu`, `MainMenu` and `UiBuilder`, which builds their canvases.
-- `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu.
+- `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu. The scripts in `Assets/Level/Editor` build in their own editor only assembly, `EscapeFromGrimoire.LevelEditor`, so a change to a game script does not recompile them.
 - `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
 - `Assets/Input` holds the input actions asset.
 - `Assets/Scenes` holds `MainMenu`, `LevelTest` and `SampleScene`.
