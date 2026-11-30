@@ -34,6 +34,8 @@ Merging is the job of the people who own the repository. Merge with a merge comm
 - `.gitattributes` asks Git to merge scenes, prefabs and materials with a driver named `unityyamlmerge`, and each developer sets that driver up locally. Add it to your Git config with `git config merge.unityyamlmerge.driver "'<path to UnityYAMLMerge>' merge -p %O %B %A %A"`, where the tool is in the `Data/Tools` folder of your editor install.
 - Scenes, prefabs and materials are stored as text. Before you commit, run `git diff --stat` and remove changes that you did not make on purpose, such as a material that Unity rewrote after an import.
 - Before you open a pull request, enter Play mode in `LevelTest` and check that the Console has no errors from your change.
+- Run the play mode tests before you open a pull request that changes a script or a level. Open `Window > General > Test Runner`, choose the PlayMode tab and run all tests in `EscapeFromGrimoire.PlayModeTests`. They build their own small levels from code, so they need no scene. CI does not run them, because a Unity build needs a license secret that only an admin can add, see [docs/ci-cd.md](docs/ci-cd.md).
+- A new behavior needs a test that fails without the change. Add it to `Assets/Tests/PlayMode`, and use `TestLevel` there to build a floor and a player.
 - New scripts follow the style of the file next to them. Comment the reason for a choice and not what the line does.
 
 ## What the checks do and do not do
