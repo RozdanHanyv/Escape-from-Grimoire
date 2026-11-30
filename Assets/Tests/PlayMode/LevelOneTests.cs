@@ -32,7 +32,7 @@ public class LevelOneTests
     }
 
     [UnityTest]
-    public IEnumerator TheCheckpointsAreInOrderAndTheFirstOneStandsOnSolidGround()
+    public IEnumerator TheEarlyCheckpointIsBeforeTheBridgeAndEveryCheckpointStandsOnSolidGround()
     {
         yield return bot.Load(Scene);
         var checkpoints = Object.FindObjectsByType<Checkpoint>(FindObjectsInactive.Exclude);
