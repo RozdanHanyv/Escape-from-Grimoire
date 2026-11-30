@@ -15,6 +15,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `LevelProgress`, `PagePickup`, `ExitPortal` | The level scene | Count the pages, collect them and decide when the level is complete. |
 | `LevelHud` | The level scene | Shows the page count, the exit hint and the end screen. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
+| `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a respawn, a page, a refused exit and the end of a level. |
 
 The scripts talk through static members of `DimensionManager`, so there are almost no scene references between them. The camera has its target, and the manager and the player each have the input asset. The player also holds a camera transform for its 3D movement and falls back to `Camera.main` when it is empty.
 
@@ -118,6 +119,25 @@ A level scene can hold a `LevelProgress`, a few `PagePickup` objects, an `ExitPo
 
 The triggers need the same care as a `Checkpoint`. They must stay off the `World3D` and `Flat2D` layers, and the volume must reach the Z position of the player in the 2D view.
 
+## Sound
+
+`AudioFeedback` listens to the static events of the other scripts, so no scene holds it and no script calls it. It creates itself after the first scene loads, keeps one instance across scene loads, and puts one `AudioSource` on its own object.
+
+| Event | Cue |
+| --- | --- |
+| `DimensionManager.Changed` to 2D or to 3D | `SwitchTo2D`, `SwitchTo3D` |
+| `DimensionManager.ToggleBlocked` | `SwitchRefused` |
+| `PlayerRespawn.Respawned` | `Respawn` |
+| `LevelProgress.PagesChanged` with a higher count | `PageCollected` |
+| `LevelProgress.ExitRefused` | `ExitRefused` |
+| `LevelProgress.Completed` | `LevelComplete` |
+
+- Each cue maps to a clip that is loaded by name from `Resources/Audio`. The clips are in `Assets/ThirdParty/KenneyInterfaceSounds/Resources/Audio`, see `docs/credits.md`. To change a sound, replace the file or change its path in `ClipPaths`.
+- A missing clip logs one warning at start and that cue stays silent. The cue still counts as played, so the event tests do not need the audio files.
+- The source plays one shot clips and ignores `Time.timeScale`, so the sound of the end of a level is heard while the game is stopped.
+- The first announcement of `PagesChanged` at the start of a level does not play a sound, because the count did not rise.
+- There is no music and no volume setting yet. The object exists only while the game runs, so the volume is the default of 0.6 in `AudioFeedback.cs` and changes in the code.
+
 ## Order of events at start
 
 1. `FlatColliderBuilder.Awake` builds the 2D colliders. `PlayerRespawn.Awake` stores the start position as the first respawn point.
@@ -128,8 +148,8 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 ## Known limits
 
 - The 2D collision assumes box edges on the integer grid and does not follow a rotated cube.
-- A refused switch, to 2D or to 3D, only shakes the camera. There is no sound and no message.
-- Collecting a page and finishing the level have no sound yet. A respawn gives no feedback on screen either. `LevelTest` has one `Checkpoint`, at x = 9.5, and the start position is the respawn point before the player reaches it.
+- A refused switch, to 2D or to 3D, shakes the camera and plays a sound. There is no message.
+- A respawn gives no feedback on screen. `LevelTest` has one `Checkpoint`, at x = 9.5, and the start position is the respawn point before the player reaches it.
 - The move and jump actions are read without a warning, so a missing `Player/Move` or `Player/Jump` action makes the player stand still. A second `DimensionManager` in a scene silently replaces the first one.
 - `DimensionManager.Mode` reports 3D when no manager exists in the scene, and `Blend2D` reports 0.
 - The static validator list and the static events live as long as the domain. This project skips the domain reload on entering Play mode (`m_EnterPlayModeOptions` in `ProjectSettings/EditorSettings.asset`), so they survive between Play sessions. `PlayerController`, `DimensionManager` and `DimensionCamera` clean up in `OnDisable` and `OnDestroy`, and any new listener or validator must do the same.

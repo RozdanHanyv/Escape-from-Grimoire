@@ -21,7 +21,7 @@ A block-world platformer in Unity where the player switches between a 2D side vi
 - The "Wizard - 2D Character" asset for the player visual, kept in `Assets/ThirdParty/Wizard2DCharacter`
 - MCP for Unity (`com.coplaydev.unity-mcp`), a bridge that lets AI assistants control the editor. It is fetched from GitHub.
 
-The exact package versions are in `Packages/manifest.json`.
+The exact package versions are in `Packages/manifest.json`. The sounds and the other files from outside are listed in [docs/credits.md](docs/credits.md).
 
 ## Getting started
 
