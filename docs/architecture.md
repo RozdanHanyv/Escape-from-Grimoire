@@ -82,7 +82,7 @@ The builder assumes that the edges of the boxes sit on the integer grid, and it 
 - Coyote time and the jump buffer are 0.1 seconds each.
 - A hit on the head stops the upward speed.
 
-`useDebugInput`, `debugMove` and `debugJump` replace the keyboard. They are meant for ad hoc editor scripts and tests, and nothing in the repository uses them yet. `debugJump` clears itself after one read and `debugMove` stays until it is changed.
+`useDebugInput`, `debugMove` and `debugJump` replace the keyboard. They are meant for ad hoc editor scripts and tests, and the play mode tests use them through `TestLevel`. `debugJump` clears itself after one read and `debugMove` stays until it is changed.
 
 ## Respawn
 
