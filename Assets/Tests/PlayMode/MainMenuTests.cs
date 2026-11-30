@@ -78,6 +78,9 @@ public class MainMenuTests
     [TestCase("Level12", "Level 12")]
     [TestCase("MainMenu", "Main Menu")]
     [TestCase("Intro", "Intro")]
+    [TestCase("LEVEL1", "LEVEL1")]
+    [TestCase("Level1B", "Level 1B")]
+    [TestCase("", "")]
     public void ANameGetsASpaceBeforeACapitalOrADigit(string sceneName, string shown)
     {
         Assert.AreEqual(shown, MainMenu.DisplayName(sceneName));

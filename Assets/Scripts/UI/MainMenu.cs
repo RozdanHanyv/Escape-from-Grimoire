@@ -9,7 +9,7 @@ using UnityEngine.UI;
 // The title screen and the level list. It builds its own canvas, so the MainMenu scene only needs this component on one object.
 // On the title, Enter, Space, Start or the South button opens the list and Escape quits.
 // The list shows every scene after this one in the build list except the scenes in HiddenScenes, which are for tests.
-// A scene is shown by its name with a space before a capital or a digit, so Level1 reads as Level 1. Up and Down (or W and S, or the D-pad) move the marker,
+// A scene is shown by its name with a space before a capital letter or a digit that follows a lowercase letter, so Level1 reads as Level 1. Up and Down (or W and S, or the D-pad) move the marker,
 // Enter, Space, Start or the South button loads the level, and Escape or the East button goes back to the title.
 // The screens are text only and are driven by the keyboard or a gamepad, there is no mouse path.
 public class MainMenu : MonoBehaviour
