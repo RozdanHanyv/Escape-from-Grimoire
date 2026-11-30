@@ -91,7 +91,7 @@ public class RespawnTests
     }
 
     [UnityTest]
-    public IEnumerator ARespawnClearsTheMotion()
+    public IEnumerator ARespawnClearsTheSpeed()
     {
         StartLevel(9);
         yield return level.WaitForGround();
@@ -102,6 +102,34 @@ public class RespawnTests
 
         respawn.Respawn();
         Assert.That(level.Player.Velocity.magnitude, Is.LessThan(0.01f), "The respawn kept the old speed.");
+    }
+
+    [UnityTest]
+    public IEnumerator TheCameraJumpsToThePlayerAfterARespawn()
+    {
+        StartLevel(9);
+        var cameraObject = new GameObject("Camera");
+        try
+        {
+            cameraObject.AddComponent<Camera>();
+            var follow = cameraObject.AddComponent<DimensionCamera>();
+            follow.Target = level.Player.transform;
+            yield return level.WaitForGround();
+
+            level.Player.debugMove = Vector2.right;
+            float until = Time.time + 4f;
+            while (level.Player.transform.position.x < 7f && Time.time < until) yield return null;
+            level.Player.debugMove = Vector2.zero;
+            Assert.That(cameraObject.transform.position.x, Is.GreaterThan(Spawn.x + 2f), "The camera should be following the player to the right.");
+
+            // The camera smooths its follow movement, so only a snap puts it back at once.
+            respawn.Respawn();
+            Assert.That(cameraObject.transform.position.x, Is.EqualTo(Spawn.x).Within(0.01f), "The camera did not snap to the respawned player.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(cameraObject);
+        }
     }
 
     [UnityTest]

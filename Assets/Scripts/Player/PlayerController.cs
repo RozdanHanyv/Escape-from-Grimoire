@@ -114,6 +114,7 @@ public class PlayerController : MonoBehaviour
         transform.position = position;
         controller.enabled = true;
         velocity = Vector3.zero;
+        IsGrounded = false;
         lockedZ = position.z;
         lastGroundedTime = float.NegativeInfinity;
         lastJumpPressTime = float.NegativeInfinity;
