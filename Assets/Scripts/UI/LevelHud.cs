@@ -36,7 +36,8 @@ public class LevelHud : MonoBehaviour
         if (LevelProgress.Instance != null && LevelProgress.Instance.IsComplete && RestartPressed()) Restart();
     }
 
-    void OnPagesChanged(int collected, int total) => pageText.text = $"Pages {collected}/{total}";
+    // A level without pages has nothing to count, so the counter stays empty there.
+    void OnPagesChanged(int collected, int total) => pageText.text = total > 0 ? $"Pages {collected}/{total}" : string.Empty;
 
     void OnExitRefused()
     {
@@ -70,7 +71,7 @@ public class LevelHud : MonoBehaviour
         var canvas = UiBuilder.MakeCanvas(transform, "LevelHudCanvas");
         var canvasObject = canvas.gameObject;
         pageText = UiBuilder.MakeText(canvasObject.transform, "PageCount", 40, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -30f));
-        pageText.text = "Pages 0/0";
+        pageText.text = string.Empty;
         centerText = UiBuilder.MakeText(canvasObject.transform, "Message", 72, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f));
         centerText.text = string.Empty;
         restartText = UiBuilder.MakeText(canvasObject.transform, "Restart", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f));
