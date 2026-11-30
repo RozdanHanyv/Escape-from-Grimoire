@@ -37,7 +37,7 @@ The manager restores the 3D setting when it is destroyed, because `IgnoreLayerCo
 A switch starts in `DimensionManager.Toggle()`, which the `ToggleDimension` input action calls.
 
 1. The call is ignored while a transition plays.
-2. The functions in the static list `DimensionManager.Validators` are asked in order whether the target mode is allowed. The first one that says no stops the check, the event `ToggleBlocked` is raised and the switch does not happen. Nothing in the project listens to that event yet, so a refused switch gives no feedback.
+2. The functions in the static list `DimensionManager.Validators` are asked in order whether the target mode is allowed. The first one that says no stops the check, the event `ToggleBlocked` is raised and the switch does not happen. `DimensionCamera` listens to that event and shakes the camera sideways for a short time (see the camera section). Nothing else listens, so there is no sound and no message yet.
 3. `SetMode` stores the new mode, changes the collision layers and raises the event `Changed`.
 
 `PlayerController` adds one validator while it is enabled. It refuses a switch to 2D when the player capsule would overlap a `Flat2D` collider. That happens when a block in another Z layer lines up with the player seen from the front. The capsule is shrunk a little for this test, so standing on the floor or touching a wall does not count as an overlap. A switch to 3D is always allowed.
@@ -57,8 +57,9 @@ During a transition the player ignores the move and jump input, and gravity keep
 - The position blends between the 3D offset and the 2D offset from the smoothed focus point, which follows the target with `SmoothDamp`.
 - The rotation only pitches, and never yaws. The 3D view is a one-point perspective, and the 2D view looks straight ahead.
 - The projection blends from perspective to orthographic through the projection matrix. A plain blend of the two matrices would keep almost all of the perspective until the very end, so the blend weight uses the distance to the focus point. The remaining perspective then falls off evenly. Outside the transition the camera uses the normal perspective or orthographic mode.
+- When `ToggleBlocked` is raised, the camera adds a sideways offset that swings 8 times a second, peaks at about 0.25 blocks and fades out linearly over 0.3 seconds. It uses unscaled time like the transition. A new refusal during a shake restarts it.
 
-The offsets, the pitch, the field of view and the orthographic size are serialized fields. The values in the scene replace the defaults in the script.
+The offsets, the pitch, the field of view, the orthographic size and the shake values are serialized fields. The values in the scene replace the defaults in the script. The current scene has no shake values yet, so it uses the script defaults.
 
 ## Building the 2D collision
 
@@ -99,7 +100,7 @@ A `Checkpoint` is a trigger collider with an optional spawn point transform. It 
 ## Known limits
 
 - The 2D collision assumes box edges on the integer grid and does not follow a rotated cube.
-- A refused switch to 2D has no feedback on screen.
+- A refused switch to 2D only shakes the camera. There is no sound and no message.
 - A respawn gives no feedback on screen either, and the `LevelTest` scene has no `Checkpoint` yet, so a fall returns the player to the start.
 - The move and jump actions are read without a warning, so a missing `Player/Move` or `Player/Jump` action makes the player stand still. A second `DimensionManager` in a scene silently replaces the first one.
 - `DimensionManager.Mode` reports 3D when no manager exists in the scene, and `Blend2D` reports 0.

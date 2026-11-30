@@ -22,10 +22,18 @@ public class DimensionCamera : MonoBehaviour
     [Header("Follow")]
     [SerializeField] float followSmoothTime = 0.15f;
 
+    [Header("Refused switch")]
+    [Tooltip("Sideways shake in blocks when a switch to 2D is refused. Zero turns the shake off.")]
+    [SerializeField, Min(0f)] float blockedShakeAmplitude = 0.25f;
+    [SerializeField, Min(0.01f)] float blockedShakeDuration = 0.3f;
+    [Tooltip("Back and forth swings in one second.")]
+    [SerializeField, Min(1f)] float blockedShakeFrequency = 8f;
+
     Camera cam;
     Vector3 focus;            // smoothed target position the offsets are applied to
     Vector3 focusVelocity;
     bool customProjection;
+    float shakeStart = float.NegativeInfinity;
 
     public Transform Target { get => target; set => target = value; }
 
@@ -40,11 +48,26 @@ public class DimensionCamera : MonoBehaviour
 
     void Start() => Snap();
 
-    void OnEnable() => PlayerRespawn.Respawned += OnRespawned;
+    void OnEnable()
+    {
+        PlayerRespawn.Respawned += OnRespawned;
+        DimensionManager.ToggleBlocked += OnToggleBlocked;
+    }
 
     void OnRespawned(PlayerRespawn respawned)
     {
         if (target != null && respawned.transform == target) Snap();
+    }
+
+    // A shake that nods "no" is the whole feedback, so it needs no object in the scene. It uses unscaled time, like the transition.
+    void OnToggleBlocked(DimensionMode _) => shakeStart = Time.unscaledTime;
+
+    float ShakeOffset()
+    {
+        float elapsed = Time.unscaledTime - shakeStart;
+        if (elapsed >= blockedShakeDuration) return 0f;
+        float falloff = 1f - elapsed / blockedShakeDuration;
+        return blockedShakeAmplitude * falloff * Mathf.Sin(elapsed * blockedShakeFrequency * 2f * Mathf.PI);
     }
 
     /// <summary>Jumps straight to the target without smoothing.</summary>
@@ -65,6 +88,7 @@ public class DimensionCamera : MonoBehaviour
     void OnDisable()
     {
         PlayerRespawn.Respawned -= OnRespawned;
+        DimensionManager.ToggleBlocked -= OnToggleBlocked;
         if (cam != null && customProjection)
         {
             cam.ResetProjectionMatrix();
@@ -77,7 +101,7 @@ public class DimensionCamera : MonoBehaviour
         float t = Mathf.SmoothStep(0f, 1f, DimensionManager.Blend2D);
         Vector3 offset = Vector3.Lerp(offset3D, offset2D, t);
         // Pitch only: the camera never yaws, so 3D stays a one-point perspective.
-        transform.SetPositionAndRotation(focus + offset, Quaternion.Euler(Mathf.Lerp(pitch3D, 0f, t), 0f, 0f));
+        transform.SetPositionAndRotation(focus + offset + Vector3.right * ShakeOffset(), Quaternion.Euler(Mathf.Lerp(pitch3D, 0f, t), 0f, 0f));
         ApplyProjection(t);
     }
 
