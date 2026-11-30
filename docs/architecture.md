@@ -12,6 +12,8 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `FlatColliderBuilder` | The `Grid` that holds the level | Builds the 2D collision from the cubes when the scene starts. |
 | `PlayerRespawn` | The `Player` prefab | Moves the player back to the respawn point after a fall. |
 | `Checkpoint` | A trigger volume in the level | Makes the player respawn at its spawn point after the player touches it. |
+| `MovingPlatform` | A block outside the `Grid` | Slides between two points and carries the player in both views. |
+| `DeathZone` | A trigger volume in the level | Sends the player to the respawn point on touch. The `Hazard` prefab is a `DeathZone` over a red block. |
 | `LevelProgress`, `PagePickup`, `ExitPortal` | The level scene | Count the pages, collect them and decide when the level is complete. |
 | `LevelHud` | The level scene | Shows the page count, the exit hint and the end screen. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
@@ -58,6 +60,19 @@ A `DimensionGate` is a block that is solid in only one of the two views. Its `so
 - A gate that vanishes under the player at a switch leaves the player on whatever the new view has, and the player falls when nothing is there.
 - The prefabs `Gate2D` (blue) and `Gate3D` (orange) in `Assets/Prefabs/Level` hold one gate with a unit cube. Scale the root to size a gate. `LevelTest` uses one `Gate2D` block at x = 9.5 as a step that exists only in 2D, next to the three block column at x = 10.5, so the player climbs the step and then the column to Page 2 at y = 5. It also has one `Gate3D` pedestal under Page 3. A plain jump in 3D cannot reach either page. Every standing surface of a stair needs about 2 blocks of free height above it for the capsule, so gates must not be stacked one block apart over the same x range. `LevelTestSceneTests` plays the real scene to keep Page 2 reachable in 2D and out of reach in 3D.
 - `SetSolidIn` changes the view of a gate from code and moves the colliders again.
+
+## Moving platforms and hazards
+
+A `MovingPlatform` is a block that slides between its start and `start + travel`, waits at each end, and goes back. It needs a child with a `BoxCollider` on the `World3D` layer, which is the platform in 3D. At start the platform builds a second `BoxCollider` on the `Flat2D` layer below that child, stretched along Z like the colliders of `FlatColliderBuilder`, so the platform is solid in 2D as well and the copy moves with the block. The prefab is `Assets/Prefabs/Level/MovingPlatform.prefab` and the green block is 2 by 0.5 by 1.5.
+
+- Keep the platform outside the `Grid`. `FlatColliderBuilder` projects the colliders once, at start, so a moving block below it would leave its copy behind.
+- Use a travel with Z at 0 for a platform that the player uses in 2D, because the player is locked to one Z there.
+- The platform moves in `FixedUpdate` and keeps `Delta`, the move of the last step. `PlayerController.OnControllerColliderHit` remembers an up facing surface that belongs to a platform, and the next `FixedUpdate` adds `Delta` to the move of the player. A player that jumps off stops being carried after one step.
+- The platform and the player update in no fixed order, so the player may follow the platform one step late. At a turn around the player can be off by one step of the platform.
+- The platform does not push the player sideways out of its way. A platform that closes on a wall presses the player into it through the normal collision.
+- `Teleport` clears the platform, so a respawn does not carry a player that was on one.
+
+A hazard is a `DeathZone`, a trigger that calls `PlayerRespawn.Respawn` on touch. The `Hazard` prefab puts one over a low red block, 1 wide, 0.5 high and 3 long along Z so that it covers the lanes next to it. It needs no layer, because a trigger on the Default layer works in both views.
 
 ## The transition
 
