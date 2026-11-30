@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -7,11 +8,15 @@ using UnityEngine.UI;
 
 // The title screen and the level list. It builds its own canvas, so the MainMenu scene only needs this component on one object.
 // On the title, Enter, Space, Start or the South button opens the list and Escape quits.
-// The list shows every scene after this one in the build list. Up and Down (or W and S, or the D-pad) move the marker,
+// The list shows every scene after this one in the build list except the scenes in HiddenScenes, which are for tests.
+// A scene is shown by its name with a space before a capital letter or a digit that follows a lowercase letter, so Level1 reads as Level 1. Up and Down (or W and S, or the D-pad) move the marker,
 // Enter, Space, Start or the South button loads the level, and Escape or the East button goes back to the title.
 // The screens are text only and are driven by the keyboard or a gamepad, there is no mouse path.
 public class MainMenu : MonoBehaviour
 {
+    // Scenes that stay in the build list but are not offered to the player.
+    static readonly string[] HiddenScenes = { "LevelTest" };
+
     static readonly Color Dim = new Color(0f, 0f, 0f, 0.85f);
     static readonly Color RowColor = new Color(0.72f, 0.72f, 0.72f);
 
@@ -33,7 +38,7 @@ public class MainMenu : MonoBehaviour
     public Text Prompt { get; private set; }
     public bool IsLevelSelectOpen { get; private set; }
 
-    /// <summary>The names of the levels in the list, taken from the scene paths of the build list.</summary>
+    /// <summary>The names of the levels in the list, made from the scene names of the build list.</summary>
     public IReadOnlyList<string> LevelNames => levelNames;
 
     /// <summary>The row that has the marker.</summary>
@@ -107,10 +112,15 @@ public class MainMenu : MonoBehaviour
         int menuIndex = MenuBuildIndex == UseActiveScene ? SceneManager.GetActiveScene().buildIndex : MenuBuildIndex;
         for (int i = menuIndex + 1; i < SceneManager.sceneCountInBuildSettings; i++)
         {
+            string sceneName = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i));
+            if (System.Array.IndexOf(HiddenScenes, sceneName) >= 0) continue;
             levelIndexes.Add(i);
-            levelNames.Add(Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i)));
+            levelNames.Add(DisplayName(sceneName));
         }
     }
+
+    /// <summary>Puts a space before a capital letter or a digit that follows a lower case letter, so Level1 becomes Level 1.</summary>
+    public static string DisplayName(string sceneName) => Regex.Replace(sceneName, "(?<=[a-z])(?=[A-Z0-9])", " ");
 
     static bool ConfirmPressed()
     {

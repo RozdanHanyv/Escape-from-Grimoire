@@ -48,16 +48,42 @@ public class MainMenuTests
 
     static Transform Child(MainMenu menu, string path) => menu.transform.Find("MainMenuCanvas/" + path);
 
+    // The build index of the row, found by the shown name, so the test does not assume which scenes the list hides.
+    static int FindBuildIndex(MainMenu menu, int row)
+    {
+        for (int i = 1; i < SceneManager.sceneCountInBuildSettings; i++)
+            if (MainMenu.DisplayName(SceneName(i)) == menu.LevelNames[row]) return i;
+        return -1;
+    }
+
+    static string SceneName(int buildIndex) => System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(buildIndex));
+
     [Test]
-    public void TheListHoldsEveryScenePastTheMenuInBuildOrder()
+    public void TheListHoldsEveryScenePastTheMenuInBuildOrderExceptLevelTest()
     {
         var menu = MakeMenu();
-        int count = SceneManager.sceneCountInBuildSettings - 1;
-        Assert.Greater(count, 0, "The build list holds no scene after the menu.");
-        Assert.AreEqual(count, menu.LevelNames.Count);
-        Assert.AreEqual(1, menu.SelectedBuildIndex);
-        for (int i = 0; i < count; i++)
-            Assert.AreEqual(System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i + 1)), menu.LevelNames[i]);
+        var expected = new System.Collections.Generic.List<int>();
+        for (int i = 1; i < SceneManager.sceneCountInBuildSettings; i++)
+            if (SceneName(i) != "LevelTest") expected.Add(i);
+        Assert.Greater(expected.Count, 0, "The build list holds no level after the menu.");
+        Assert.AreEqual(expected.Count, menu.LevelNames.Count);
+        Assert.AreEqual(expected[0], menu.SelectedBuildIndex);
+        for (int i = 0; i < expected.Count; i++)
+            Assert.AreEqual(MainMenu.DisplayName(SceneName(expected[i])), menu.LevelNames[i]);
+        CollectionAssert.DoesNotContain(menu.LevelNames, "Level Test");
+        CollectionAssert.DoesNotContain(menu.LevelNames, "LevelTest");
+    }
+
+    [TestCase("Level1", "Level 1")]
+    [TestCase("Level12", "Level 12")]
+    [TestCase("MainMenu", "Main Menu")]
+    [TestCase("Intro", "Intro")]
+    [TestCase("LEVEL1", "LEVEL1")]
+    [TestCase("Level1B", "Level 1B")]
+    [TestCase("", "")]
+    public void ANameGetsASpaceBeforeACapitalOrADigit(string sceneName, string shown)
+    {
+        Assert.AreEqual(shown, MainMenu.DisplayName(sceneName));
     }
 
     [Test]
@@ -85,7 +111,7 @@ public class MainMenuTests
         Assert.AreEqual(0, menu.Selected, "Down from the last row did not wrap to the first.");
         menu.Move(1);
         Assert.AreEqual(1, menu.Selected);
-        Assert.AreEqual(2, menu.SelectedBuildIndex);
+        Assert.AreEqual(menu.SelectedBuildIndex, FindBuildIndex(menu, 1));
     }
 
     [Test]
