@@ -23,6 +23,7 @@ public class PageAndExitTests
     public void TearDown()
     {
         foreach (var extra in extras) if (extra != null) Object.DestroyImmediate(extra);
+        extras.Clear();
         if (progressObject != null) Object.DestroyImmediate(progressObject);
         level.Destroy();
         Time.timeScale = 1f;
