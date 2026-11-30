@@ -1,6 +1,6 @@
 # Levels
 
-This page lists the level scenes and the limits to design them by. The scenes are in `Assets/Scenes` and are in the build list of `ProjectSettings/EditorBuildSettings.asset`. The main menu loads the scene after it in that list.
+This page lists the level scenes and the limits to design them by. The scenes are in `Assets/Scenes` and are in the build list of `ProjectSettings/EditorBuildSettings.asset`. The main menu lists the scenes after it in that list, and the player picks one.
 
 | Scene | What it is |
 | --- | --- |

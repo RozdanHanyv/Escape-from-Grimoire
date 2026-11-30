@@ -41,7 +41,7 @@ The first import takes a while, because Unity builds the `Library` folder, which
 | Switch 2D and 3D | `Tab` | North button |
 | Pause and resume | `Esc` | Start |
 
-In the pause menu `R` restarts the level and `M` goes to the main menu. In the main menu `Enter`, `Space`, Start or the South button plays and `Esc` quits. The pause and menu keys are read directly in code, and the other bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset also holds the actions of the Unity template (Look, Attack, Interact, Crouch, Previous, Next and Sprint). No script reads them yet, and Interact shares the North button with the 2D and 3D switch.
+In the pause menu `R` restarts the level and `M` goes to the main menu. In the main menu `Enter`, `Space`, Start or the South button opens the level list and `Esc` quits. In the list `Up` and `Down` choose a level, `Enter` loads it and `Esc` goes back. The pause and menu keys are read directly in code, and the other bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset also holds the actions of the Unity template (Look, Attack, Interact, Crouch, Previous, Next and Sprint). No script reads them yet, and Interact shares the North button with the 2D and 3D switch.
 
 ## Project layout
 

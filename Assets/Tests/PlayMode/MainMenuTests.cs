@@ -1,5 +1,8 @@
+using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -109,5 +112,40 @@ public class MainMenuTests
         LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("not in the level list"));
         menu.LoadLevel(999);
         Assert.AreEqual(before, SceneManager.GetActiveScene().name);
+    }
+
+    // Presses a key through a virtual keyboard and lets two frames pass, so the menu sees it as pressed this frame once.
+    static IEnumerator Press(Keyboard keyboard, Key key)
+    {
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator TheKeysOpenTheListMoveTheMarkerAndGoBackWithoutQuitting()
+    {
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        try
+        {
+            var menu = MakeMenu();
+            int sceneBefore = SceneManager.GetActiveScene().buildIndex;
+            yield return null;
+            yield return Press(keyboard, Key.Enter);
+            Assert.IsTrue(menu.IsLevelSelectOpen, "Enter on the title did not open the list.");
+            Assert.AreEqual(sceneBefore, SceneManager.GetActiveScene().buildIndex, "Enter on the title loaded a level.");
+            Assert.AreEqual(0, menu.Selected);
+            yield return Press(keyboard, Key.DownArrow);
+            Assert.AreEqual(1, menu.Selected, "Down did not move the marker.");
+            yield return Press(keyboard, Key.W);
+            Assert.AreEqual(0, menu.Selected, "W did not move the marker up.");
+            yield return Press(keyboard, Key.Escape);
+            Assert.IsFalse(menu.IsLevelSelectOpen, "Escape on the list did not go back to the title.");
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+        }
     }
 }

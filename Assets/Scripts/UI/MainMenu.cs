@@ -23,7 +23,7 @@ public class MainMenu : MonoBehaviour
 
     /// <summary>
     /// The build index of the scene that holds this menu. It is read in Awake, and it is the active scene unless it is set before then.
-    /// A test sets it, because the test runner scene sits at the end of the build list.
+    /// A test sets it, because the active scene of a test is the runner scene, which has its own build index.
     /// </summary>
     public int MenuBuildIndex { get; set; } = UseActiveScene;
 
@@ -66,7 +66,7 @@ public class MainMenu : MonoBehaviour
     {
         int step = MovePressed();
         if (step != 0) Move(step);
-        else if (ConfirmPressed()) LoadLevel(SelectedBuildIndex);
+        else if (ConfirmPressed() && levelIndexes.Count > 0) LoadLevel(SelectedBuildIndex);
         else if (BackPressed()) CloseLevelSelect();
     }
 
@@ -171,7 +171,7 @@ public class MainMenu : MonoBehaviour
             // Rows are 64 px apart from the top, so about 9 levels fit above the hint line.
             rows.Add(UiBuilder.MakeText(listScreen.transform, "Row" + i, 48, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 220f - 64f * i)));
         }
-        string hint = levelNames.Count == 0 ? "Esc to go back" : "Up and Down to choose, Enter to play, Esc to go back";
+        string hint = levelNames.Count == 0 ? "Esc to go back" : "Up and Down to choose, Enter or Start to play, Esc to go back";
         UiBuilder.MakeText(listScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = hint;
         Refresh();
         Show();
