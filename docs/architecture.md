@@ -12,6 +12,8 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `FlatColliderBuilder` | The `Grid` that holds the level | Builds the 2D collision from the cubes when the scene starts. |
 | `PlayerRespawn` | The `Player` prefab | Moves the player back to the respawn point after a fall. |
 | `Checkpoint` | A trigger volume in the level | Makes the player respawn at its spawn point after the player touches it. |
+| `LevelProgress`, `PagePickup`, `ExitPortal` | The level scene | Count the pages, collect them and decide when the level is complete. |
+| `LevelHud` | The level scene | Shows the page count, the exit hint and the end screen. |
 
 The scripts talk through static members of `DimensionManager`, so there are almost no scene references between them. The camera has its target, and the manager and the player each have the input asset. The player also holds a camera transform for its 3D movement and falls back to `Camera.main` when it is empty.
 
@@ -90,6 +92,18 @@ The builder assumes that the edges of the boxes sit on the integer grid, and it 
 
 A `Checkpoint` is a trigger collider with an optional spawn point transform. It must stay off the `World3D` and `Flat2D` layers, because those are switched off for the player in one of the two views and `FlatColliderBuilder` would turn a `World3D` collider into a solid wall. The Default layer works. Any touch replaces the respawn point, so walking back onto an earlier checkpoint makes it the respawn point again. In the 2D view the trigger only fires when its volume reaches the Z position of the player.
 
+## The goal of a level
+
+A level scene can hold a `LevelProgress`, a few `PagePickup` objects, an `ExitPortal` and a `LevelHud`.
+
+- `LevelProgress` counts the active `PagePickup` objects in `Start`, so the order of creation does not matter. It raises the static events `PagesChanged`, `ExitRefused` and `Completed`.
+- A `PagePickup` is a trigger. When the player touches it, it tells `LevelProgress` and switches itself off. Only its first child, the visual, turns and bobs, because a turning trigger would change its reach.
+- An `ExitPortal` is a trigger that calls `LevelProgress.TryComplete`. With `requireAllPages` on, which is the default, it raises `ExitRefused` while pages are missing. Otherwise the level is complete once, and `Completed` is raised.
+- Completing the level sets `Time.timeScale` to 0, so the player, the pages and the physics stop. `LevelProgress` restores the old value when it is destroyed. The camera, the transition and the shake use unscaled time, so a switch of the view still works on the end screen.
+- `LevelHud` builds its own canvas with the legacy `Text` component and the built in font, so a scene needs no UI objects. It shows the page count, a hint for two and a half seconds when the exit is refused, and the end screen. `R` or the Start button of a gamepad reloads the scene.
+
+The triggers need the same care as a `Checkpoint`. They must stay off the `World3D` and `Flat2D` layers, and the volume must reach the Z position of the player in the 2D view.
+
 ## Order of events at start
 
 1. `FlatColliderBuilder.Awake` builds the 2D colliders. `PlayerRespawn.Awake` stores the start position as the first respawn point.
@@ -101,7 +115,7 @@ A `Checkpoint` is a trigger collider with an optional spawn point transform. It 
 
 - The 2D collision assumes box edges on the integer grid and does not follow a rotated cube.
 - A refused switch to 2D only shakes the camera. There is no sound and no message.
-- A respawn gives no feedback on screen either, and the `LevelTest` scene has no `Checkpoint` yet, so a fall returns the player to the start.
+- Collecting a page and finishing the level have no sound yet. A respawn gives no feedback on screen either. `LevelTest` has one `Checkpoint`, at x = 9.5, and the start position is the respawn point before the player reaches it.
 - The move and jump actions are read without a warning, so a missing `Player/Move` or `Player/Jump` action makes the player stand still. A second `DimensionManager` in a scene silently replaces the first one.
 - `DimensionManager.Mode` reports 3D when no manager exists in the scene, and `Blend2D` reports 0.
 - The static validator list and the static events live as long as the domain. This project skips the domain reload on entering Play mode (`m_EnterPlayModeOptions` in `ProjectSettings/EditorSettings.asset`), so they survive between Play sessions. `PlayerController`, `DimensionManager` and `DimensionCamera` clean up in `OnDisable` and `OnDestroy`, and any new listener or validator must do the same.
