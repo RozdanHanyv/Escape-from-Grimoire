@@ -60,7 +60,7 @@ public class DimensionGateTests
         yield return StartIn(DimensionMode.Mode3D);
         AddGate(DimensionMode.Mode3D);
         yield return WalkRightFor(1.5f);
-        Assert.That(level.Player.transform.position.x, Is.LessThan(4f), "The 3D gate did not stop the player in 3D.");
+        Assert.That(level.Player.transform.position.x, Is.InRange(3f, 4f), "The 3D gate did not stop the player in front of it in 3D.");
     }
 
     [UnityTest]
@@ -78,7 +78,7 @@ public class DimensionGateTests
         yield return StartIn(DimensionMode.Mode2D);
         AddGate(DimensionMode.Mode2D);
         yield return WalkRightFor(1.5f);
-        Assert.That(level.Player.transform.position.x, Is.LessThan(4f), "The 2D gate did not stop the player in 2D.");
+        Assert.That(level.Player.transform.position.x, Is.InRange(3f, 4f), "The 2D gate did not stop the player in front of it in 2D.");
     }
 
     [UnityTest]
@@ -109,6 +109,43 @@ public class DimensionGateTests
         yield return StartIn(DimensionMode.Mode2D);
         AddGate(DimensionMode.Mode3D);
         Assert.IsTrue(level.Manager.Toggle(), "The switch to 3D should work when the player is clear of the gate.");
+    }
+
+    [UnityTest]
+    public IEnumerator TheSwitchTo2DIsRefusedInsideA2DGate()
+    {
+        yield return StartIn(DimensionMode.Mode3D);
+        AddGate(DimensionMode.Mode2D);
+        level.Player.Teleport(new Vector3(4.5f, FloorTop + 0.02f, 0.5f));
+        yield return new WaitForSeconds(0.2f);
+
+        Assert.IsFalse(level.Manager.Toggle(), "The switch to 2D should be refused while the player is inside a 2D gate.");
+        Assert.AreEqual(DimensionMode.Mode3D, DimensionManager.Mode);
+    }
+
+    [UnityTest]
+    public IEnumerator ChangingTheViewOfAGateMovesItsColliders()
+    {
+        yield return StartIn(DimensionMode.Mode3D);
+        var gate = AddGate(DimensionMode.Mode3D);
+        Assert.AreEqual(LayerMask.NameToLayer("World3D"), gateObject.layer);
+
+        gate.SetSolidIn(DimensionMode.Mode2D);
+        Assert.AreEqual(DimensionMode.Mode2D, gate.SolidIn);
+        Assert.AreEqual(LayerMask.NameToLayer("Flat2D"), gateObject.layer, "The collider did not move to the layer of the new view.");
+    }
+
+    [UnityTest]
+    public IEnumerator AGateThatWasInactiveDuringASwitchShowsTheRightStateWhenItComesBack()
+    {
+        yield return StartIn(DimensionMode.Mode3D);
+        var gate = AddGate(DimensionMode.Mode3D);
+        var renderer = gate.GetComponent<Renderer>();
+
+        gateObject.SetActive(false);
+        level.Manager.SetMode(DimensionMode.Mode2D);
+        gateObject.SetActive(true);
+        Assert.IsFalse(renderer.enabled, "A 3D gate that comes back during 2D must stay hidden.");
     }
 
     [UnityTest]

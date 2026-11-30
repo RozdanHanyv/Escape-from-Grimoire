@@ -43,7 +43,7 @@ A switch starts in `DimensionManager.Toggle()`, which the `ToggleDimension` inpu
 2. The functions in the static list `DimensionManager.Validators` are asked in order whether the target mode is allowed. The first one that says no stops the check, the event `ToggleBlocked` is raised and the switch does not happen. `DimensionCamera` listens to that event and shakes the camera sideways for a short time (see the camera section). Nothing else listens, so there is no sound and no message yet.
 3. `SetMode` stores the new mode, changes the collision layers and raises the event `Changed`.
 
-`PlayerController` adds one validator while it is enabled. It refuses a switch to 2D when the player capsule would overlap a `Flat2D` collider. That happens when a block in another Z layer lines up with the player seen from the front. It refuses a switch to 3D when the capsule would overlap a `World3D` collider. A normal block cannot cause that, because its projected copy would have stopped the player in 2D first, so only a `DimensionGate` that is solid in 3D can. The capsule is shrunk a little for these tests, so standing on the floor or touching a wall does not count as an overlap.
+`PlayerController` adds one validator while it is enabled. It refuses a switch to 2D when the player capsule would overlap a `Flat2D` collider. That happens when a block in another Z layer lines up with the player seen from the front. It refuses a switch to 3D when the capsule would overlap a `World3D` collider. A normal block does not cause that, because its projected copy would have stopped the player in 2D first, so a `DimensionGate` that is solid in 3D is the usual cause. A `World3D` collider that `FlatColliderBuilder` skips can cause it too, such as a box that was inactive at the start, a collider that is not a box, or one outside the `Grid`. The capsule is shrunk a little for these tests, so standing on the floor or touching a wall does not count as an overlap.
 
 `SetMode` also exists to force a mode. It skips the validators and it is not stopped by a transition in progress. When the scene has no player, nothing refuses a switch to 2D, because the player is the only validator. If the action `Player/ToggleDimension` is missing from the input asset, the manager logs a warning and the key does nothing.
 
@@ -52,7 +52,8 @@ A switch starts in `DimensionManager.Toggle()`, which the `ToggleDimension` inpu
 A `DimensionGate` is a block that is solid in only one of the two views. Its `solidIn` field names the view. The gate moves its colliders to `World3D` for a 3D gate and to `Flat2D` for a 2D gate, and the collision table above does the rest. The player ignores a 3D gate in 2D, and a 2D gate in 3D.
 
 - The renderers of the gate are on only in the view where it is solid, so the player sees what can be stood on. The change happens when the mode changes, before the transition finishes.
-- A gate must stay outside the `Grid`. `FlatColliderBuilder` projects the `World3D` colliders below the `Grid`, and a gate that was projected would be solid in 2D as well.
+- A gate must stay outside the `Grid`. `FlatColliderBuilder` projects the `World3D` colliders below the `Grid`, and a gate that was projected would be solid in 2D as well. The gate logs a warning when it finds itself below the builder.
+- The gate acts on every collider and renderer below it, including triggers and a renderer that another script turned off, so it should be a plain block.
 - A 2D gate is a real block in 2D, so a switch to 2D is refused while the player overlaps it, like for a projected block. A switch to 3D is refused while the player overlaps a 3D gate.
 - A gate that vanishes under the player at a switch leaves the player on whatever the new view has, and the player falls when nothing is there.
 - `SetSolidIn` changes the view of a gate from code and moves the colliders again.
@@ -126,7 +127,7 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 ## Known limits
 
 - The 2D collision assumes box edges on the integer grid and does not follow a rotated cube.
-- A refused switch to 2D only shakes the camera. There is no sound and no message.
+- A refused switch, to 2D or to 3D, only shakes the camera. There is no sound and no message.
 - Collecting a page and finishing the level have no sound yet. A respawn gives no feedback on screen either. `LevelTest` has one `Checkpoint`, at x = 9.5, and the start position is the respawn point before the player reaches it.
 - The move and jump actions are read without a warning, so a missing `Player/Move` or `Player/Jump` action makes the player stand still. A second `DimensionManager` in a scene silently replaces the first one.
 - `DimensionManager.Mode` reports 3D when no manager exists in the scene, and `Blend2D` reports 0.

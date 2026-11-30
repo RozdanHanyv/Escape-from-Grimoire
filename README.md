@@ -7,7 +7,7 @@ A block-world platformer in Unity where the player switches between a 2D side vi
 - The camera switches between a perspective view (raised, pitched down, never yawed) and an orthographic front view. The two views blend with a short transition.
 - In 3D mode the player moves on the ground plane relative to the camera. In 2D mode the player moves left and right only, and the Z position is locked.
 - In 2D mode every block is projected onto the front plane, so blocks that sit in different Z layers act as one wall. Switching to 2D is refused when the player would end up inside a projected block.
-- A switch is ignored while the 0.6 second transition plays, and player input is frozen during it. A refused switch to 2D shakes the camera sideways for 0.3 seconds, and nothing else happens yet.
+- A switch is ignored while the 0.6 second transition plays, and player input is frozen during it. A refused switch, to 2D or to 3D, shakes the camera sideways for 0.3 seconds, and nothing else happens yet.
 - Three grimoire pages lie in `LevelTest`. Touching a page collects it, and the count shows in the top left corner. The exit portal at the far end opens the end screen only when the player has every page. The end screen stops the game, and `R` on the keyboard or the Start button on a gamepad restarts the scene.
 - A gate block is solid in only one view. A 3D gate is drawn and solid in 3D and vanishes in 2D, and a 2D gate is the other way round. A switch is refused while the player overlaps a block that the new view would make solid.
 - A player who falls 15 blocks below the last respawn point returns to it. The respawn point is the start position, or the last `Checkpoint` that the player touched.
