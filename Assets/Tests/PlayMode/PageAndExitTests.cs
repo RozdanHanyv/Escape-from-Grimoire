@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Utils;
 using UnityEngine.UI;
 
 public class PageAndExitTests
@@ -77,6 +78,23 @@ public class PageAndExitTests
         Assert.IsFalse(extras[0].activeSelf, "A collected page should disappear.");
         Assert.IsFalse(extras[1].activeSelf, "A collected page should disappear.");
         Assert.IsTrue(extras[2].activeSelf, "A page that was not touched should stay.");
+    }
+
+    [UnityTest]
+    public IEnumerator ThePickupAreaStaysTheSameWhileThePageSpins()
+    {
+        // The visual child must exist before the component, because PagePickup picks it up in Awake.
+        var page = new GameObject("SpinningPage") { layer = 0 };
+        extras.Add(page);
+        page.transform.position = new Vector3(8.5f, FloorTop, 0.5f);
+        new GameObject("Visual").transform.SetParent(page.transform, false);
+        page.AddComponent<BoxCollider>().size = new Vector3(1f, 1f, 1.5f);
+        page.AddComponent<PagePickup>();
+        var box = page.GetComponent<BoxCollider>();
+        var before = box.bounds.extents;
+        yield return new WaitForSeconds(0.4f);
+        Assert.That(box.bounds.extents, Is.EqualTo(before).Using(Vector3EqualityComparer.Instance), "The trigger grew or shrank while the page turned.");
+        Assert.AreNotEqual(0f, page.transform.GetChild(0).localEulerAngles.y, "The visual should be turning.");
     }
 
     [UnityTest]
