@@ -163,14 +163,15 @@ public class PlayerController : MonoBehaviour
     /// collider on another layer needs this to be extended. The surface normal is not tested, because the level is made
     /// of blocks and CharacterController already enforces its slope limit while moving.
     /// </summary>
-    bool ProbeGround()
+    bool ProbeGround(out RaycastHit ground)
     {
+        ground = default;
         int layer = DimensionManager.Mode == DimensionMode.Mode2D ? flat2DLayerId : world3DLayerId;
         if (layer < 0) return true;
         float radius = controller.radius * 0.9f;
         Vector3 origin = transform.TransformPoint(controller.center) + Vector3.down * (controller.height * 0.5f - controller.radius);
         float distance = controller.skinWidth + groundProbeDistance + (controller.radius - radius);
-        return Physics.SphereCast(origin, radius, Vector3.down, out _, distance, 1 << layer, QueryTriggerInteraction.Ignore);
+        return Physics.SphereCast(origin, radius, Vector3.down, out ground, distance, 1 << layer, QueryTriggerInteraction.Ignore);
     }
 
     bool OverlapsLayer(string layerName)
@@ -259,7 +260,15 @@ public class PlayerController : MonoBehaviour
         // Freeze player input while the camera switches perspective; gravity keeps running.
         bool frozen = DimensionManager.IsTransitioning;
         Vector2 input = frozen ? Vector2.zero : ReadMove();
-        IsGrounded = controller.isGrounded && ProbeGround();
+        RaycastHit ground = default;
+        IsGrounded = controller.isGrounded && ProbeGround(out ground);
+        // A platform that rises into the capsule lifts the player without a ground hit from Move, so the hit callback alone can lose the carry for a while.
+        // The probe sees the platform below the feet in every step, so it also keeps the carry going.
+        if (IsGrounded && ground.collider != null && ground.collider.GetComponentInParent<MovingPlatform>() is MovingPlatform below)
+        {
+            platform = below;
+            platformHitTime = Time.time;
+        }
         if (IsGrounded) lastGroundedTime = Time.time;
 
         // Horizontal

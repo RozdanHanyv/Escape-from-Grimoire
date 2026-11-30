@@ -9,18 +9,11 @@ public class MovingPlatformTests
     GameObject platformObject;
 
     [SetUp]
-    public void SetUp()
-    {
-        // Workaround. ThePlayerIsCarriedUpwards failed every time when LevelOneTests ran before this class, and passed with the longest frame capped.
-        // The cause is not found, see the backlog. The other test classes that need a steady frame time set the same cap.
-        Time.maximumDeltaTime = 0.02f;
-        level = new TestLevel();
-    }
+    public void SetUp() => level = new TestLevel();
 
     [TearDown]
     public void TearDown()
     {
-        Time.maximumDeltaTime = 1f / 3f;
         if (platformObject != null) Object.DestroyImmediate(platformObject);
         level.Destroy();
     }
@@ -104,6 +97,17 @@ public class MovingPlatformTests
         Assert.That(level.Player.transform.position.y - startY, Is.GreaterThan(0.9f), "The player was left behind by a rising platform.");
         Assert.That(level.Player.transform.position.x - startX, Is.GreaterThan(0.9f), "The player did not follow the platform sideways.");
         Assert.IsTrue(level.Player.IsGrounded);
+    }
+
+    // A platform that rises into the player lifts it with no ground hit from Move, so the carry must not depend on that hit.
+    // The slope moves 1.41 blocks a second on each axis, and the player has to follow on x from the start.
+    [UnityTest]
+    public IEnumerator TheCarrySidewaysStartsAtOnceOnARisingSlope()
+    {
+        yield return StartOnPlatform(new Vector3(3f, 3f, 0f), 2f);
+        float startX = level.Player.transform.position.x;
+        yield return new WaitForSeconds(0.4f);
+        Assert.That(level.Player.transform.position.x - startX, Is.GreaterThan(0.35f), "The player stayed behind on the first part of a rising slope.");
     }
 
     [UnityTest]
