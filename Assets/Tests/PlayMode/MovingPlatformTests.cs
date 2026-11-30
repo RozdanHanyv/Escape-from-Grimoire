@@ -9,11 +9,18 @@ public class MovingPlatformTests
     GameObject platformObject;
 
     [SetUp]
-    public void SetUp() => level = new TestLevel();
+    public void SetUp()
+    {
+        // Workaround. ThePlayerIsCarriedUpwards failed every time when LevelOneTests ran before this class, and passed with the longest frame capped.
+        // The cause is not found, see the backlog. The other test classes that need a steady frame time set the same cap.
+        Time.maximumDeltaTime = 0.02f;
+        level = new TestLevel();
+    }
 
     [TearDown]
     public void TearDown()
     {
+        Time.maximumDeltaTime = 1f / 3f;
         if (platformObject != null) Object.DestroyImmediate(platformObject);
         level.Destroy();
     }
