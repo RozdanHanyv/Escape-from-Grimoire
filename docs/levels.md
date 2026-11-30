@@ -8,6 +8,7 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 | `LevelTest` | A small test level with one of each object. The play mode tests of the scene use it. |
 | `Level1` | The first real level, about 140 blocks long on 13 lanes, made by FhmiSddq. |
 | `Level2` | "Gate Hall", about 100 blocks long on 5 lanes, with 5 pages. It teaches the lane wall, the 2D bridge, the 3D pedestal, the stair that exists only in 2D and the spike field. |
+| `Level3` | About 110 blocks long on 5 lanes, with 5 pages and 5 checkpoints. It teaches the moving platform over a pit and over a spike field, two lifts that carry the player up a tower, a 2D bridge between two towers, a hazard run and a 3D pedestal. |
 
 ## Limits of the player
 
