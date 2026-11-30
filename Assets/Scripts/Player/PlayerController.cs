@@ -139,13 +139,15 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>
-    /// Refuses switching to 2D when the player's capsule would overlap a projected block,
-    /// i.e. a block in another Z layer that lines up with the player when seen from the front.
+    /// Refuses a switch that would leave the player's capsule inside a solid block of the new view.
+    /// To 2D that is a projected block, i.e. a block in another Z layer that lines up with the player when seen from the front.
+    /// To 3D it is a block that only the 3D view has, such as a DimensionGate. A normal block does not cause it, because the
+    /// projected copy of it would have stopped the player in 2D already. A collider that FlatColliderBuilder skips can cause it too,
+    /// such as a box that was inactive at the start, a collider that is not a box, or one outside the Grid. The refusal is the safe answer there.
     /// </summary>
     public bool CanEnterMode(DimensionMode target)
     {
-        if (target != DimensionMode.Mode2D) return true;
-        return !OverlapsLayer(flat2DLayer);
+        return !OverlapsLayer(target == DimensionMode.Mode2D ? flat2DLayer : world3DLayer);
     }
 
     /// <summary>
