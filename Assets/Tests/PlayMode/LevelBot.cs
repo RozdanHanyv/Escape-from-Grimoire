@@ -107,10 +107,19 @@ sealed class LevelBot
         Player.debugMove = Vector2.zero;
     }
 
+    /// <summary>Waits until a condition is true, and fails the test when it takes longer than the timeout.</summary>
+    public IEnumerator WaitFor(Func<bool> condition, float timeout, string what)
+    {
+        float end = Time.time + timeout;
+        while (!condition() && Time.time < end) yield return null;
+        UnityEngine.Assertions.Assert.IsTrue(condition(), "Timed out while waiting for " + what + ".");
+    }
+
     /// <summary>Climbs onto a 3D pedestal one block high and jumps from its top. It starts from the floor in front of the pedestal.</summary>
     public IEnumerator UsePedestal(float pedestalCenterX, float laneZ)
     {
-        yield return Walk(new Vector2(0f, -1f), 3f, () => Position.z <= laneZ + 0.05f);
+        float toLane = Position.z > laneZ ? -1f : 1f;
+        yield return Walk(new Vector2(0f, toLane), 3f, () => Mathf.Abs(Position.z - laneZ) <= 0.1f || (toLane < 0f ? Position.z <= laneZ : Position.z >= laneZ));
         yield return Walk(Vector2.right, 6f, () => Position.x >= pedestalCenterX - 1.1f);
         yield return Walk(Vector2.right, 2f, () => Position.x >= pedestalCenterX - 0.1f, 0.6f);
         yield return Walk(Vector2.zero, 3f, () => Progress.Collected >= 1, 0.6f);
