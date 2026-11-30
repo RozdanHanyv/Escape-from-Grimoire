@@ -56,7 +56,7 @@ A `DimensionGate` is a block that is solid in only one of the two views. Its `so
 - The gate acts on every collider and renderer below it, including triggers and a renderer that another script turned off, so it should be a plain block.
 - A 2D gate is a real block in 2D, so a switch to 2D is refused while the player overlaps it, like for a projected block. A switch to 3D is refused while the player overlaps a 3D gate.
 - A gate that vanishes under the player at a switch leaves the player on whatever the new view has, and the player falls when nothing is there.
-- The prefabs `Gate2D` (blue) and `Gate3D` (orange) in `Assets/Prefabs/Level` hold one gate with a unit cube. Scale the root to size a gate. `LevelTest` uses three `Gate2D` blocks as a zigzag stair that exists only in 2D, up to the top of the four block column where Page 2 sits, and one `Gate3D` pedestal under Page 3. A plain jump in 3D cannot reach either page.
+- The prefabs `Gate2D` (blue) and `Gate3D` (orange) in `Assets/Prefabs/Level` hold one gate with a unit cube. Scale the root to size a gate. `LevelTest` uses one `Gate2D` block at x = 9.5 as a step that exists only in 2D, next to the three block column at x = 10.5, so the player climbs the step and then the column to Page 2 at y = 5. It also has one `Gate3D` pedestal under Page 3. A plain jump in 3D cannot reach either page. Every standing surface of a stair needs about 2 blocks of free height above it for the capsule, so gates must not be stacked one block apart over the same x range. `LevelTestSceneTests` plays the real scene to keep Page 2 reachable in 2D and out of reach in 3D.
 - `SetSolidIn` changes the view of a gate from code and moves the colliders again.
 
 ## The transition
