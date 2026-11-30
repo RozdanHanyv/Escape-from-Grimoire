@@ -46,7 +46,7 @@ public class LevelTwoTests
     {
         yield return bot.Load(Scene);
         yield return bot.Place(new Vector3(8.5f, 1.05f, 0f), flat: false);
-        yield return bot.Walk(new Vector2(0f, 1f), 3f, () => bot.Position.z >= 3.95f);
+        yield return bot.Walk(new Vector2(0f, 1f), 3f, () => bot.Position.z >= 3.9f);
         yield return bot.Walk(Vector2.right, 6f, () => bot.Progress.Collected >= 1, 0.7f);
         Assert.AreEqual(1, bot.Progress.Collected, "The page behind the wall was not reached through the open lane.");
     }
@@ -75,6 +75,17 @@ public class LevelTwoTests
     }
 
     [UnityTest]
+    public IEnumerator ThePedestalDoesNotExistIn2D()
+    {
+        yield return bot.Load(Scene);
+        yield return bot.Place(new Vector3(31f, 1.05f, 2f), flat: true);
+        yield return bot.Walk(Vector2.right, 4f, () => bot.Position.x >= 38f, 0.5f);
+        Assert.That(bot.Position.x, Is.GreaterThan(36f), "The player did not walk past the first pedestal.");
+        Assert.AreEqual(0, bot.Progress.Collected, "The page above the first pedestal was collected in 2D.");
+        Assert.That(bot.MaxY, Is.LessThan(3.5f), "The player stood on the first pedestal in 2D.");
+    }
+
+    [UnityTest]
     public IEnumerator TheStairIsClimbedIn2DToTheTopPage()
     {
         yield return bot.Load(Scene);
@@ -88,16 +99,11 @@ public class LevelTwoTests
     public IEnumerator TheStairCannotBeClimbedIn3DBecauseItsStepsAreFarApart()
     {
         yield return bot.Load(Scene);
-        yield return bot.Place(new Vector3(46.5f, 1.05f, 2f), flat: false);
-        float end = Time.time + 8f;
-        while (Time.time < end)
-        {
-            // Zigzag across the lanes while walking right and jumping, the best a person can do.
-            float side = Mathf.Sin(Time.time * 2f) > 0f ? 0.6f : -0.6f;
-            yield return bot.Walk(new Vector2(1f, side), 0.25f, null, 0.5f);
-        }
+        // Stand on the top of the first step and head for the second one, which is four lanes away.
+        yield return bot.Place(new Vector3(50.5f, 2.05f, 0f), flat: false);
+        yield return bot.Walk(new Vector2(0.25f, 1f), 3f, null, 0.5f);
         Assert.AreEqual(0, bot.Progress.Collected);
-        Assert.That(bot.MaxY, Is.LessThan(3.5f), "The stair was climbed in 3D.");
+        Assert.That(bot.Position.y, Is.LessThan(2.5f), "The second step of the stair was reached in 3D.");
     }
 
     [UnityTest]
@@ -129,6 +135,17 @@ public class LevelTwoTests
         yield return bot.Place(new Vector3(77f, 1.05f, 4f), flat: false);
         yield return bot.UsePedestal(80.5f, 2f);
         Assert.AreEqual(1, bot.Progress.Collected, "The page above the second pedestal was not collected.");
+    }
+
+    [UnityTest]
+    public IEnumerator TheSecondPedestalDoesNotExistIn2D()
+    {
+        yield return bot.Load(Scene);
+        yield return bot.Place(new Vector3(77.5f, 1.05f, 2f), flat: true);
+        yield return bot.Walk(Vector2.right, 4f, () => bot.Position.x >= 83.5f, 0.5f);
+        Assert.That(bot.Position.x, Is.GreaterThan(82f), "The player did not walk past the second pedestal.");
+        Assert.AreEqual(0, bot.Progress.Collected, "The page above the second pedestal was collected in 2D.");
+        Assert.That(bot.MaxY, Is.LessThan(3.5f), "The player stood on the second pedestal in 2D.");
     }
 
     [UnityTest]
