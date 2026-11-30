@@ -1,6 +1,6 @@
 # Architecture
 
-The game is one level that can be played in two ways. In 3D mode the player walks through the cubes with a perspective camera. In 2D mode the same cubes are flattened onto the front plane, and the player walks along them with an orthographic camera. This page explains how the four runtime scripts make that work together.
+The game is one level that can be played in two ways. In 3D mode the player walks through the cubes with a perspective camera. In 2D mode the same cubes are flattened onto the front plane, and the player walks along them with an orthographic camera. This page explains how the runtime scripts make that work together.
 
 ## Components
 
@@ -10,6 +10,8 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `PlayerController` | The `Player` prefab | Moves a `CharacterController` and registers the check that refuses an unsafe switch to 2D. |
 | `DimensionCamera` | The main camera | Follows the player and blends between the perspective view and the orthographic view. |
 | `FlatColliderBuilder` | The `Grid` that holds the level | Builds the 2D collision from the cubes when the scene starts. |
+| `PlayerRespawn` | The `Player` prefab | Moves the player back to the respawn point after a fall. |
+| `Checkpoint` | A trigger volume in the level | Makes the player respawn at its spawn point after the player touches it. |
 
 The scripts talk through static members of `DimensionManager`, so there are almost no scene references between them. The camera has its target, and the manager and the player each have the input asset. The player also holds a camera transform for its 3D movement and falls back to `Camera.main` when it is empty.
 
@@ -79,17 +81,26 @@ The builder assumes that the edges of the boxes sit on the integer grid, and it 
 
 `useDebugInput`, `debugMove` and `debugJump` replace the keyboard. They are meant for ad hoc editor scripts and tests, and nothing in the repository uses them yet. `debugJump` clears itself after one read and `debugMove` stays until it is changed.
 
+## Respawn
+
+`PlayerRespawn` keeps a respawn point, which is the start position of the player until a `Checkpoint` replaces it. Each physics step it compares the player's Y position with the respawn point. When the player is more than `fallLimit` blocks below it (15 by default), the player goes back to the point. The limit is relative to the respawn point, so a level needs no height of its own. The price is that a floor more than `fallLimit` blocks below the respawn point counts as a fall, so a level that descends further than that needs a `Checkpoint` on the way down.
+
+`PlayerController.Teleport` does the move. It switches the `CharacterController` off for the move, clears the speed and the jump timers, and moves the Z lock of the 2D view to the new position. After that `PlayerRespawn` raises the static event `Respawned`, and `DimensionCamera` snaps to the player when the event names its target.
+
+A `Checkpoint` is a trigger collider with an optional spawn point transform. It must stay off the `World3D` and `Flat2D` layers, because those are switched off for the player in one of the two views and `FlatColliderBuilder` would turn a `World3D` collider into a solid wall. The Default layer works. Any touch replaces the respawn point, so walking back onto an earlier checkpoint makes it the respawn point again. In the 2D view the trigger only fires when its volume reaches the Z position of the player.
+
 ## Order of events at start
 
-1. `FlatColliderBuilder.Awake` builds the 2D colliders.
+1. `FlatColliderBuilder.Awake` builds the 2D colliders. `PlayerRespawn.Awake` stores the start position as the first respawn point.
 2. `DimensionManager.Awake` stores the start mode (3D by default), sets the blend and applies the collision layers.
 3. `PlayerController` registers its validator and its listener when it is enabled.
-4. `DimensionCamera.Start` snaps to the player.
+4. `DimensionCamera` subscribes to the respawn event when it is enabled, and `DimensionCamera.Start` snaps to the player.
 
 ## Known limits
 
 - The 2D collision assumes box edges on the integer grid and does not follow a rotated cube.
 - A refused switch to 2D has no feedback on screen.
+- A respawn gives no feedback on screen either, and the `LevelTest` scene has no `Checkpoint` yet, so a fall returns the player to the start.
 - The move and jump actions are read without a warning, so a missing `Player/Move` or `Player/Jump` action makes the player stand still. A second `DimensionManager` in a scene silently replaces the first one.
 - `DimensionManager.Mode` reports 3D when no manager exists in the scene, and `Blend2D` reports 0.
-- The static validator list and the static events live as long as the domain. This project skips the domain reload on entering Play mode (`m_EnterPlayModeOptions` in `ProjectSettings/EditorSettings.asset`), so they survive between Play sessions. `PlayerController` and `DimensionManager` clean up in `OnDisable` and `OnDestroy`, and any new listener or validator must do the same.
+- The static validator list and the static events live as long as the domain. This project skips the domain reload on entering Play mode (`m_EnterPlayModeOptions` in `ProjectSettings/EditorSettings.asset`), so they survive between Play sessions. `PlayerController`, `DimensionManager` and `DimensionCamera` clean up in `OnDisable` and `OnDestroy`, and any new listener or validator must do the same.

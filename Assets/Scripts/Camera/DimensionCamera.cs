@@ -40,6 +40,13 @@ public class DimensionCamera : MonoBehaviour
 
     void Start() => Snap();
 
+    void OnEnable() => PlayerRespawn.Respawned += OnRespawned;
+
+    void OnRespawned(PlayerRespawn respawned)
+    {
+        if (target != null && respawned.transform == target) Snap();
+    }
+
     /// <summary>Jumps straight to the target without smoothing.</summary>
     public void Snap()
     {
@@ -57,6 +64,7 @@ public class DimensionCamera : MonoBehaviour
 
     void OnDisable()
     {
+        PlayerRespawn.Respawned -= OnRespawned;
         if (cam != null && customProjection)
         {
             cam.ResetProjectionMatrix();
