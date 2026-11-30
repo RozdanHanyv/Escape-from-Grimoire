@@ -1,18 +1,18 @@
 using UnityEngine;
 
-// Kills the player on touch: they respawn at the last checkpoint reached, or at the scene start.
-// The player is found by its PlayerController, so this works whether or not it is tagged Player.
+// Sends the player back to the last checkpoint as soon as they touch it, without waiting for the fall limit of PlayerRespawn.
+// Put it under a pit, so a fall ends right away. The player is found by its PlayerRespawn, so the tag does not matter.
 [RequireComponent(typeof(BoxCollider))]
 public class DeathZone : MonoBehaviour
 {
-    void Reset()
-    {
-        GetComponent<BoxCollider>().isTrigger = true;
-    }
+    // Reset covers a component added in the editor, Awake covers a collider that was changed later.
+    void Reset() => GetComponent<BoxCollider>().isTrigger = true;
+
+    void Awake() => GetComponent<BoxCollider>().isTrigger = true;
 
     void OnTriggerEnter(Collider other)
     {
-        var player = other.GetComponentInParent<PlayerController>();
-        if (player != null) player.Respawn();
+        var respawn = other.GetComponentInParent<PlayerRespawn>();
+        if (respawn != null) respawn.Respawn();
     }
 }
