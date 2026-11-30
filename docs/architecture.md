@@ -69,11 +69,13 @@ A `MovingPlatform` is a block that slides between its start and `start + travel`
 - Keep the platform outside the `Grid`. `FlatColliderBuilder` projects the colliders once, at start, so a moving block below it would leave its copy behind.
 - Use a travel with Z at 0 for a platform that the player uses in 2D, because the player is locked to one Z there.
 - The platform moves in `FixedUpdate` and keeps `Delta`, the move of the last step. `PlayerController.OnControllerColliderHit` remembers an up facing surface that belongs to a platform, and the next `FixedUpdate` adds `Delta` to the move of the player. A player that jumps off stops being carried after one step.
-- The platform and the player update in no fixed order, so the player may follow the platform one step late. At a turn around the player can be off by one step of the platform.
+- The platform runs before the player in each physics step (`DefaultExecutionOrder(-50)`) and syncs its colliders with `Physics.SyncTransforms` right after it moves, so the player moves against the new position of the platform and not the old one.
+- The platform starts from where it stands when it is enabled, so a platform that was placed by code after `Awake` starts from the new place. A disabled platform stops, and its `Delta` is zero, so a player on it is not carried on.
+- The `Block` child may be scaled. Do not rotate it around X or Y, because its 2D copy is long along the local Z axis of the block.
 - The platform does not push the player sideways out of its way. A platform that closes on a wall presses the player into it through the normal collision.
 - `Teleport` clears the platform, so a respawn does not carry a player that was on one.
 
-A hazard is a `DeathZone`, a trigger that calls `PlayerRespawn.Respawn` on touch. The `Hazard` prefab puts one over a low red block, 1 wide, 0.5 high and 3 long along Z so that it covers the lanes next to it. It needs no layer, because a trigger on the Default layer works in both views.
+A hazard is a `DeathZone`, a trigger that calls `PlayerRespawn.Respawn` on touch. The `Hazard` prefab puts one over a low red block. The trigger is 1 wide, 0.5 high and 10 long along Z, so it reaches the lanes from Z = -5 to 5, and the red block is 0.9 by 0.5 by 0.9. A trigger on the Default layer works in both views, but it is not projected like a block, so a hazard in a level with more lanes needs a longer trigger. `LevelTest` has a hazard at x = 4.5 before the step to the column and a lift at x = 0.9 that rises 2 blocks and shows the carry.
 
 ## The transition
 
