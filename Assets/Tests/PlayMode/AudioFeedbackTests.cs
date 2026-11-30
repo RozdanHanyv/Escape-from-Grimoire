@@ -73,7 +73,8 @@ public class AudioFeedbackTests
     public IEnumerator ARespawnPlaysItsSound()
     {
         yield return StartLevel();
-        level.Player.GetComponent<PlayerRespawn>().Respawn();
+        // The test player is built without the respawn component, so add it like the prefab has it.
+        level.Player.gameObject.AddComponent<PlayerRespawn>().Respawn();
         Assert.AreEqual(AudioCue.Respawn, AudioFeedback.Instance.LastCue);
     }
 
