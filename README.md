@@ -8,6 +8,7 @@ A block-world platformer in Unity where the player switches between a 2D side vi
 - In 3D mode the player moves on the ground plane relative to the camera. In 2D mode the player moves left and right only, and the Z position is locked.
 - In 2D mode every block is projected onto the front plane, so blocks that sit in different Z layers act as one wall. Switching to 2D is refused when the player would end up inside a projected block.
 - A switch is ignored while the 0.6 second transition plays, and player input is frozen during it. A refused switch to 2D shakes the camera sideways for 0.3 seconds, and nothing else happens yet.
+- Three grimoire pages lie in `LevelTest`. Touching a page collects it, and the count shows in the top left corner. The exit portal at the far end opens the end screen only when the player has every page. The end screen stops the game, and `R` on the keyboard or the Start button on a gamepad restarts the scene.
 - A player who falls 15 blocks below the last respawn point returns to it. The respawn point is the start position, or the last `Checkpoint` that the player touched.
 - The capsule is 2 blocks tall and the jump height is set to 1.4 blocks, so a 1-block ledge needs a jump and a 2-block wall blocks the player.
 
@@ -45,7 +46,8 @@ The bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset 
 - `Assets/Scripts/Core` holds `DimensionManager`, which owns the current mode, the transition value and the collision layer switching.
 - `Assets/Scripts/Player` holds `PlayerController`, the movement on a `CharacterController`, and `PlayerRespawn`, which returns the player to the respawn point after a fall.
 - `Assets/Scripts/Camera` holds `DimensionCamera`, the follow camera that blends between the two views.
-- `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts, and `Checkpoint`, the trigger that sets the respawn point.
+- `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts, `Checkpoint`, the trigger that sets the respawn point, and `PagePickup`, `ExitPortal` and `LevelProgress`, which make up the goal of a level.
+- `Assets/Scripts/UI` holds `LevelHud`, the page count and the end screen.
 - `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu.
 - `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
 - `Assets/Input` holds the input actions asset.
@@ -68,6 +70,7 @@ The collision layers are `World3D` for the blocks, `Flat2D` for the projected co
 `LevelTest` has everything below, and `SampleScene` is the bare URP template with none of it. A new level scene needs these objects.
 
 - A `DimensionManager` with `InputSystem_Actions` assigned.
+- Optional, a `LevelProgress` and a `LevelHud` on an object, with the scene in the build list, because the restart key reloads the scene by its build index, with `PagePickup` and `ExitPortal` prefabs from `Assets/Prefabs/Level`, and a `Checkpoint` prefab. Keep their colliders off the `World3D` and `Flat2D` layers.
 - A `Grid` with the `FlatColliderBuilder` component, holding the `Layer_Z<n>` Tilemaps. Blocks must be on the `World3D` layer.
 - The `Player` prefab, which is on the `Player` layer.
 - A main camera with the `DimensionCamera` component, with the player as its target.
