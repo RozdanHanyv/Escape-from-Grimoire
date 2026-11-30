@@ -53,7 +53,7 @@ In the pause menu `R` restarts the level and `M` goes to the main menu. In the m
 - `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu. The scripts in `Assets/Level/Editor` build in their own editor only assembly, `EscapeFromGrimoire.LevelEditor`, so a change to a game script does not recompile them.
 - `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
 - `Assets/Input` holds the input actions asset.
-- `Assets/Scenes` holds `MainMenu`, `LevelTest` and `SampleScene`.
+- `Assets/Scenes` holds `MainMenu`, `LevelTest` and `Level1`.
 - `Assets/Settings` holds the Universal Render Pipeline assets and volume profiles.
 - `Assets/Tests` holds the play mode tests.
 - `Assets/ThirdParty` holds assets from other authors, so they stay apart from the code and assets of this project.
@@ -69,7 +69,7 @@ The collision layers are `World3D` for the blocks, `Flat2D` for the projected co
 
 ## Setting up a new level scene
 
-`LevelTest` has everything below, and `SampleScene` is the bare URP template with none of it. A new level scene needs these objects.
+`LevelTest` has everything below, and a new scene from the Basic URP template has none of it. A new level scene needs these objects.
 
 - A `DimensionManager` with `InputSystem_Actions` assigned.
 - Optional, a `LevelProgress` and a `LevelHud` on an object, with the scene in the build list, because the restart key reloads the scene by its build index, with `PagePickup` and `ExitPortal` prefabs from `Assets/Prefabs/Level`, and a `Checkpoint` prefab. Keep their colliders off the `World3D` and `Flat2D` layers.
