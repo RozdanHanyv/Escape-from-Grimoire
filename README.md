@@ -69,7 +69,7 @@ The collision layers are `World3D` for the blocks, `Flat2D` for the projected co
 
 ## Setting up a new level scene
 
-`LevelTest` has everything below, and a new scene from the Basic URP template has none of it. A new level scene needs these objects.
+`LevelTest` has everything below, and a new empty scene has none of it. A new level scene needs these objects.
 
 - A `DimensionManager` with `InputSystem_Actions` assigned.
 - Optional, a `LevelProgress` and a `LevelHud` on an object, with the scene in the build list, because the restart key reloads the scene by its build index, with `PagePickup` and `ExitPortal` prefabs from `Assets/Prefabs/Level`, and a `Checkpoint` prefab. Keep their colliders off the `World3D` and `Flat2D` layers.
