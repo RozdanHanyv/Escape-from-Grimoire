@@ -134,9 +134,9 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 
 - Each cue maps to a clip that is loaded by name from `Resources/Audio`. The clips are in `Assets/ThirdParty/KenneyInterfaceSounds/Resources/Audio`, see `docs/credits.md`. To change a sound, replace the file or change its path in `ClipPaths`.
 - A missing clip logs one warning at start and that cue stays silent. The cue still counts as played, so the event tests do not need the audio files.
-- The sources play one shot clips and ignore `Time.timeScale`, so the sound of the end of a level is heard while the game is stopped.
+- The source plays one shot clips and ignores `Time.timeScale`, so the sound of the end of a level is heard while the game is stopped.
 - The first announcement of `PagesChanged` at the start of a level does not play a sound, because the count did not rise.
-- There is no music and no volume setting yet. The volume is one field on the component.
+- There is no music and no volume setting yet. The object exists only while the game runs, so the volume is the default of 0.6 in `AudioFeedback.cs` and changes in the code.
 
 ## Order of events at start
 

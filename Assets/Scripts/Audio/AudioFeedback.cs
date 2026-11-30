@@ -66,6 +66,8 @@ public class AudioFeedback : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
+            // Awake runs before OnEnable, so a disabled duplicate never subscribes while it waits to be destroyed.
+            enabled = false;
             Destroy(gameObject);
             return;
         }

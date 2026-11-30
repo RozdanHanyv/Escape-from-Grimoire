@@ -50,10 +50,14 @@ public class AudioFeedbackTests
     public IEnumerator ASwitchPlaysTheSoundOfTheNewView()
     {
         yield return StartLevel();
+        // LastCue survives from earlier tests, so each check also needs a new play.
+        int before = AudioFeedback.Instance.PlayCount;
         Assert.IsTrue(level.Manager.Toggle());
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.PlayCount, "The switch to 2D played no sound.");
         Assert.AreEqual(AudioCue.SwitchTo2D, AudioFeedback.Instance.LastCue);
         yield return TestLevel.WaitForTransition();
         Assert.IsTrue(level.Manager.Toggle());
+        Assert.AreEqual(before + 2, AudioFeedback.Instance.PlayCount, "The switch back to 3D played no sound.");
         Assert.AreEqual(AudioCue.SwitchTo3D, AudioFeedback.Instance.LastCue);
     }
 
@@ -74,7 +78,10 @@ public class AudioFeedbackTests
     {
         yield return StartLevel();
         // The test player is built without the respawn component, so add it like the prefab has it.
-        level.Player.gameObject.AddComponent<PlayerRespawn>().Respawn();
+        var respawn = level.Player.gameObject.AddComponent<PlayerRespawn>();
+        int before = AudioFeedback.Instance.PlayCount;
+        respawn.Respawn();
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.PlayCount, "The respawn played no sound.");
         Assert.AreEqual(AudioCue.Respawn, AudioFeedback.Instance.LastCue);
     }
 
@@ -82,15 +89,32 @@ public class AudioFeedbackTests
     public IEnumerator OnlyARisingPageCountPlaysThePageSound()
     {
         yield return StartLevel();
+        // Read the count before the level progress exists, because its Start announces 0 of 0 pages on the next frame.
+        int before = AudioFeedback.Instance.PlayCount;
         progressObject = new GameObject("LevelProgress");
         var progress = progressObject.AddComponent<LevelProgress>();
         yield return null;
-        int before = AudioFeedback.Instance.PlayCount;
-        // Start announced 0 of 0 pages, which must stay silent.
-        Assert.AreEqual(before, AudioFeedback.Instance.PlayCount);
+        Assert.AreEqual(before, AudioFeedback.Instance.PlayCount, "The first announcement of the page count played a sound.");
         progress.Collect();
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.PlayCount, "A collected page played no sound.");
         Assert.AreEqual(AudioCue.PageCollected, AudioFeedback.Instance.LastCue);
-        Assert.AreEqual(before + 1, AudioFeedback.Instance.PlayCount);
+    }
+
+    [UnityTest]
+    public IEnumerator ASecondLevelStartsCountingPagesFromZeroAgain()
+    {
+        yield return StartLevel();
+        progressObject = new GameObject("LevelProgress");
+        progressObject.AddComponent<LevelProgress>().Collect();
+        yield return null;
+        // A restart loads the level again, so a new LevelProgress announces 0 and its first page must be heard.
+        Object.DestroyImmediate(progressObject);
+        progressObject = new GameObject("LevelProgress");
+        var second = progressObject.AddComponent<LevelProgress>();
+        yield return null;
+        int before = AudioFeedback.Instance.PlayCount;
+        second.Collect();
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.PlayCount, "The first page of the second level was silent.");
     }
 
     [UnityTest]
@@ -100,7 +124,9 @@ public class AudioFeedbackTests
         progressObject = new GameObject("LevelProgress");
         var progress = progressObject.AddComponent<LevelProgress>();
         yield return null;
+        int before = AudioFeedback.Instance.PlayCount;
         progress.TryComplete(requireAllPages: true);
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.PlayCount, "Finishing the level played no sound.");
         Assert.AreEqual(AudioCue.LevelComplete, AudioFeedback.Instance.LastCue, "With no page to collect the exit should finish the level.");
     }
 
