@@ -112,7 +112,7 @@ sealed class LevelBot
     {
         float end = Time.time + timeout;
         while (!condition() && Time.time < end) yield return null;
-        UnityEngine.Assertions.Assert.IsTrue(condition(), "Timed out while waiting for " + what + ".");
+        NUnit.Framework.Assert.IsTrue(condition(), "Timed out while waiting for " + what + ".");
     }
 
     /// <summary>Climbs onto a 3D pedestal one block high and jumps from its top. It starts from the floor in front of the pedestal.</summary>
