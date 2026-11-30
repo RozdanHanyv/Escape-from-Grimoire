@@ -1,0 +1,19 @@
+{
+    "name": "EscapeFromGrimoire.LevelEditor",
+    "rootNamespace": "",
+    "references": [
+        "Unity.2D.Tilemap.Editor",
+        "Unity.2D.Tilemap.Extras.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
