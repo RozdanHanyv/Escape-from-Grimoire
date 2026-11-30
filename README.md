@@ -7,7 +7,7 @@ A block-world platformer in Unity where the player switches between a 2D side vi
 - The camera switches between a perspective view (raised, pitched down, never yawed) and an orthographic front view. The two views blend with a short transition.
 - In 3D mode the player moves on the ground plane relative to the camera. In 2D mode the player moves left and right only, and the Z position is locked.
 - In 2D mode every block is projected onto the front plane, so blocks that sit in different Z layers act as one wall. Switching to 2D is refused when the player would end up inside a projected block.
-- A switch is ignored while the 0.6 second transition plays, and player input is frozen during it. A refused switch to 2D gives no feedback on screen yet.
+- A switch is ignored while the 0.6 second transition plays, and player input is frozen during it. A refused switch to 2D shakes the camera sideways for 0.3 seconds, and nothing else happens yet.
 - A player who falls 15 blocks below the last respawn point returns to it. The respawn point is the start position, or the last `Checkpoint` that the player touched.
 - The capsule is 2 blocks tall and the jump height is set to 1.4 blocks, so a 1-block ledge needs a jump and a 2-block wall blocks the player.
 
