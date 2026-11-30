@@ -39,8 +39,9 @@ The first import takes a while, because Unity builds the `Library` folder, which
 | Move | `W` `A` `S` `D` or the arrow keys | Left stick |
 | Jump | `Space` | South button |
 | Switch 2D and 3D | `Tab` | North button |
+| Pause and resume | `Esc` | Start |
 
-The bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset also holds the actions of the Unity template (Look, Attack, Interact, Crouch, Previous, Next and Sprint). No script reads them yet, and Interact shares the North button with the 2D and 3D switch.
+In the pause menu `R` restarts the level and `M` goes to the main menu. In the main menu `Enter`, `Space`, Start or the South button plays and `Esc` quits. The pause and menu keys are read directly in code, and the other bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset also holds the actions of the Unity template (Look, Attack, Interact, Crouch, Previous, Next and Sprint). No script reads them yet, and Interact shares the North button with the 2D and 3D switch.
 
 ## Project layout
 
@@ -48,11 +49,11 @@ The bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset 
 - `Assets/Scripts/Player` holds `PlayerController`, the movement on a `CharacterController`, and `PlayerRespawn`, which returns the player to the respawn point after a fall.
 - `Assets/Scripts/Camera` holds `DimensionCamera`, the follow camera that blends between the two views.
 - `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts, `Checkpoint`, the trigger that sets the respawn point, and `PagePickup`, `ExitPortal` and `LevelProgress`, which make up the goal of a level, and `DimensionGate`, a block that is solid in only one view.
-- `Assets/Scripts/UI` holds `LevelHud`, the page count and the end screen.
+- `Assets/Scripts/UI` holds `LevelHud`, the page count and the end screen, `PauseMenu`, `MainMenu` and `UiBuilder`, which builds their canvases.
 - `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu.
 - `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
 - `Assets/Input` holds the input actions asset.
-- `Assets/Scenes` holds `LevelTest` and `SampleScene`.
+- `Assets/Scenes` holds `MainMenu`, `LevelTest` and `SampleScene`.
 - `Assets/Settings` holds the Universal Render Pipeline assets and volume profiles.
 - `Assets/Tests` holds the play mode tests.
 - `Assets/ThirdParty` holds assets from other authors, so they stay apart from the code and assets of this project.

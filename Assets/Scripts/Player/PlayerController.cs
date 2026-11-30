@@ -106,6 +106,9 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public void ResetInterpolation() => previousPosition = currentPosition = transform.position;
 
+    /// <summary>Forgets a jump press that was waiting for the ground. The pause menu calls it, because the buffer counts game time and a stopped clock would keep it alive.</summary>
+    public void ClearJumpBuffer() => lastJumpPressTime = float.NegativeInfinity;
+
     /// <summary>
     /// Moves the player to a position and clears its motion. A CharacterController ignores a direct change of the transform,
     /// so it is switched off for the move. In the 2D view the Z lock moves with the player, otherwise the next step pulls it back.
@@ -235,7 +238,8 @@ public class PlayerController : MonoBehaviour
     {
         // The jump press is an edge that only exists for one frame, so it is read here and consumed by FixedUpdate.
         bool frozen = DimensionManager.IsTransitioning;
-        if (ReadJumpPressed() && !frozen) lastJumpPressTime = Time.time;
+        // A press while the clock is stopped (pause or the end screen) would be remembered, and the player would jump as soon as the game goes on.
+        if (ReadJumpPressed() && !frozen && Time.timeScale > 0f) lastJumpPressTime = Time.time;
 
         UpdateVisual(frozen ? 0f : ReadMove().x);
     }

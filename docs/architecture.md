@@ -16,6 +16,8 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `DeathZone` | A trigger volume in the level | Sends the player to the respawn point on touch. The `Hazard` prefab is a `DeathZone` over a red block. |
 | `LevelProgress`, `PagePickup`, `ExitPortal` | The level scene | Count the pages, collect them and decide when the level is complete. |
 | `LevelHud` | The level scene | Shows the page count, the exit hint and the end screen. |
+| `PauseMenu` | Creates itself when play starts | Pauses a level with `Esc` or Start and offers a restart and the main menu. |
+| `MainMenu` | The `MainMenu` scene | Shows the title and loads the next scene of the build list when the player starts. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
 | `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a respawn, a page, a refused exit and the end of a level. |
 
@@ -154,6 +156,18 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 - The source plays one shot clips and ignores `Time.timeScale`, so the sound of the end of a level is heard while the game is stopped.
 - The first announcement of `PagesChanged` at the start of a level does not play a sound, because the count did not rise.
 - There is no music and no volume setting yet. The object exists only while the game runs, so the volume is the default of 0.6 in `AudioFeedback.cs` and changes in the code.
+
+## Pause and menus
+
+`PauseMenu` creates itself after the first scene loads and keeps one instance across scene loads, like `AudioFeedback`. `Esc` or the Start button pauses a level and resumes a paused one. While paused, `R` restarts the level and `M` loads the scene named `MainMenu`.
+
+- A level can be paused only when a `DimensionManager` exists and the level is not complete. The main menu has no manager, and the end screen has its own restart key, so neither one can be paused.
+- Pausing stores `Time.timeScale`, sets it to 0 and pauses the audio. Resuming restores the stored value. The player, the platforms and the physics stop with the clock.
+- The switch action of the input system is ignored while paused, and `PlayerController` does not remember a jump press while the clock is stopped. Without that guard the press would be used when the game goes on.
+- Loading any scene ends the pause. The pause menu then sets the clock to 1 and hides itself, so a restart or the menu never starts with a stopped clock.
+- `MainMenu` is in the `MainMenu` scene, which is the first scene of the build list. It builds its canvas, and `Enter`, `Space`, Start or the South button loads the scene after it. That is `LevelTest` for now, and moving a scene in the build list changes it. `Esc` quits the game and does nothing in the editor. Opening the menu sets the clock to 1.
+- `UiBuilder` makes the canvases and the texts of `LevelHud`, `PauseMenu` and `MainMenu`. The text uses the built in font and the canvas scales from 1920 by 1080. The screens are text only and have no buttons, so no `EventSystem` is needed.
+- The pause and menu keys are read straight from the keyboard and the gamepad in code, so they are not in the input actions asset.
 
 ## Order of events at start
 
