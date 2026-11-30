@@ -8,6 +8,7 @@ A block-world platformer in Unity where the player switches between a 2D side vi
 - In 3D mode the player moves on the ground plane relative to the camera. In 2D mode the player moves left and right only, and the Z position is locked.
 - In 2D mode every block is projected onto the front plane, so blocks that sit in different Z layers act as one wall. Switching to 2D is refused when the player would end up inside a projected block.
 - A switch is ignored while the 0.6 second transition plays, and player input is frozen during it. A refused switch to 2D gives no feedback on screen yet.
+- A player who falls 15 blocks below the last respawn point returns to it. The respawn point is the start position, or the last `Checkpoint` that the player touched.
 - The capsule is 2 blocks tall and the jump height is set to 1.4 blocks, so a 1-block ledge needs a jump and a 2-block wall blocks the player.
 
 ## Stack
@@ -42,9 +43,9 @@ The bindings are in `Assets/Input/InputSystem_Actions.inputactions`. That asset 
 ## Project layout
 
 - `Assets/Scripts/Core` holds `DimensionManager`, which owns the current mode, the transition value and the collision layer switching.
-- `Assets/Scripts/Player` holds `PlayerController`, the movement on a `CharacterController`.
+- `Assets/Scripts/Player` holds `PlayerController`, the movement on a `CharacterController`, and `PlayerRespawn`, which returns the player to the respawn point after a fall.
 - `Assets/Scripts/Camera` holds `DimensionCamera`, the follow camera that blends between the two views.
-- `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts.
+- `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts, and `Checkpoint`, the trigger that sets the respawn point.
 - `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu.
 - `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
 - `Assets/Input` holds the input actions asset.
