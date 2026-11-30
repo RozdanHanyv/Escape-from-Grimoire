@@ -14,6 +14,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `Checkpoint` | A trigger volume in the level | Makes the player respawn at its spawn point after the player touches it. |
 | `LevelProgress`, `PagePickup`, `ExitPortal` | The level scene | Count the pages, collect them and decide when the level is complete. |
 | `LevelHud` | The level scene | Shows the page count, the exit hint and the end screen. |
+| `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
 
 The scripts talk through static members of `DimensionManager`, so there are almost no scene references between them. The camera has its target, and the manager and the player each have the input asset. The player also holds a camera transform for its 3D movement and falls back to `Camera.main` when it is empty.
 
@@ -42,9 +43,19 @@ A switch starts in `DimensionManager.Toggle()`, which the `ToggleDimension` inpu
 2. The functions in the static list `DimensionManager.Validators` are asked in order whether the target mode is allowed. The first one that says no stops the check, the event `ToggleBlocked` is raised and the switch does not happen. `DimensionCamera` listens to that event and shakes the camera sideways for a short time (see the camera section). Nothing else listens, so there is no sound and no message yet.
 3. `SetMode` stores the new mode, changes the collision layers and raises the event `Changed`.
 
-`PlayerController` adds one validator while it is enabled. It refuses a switch to 2D when the player capsule would overlap a `Flat2D` collider. That happens when a block in another Z layer lines up with the player seen from the front. The capsule is shrunk a little for this test, so standing on the floor or touching a wall does not count as an overlap. A switch to 3D is always allowed.
+`PlayerController` adds one validator while it is enabled. It refuses a switch to 2D when the player capsule would overlap a `Flat2D` collider. That happens when a block in another Z layer lines up with the player seen from the front. It refuses a switch to 3D when the capsule would overlap a `World3D` collider. A normal block cannot cause that, because its projected copy would have stopped the player in 2D first, so only a `DimensionGate` that is solid in 3D can. The capsule is shrunk a little for these tests, so standing on the floor or touching a wall does not count as an overlap.
 
 `SetMode` also exists to force a mode. It skips the validators and it is not stopped by a transition in progress. When the scene has no player, nothing refuses a switch to 2D, because the player is the only validator. If the action `Player/ToggleDimension` is missing from the input asset, the manager logs a warning and the key does nothing.
+
+## Dimension gates
+
+A `DimensionGate` is a block that is solid in only one of the two views. Its `solidIn` field names the view. The gate moves its colliders to `World3D` for a 3D gate and to `Flat2D` for a 2D gate, and the collision table above does the rest. The player ignores a 3D gate in 2D, and a 2D gate in 3D.
+
+- The renderers of the gate are on only in the view where it is solid, so the player sees what can be stood on. The change happens when the mode changes, before the transition finishes.
+- A gate must stay outside the `Grid`. `FlatColliderBuilder` projects the `World3D` colliders below the `Grid`, and a gate that was projected would be solid in 2D as well.
+- A 2D gate is a real block in 2D, so a switch to 2D is refused while the player overlaps it, like for a projected block. A switch to 3D is refused while the player overlaps a 3D gate.
+- A gate that vanishes under the player at a switch leaves the player on whatever the new view has, and the player falls when nothing is there.
+- `SetSolidIn` changes the view of a gate from code and moves the colliders again.
 
 ## The transition
 
