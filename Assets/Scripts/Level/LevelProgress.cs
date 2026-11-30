@@ -38,11 +38,17 @@ public class LevelProgress : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    public void Collect()
+    /// <summary>
+    /// Counts one page. It returns false, and the page should stay in the scene, when the level is already complete.
+    /// A page that appeared after Start was not in the count, so it raises the total.
+    /// </summary>
+    public bool Collect()
     {
-        if (IsComplete) return;
-        Collected = Mathf.Min(Collected + 1, Total);
+        if (IsComplete) return false;
+        Collected++;
+        Total = Mathf.Max(Total, Collected);
         PagesChanged?.Invoke(Collected, Total);
+        return true;
     }
 
     /// <summary>Called by the exit. It completes the level when every page is collected, or when the exit does not ask for them.</summary>

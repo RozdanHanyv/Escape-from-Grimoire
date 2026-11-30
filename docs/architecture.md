@@ -99,7 +99,8 @@ A level scene can hold a `LevelProgress`, a few `PagePickup` objects, an `ExitPo
 - `LevelProgress` counts the active `PagePickup` objects in `Start`, so the order of creation does not matter. It raises the static events `PagesChanged`, `ExitRefused` and `Completed`.
 - A `PagePickup` is a trigger. When the player touches it, it tells `LevelProgress` and switches itself off. Only its first child, the visual, turns and bobs, because a turning trigger would change its reach.
 - An `ExitPortal` is a trigger that calls `LevelProgress.TryComplete`. With `requireAllPages` on, which is the default, it raises `ExitRefused` while pages are missing. Otherwise the level is complete once, and `Completed` is raised.
-- Completing the level sets `Time.timeScale` to 0, so the player, the pages and the physics stop. `LevelProgress` restores the old value when it is destroyed. The camera, the transition and the shake use unscaled time, so a switch of the view still works on the end screen.
+- Completing the level sets `Time.timeScale` to 0, so the player, the pages and the physics stop. `LevelProgress` restores the old value when it is destroyed. The transition and the shake use unscaled time, so a switch of the view still plays on the end screen. The camera follow uses scaled time and stands still.
+- A collected page stays collected after a respawn, because the pages are only reset when the scene reloads. A page that appears after `Start` is counted when it is collected and raises the total.
 - `LevelHud` builds its own canvas with the legacy `Text` component and the built in font, so a scene needs no UI objects. It shows the page count, a hint for two and a half seconds when the exit is refused, and the end screen. `R` or the Start button of a gamepad reloads the scene.
 
 The triggers need the same care as a `Checkpoint`. They must stay off the `World3D` and `Flat2D` layers, and the volume must reach the Z position of the player in the 2D view.

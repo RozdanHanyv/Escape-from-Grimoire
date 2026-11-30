@@ -98,6 +98,41 @@ public class PageAndExitTests
     }
 
     [UnityTest]
+    public IEnumerator APageStaysCollectedAfterARespawn()
+    {
+        yield return StartLevel(2);
+        level.Player.gameObject.AddComponent<PlayerRespawn>();
+        yield return WalkUntil(() => progress.Collected >= 1);
+
+        level.Player.GetComponent<PlayerRespawn>().Respawn();
+        yield return null;
+        Assert.AreEqual(1, progress.Collected, "A respawn must not give the page back.");
+        Assert.IsFalse(extras[0].activeSelf, "The collected page should stay gone after a respawn.");
+    }
+
+    [UnityTest]
+    public IEnumerator APageIsNotCountedAfterTheLevelIsComplete()
+    {
+        yield return StartLevel(2);
+        yield return WalkUntil(() => progress.IsComplete);
+
+        // The clock is stopped, so no trigger can fire. The pickup relies on this answer to stay in the scene.
+        Assert.IsFalse(progress.Collect(), "A page must not be counted after the end.");
+        Assert.AreEqual(2, progress.Collected);
+    }
+
+    [UnityTest]
+    public IEnumerator APageThatAppearsAfterTheStartRaisesTheTotal()
+    {
+        yield return StartLevel(0);
+        Assert.AreEqual(0, progress.Total);
+
+        Assert.IsTrue(progress.Collect());
+        Assert.AreEqual(1, progress.Collected);
+        Assert.AreEqual(1, progress.Total, "A page that was not in the count should raise the total.");
+    }
+
+    [UnityTest]
     public IEnumerator TheExitStaysClosedUntilEveryPageIsCollected()
     {
         yield return StartLevel(3);

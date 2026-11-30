@@ -33,7 +33,7 @@ public class PagePickup : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         if (!other.TryGetComponent<PlayerController>(out _)) return;
-        if (LevelProgress.Instance != null) LevelProgress.Instance.Collect();
+        if (LevelProgress.Instance != null && !LevelProgress.Instance.Collect()) return;
         gameObject.SetActive(false);
     }
 }
