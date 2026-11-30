@@ -28,7 +28,7 @@ public class LevelProgress : MonoBehaviour
 
     void Start()
     {
-        Total = FindObjectsByType<PagePickup>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length;
+        Total = FindObjectsByType<PagePickup>(FindObjectsInactive.Exclude).Length;
         PagesChanged?.Invoke(Collected, Total);
     }
 

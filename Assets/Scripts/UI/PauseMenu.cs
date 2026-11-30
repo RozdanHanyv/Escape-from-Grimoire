@@ -93,7 +93,7 @@ public class PauseMenu : MonoBehaviour
         menuText.enabled = Application.CanStreamedLevelBeLoaded(MenuScene);
         overlay.SetActive(true);
         // A press just before the pause is still in the jump buffer, and the buffer would run on after the pause because the clock stood still.
-        var player = FindFirstObjectByType<PlayerController>();
+        var player = FindAnyObjectByType<PlayerController>();
         if (player != null) player.ClearJumpBuffer();
     }
 

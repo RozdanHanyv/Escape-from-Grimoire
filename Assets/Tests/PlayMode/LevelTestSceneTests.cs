@@ -37,8 +37,8 @@ public class LevelTestSceneTests
         while (!load.isDone) yield return null;
         scene = SceneManager.GetSceneByName("LevelTest");
         yield return null;
-        player = Object.FindFirstObjectByType<PlayerController>();
-        manager = Object.FindFirstObjectByType<DimensionManager>();
+        player = Object.FindAnyObjectByType<PlayerController>();
+        manager = Object.FindAnyObjectByType<DimensionManager>();
         Assert.IsNotNull(player, "LevelTest has no player.");
         Assert.IsNotNull(manager, "LevelTest has no DimensionManager.");
         player.useDebugInput = true;
