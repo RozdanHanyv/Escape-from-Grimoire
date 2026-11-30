@@ -39,9 +39,10 @@ public class LevelThreeTests
         var platform = Platform("Platform_Pit");
         yield return bot.Place(new Vector3(21.3f, 1.05f, 2f), flat);
         yield return bot.WaitFor(() => platform.transform.position.x <= 23.2f, 14f, "the pit platform at its left end");
-        // Board it with a jump, then ride and jump for the page that hangs above the middle of the pit.
-        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 22.5f && bot.Position.y > 0.95f && bot.Player.IsGrounded, 0.4f);
-        yield return bot.Walk(Vector2.zero, 9f, () => bot.Position.x >= 32.5f, 0.6f);
+        // The platform is as high as the floor, so the player walks on without a jump, and then stands still.
+        // The page hangs above the middle of the pit at the head height of a player on the platform.
+        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 22.5f && bot.Player.IsGrounded);
+        yield return bot.Walk(Vector2.zero, 9f, () => bot.Position.x >= 32.5f);
         Assert.AreEqual(0, bot.Respawns, "The player fell off the platform.");
         Assert.AreEqual(1, bot.Progress.Collected, "The page above the pit was not collected from the platform.");
         yield return bot.Walk(Vector2.right, 3f, () => bot.Position.x >= 35.5f);
@@ -70,8 +71,11 @@ public class LevelThreeTests
         yield return bot.Load(Scene);
         var lift = Platform("Lift_Tower");
         yield return bot.Place(new Vector3(37.6f, 1.05f, 2f), flat);
-        yield return bot.WaitFor(() => lift.transform.position.y <= 0.8f, 16f, "the tower lift at the bottom");
-        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 39.7f);
+        yield return bot.WaitFor(() => lift.transform.position.y <= 1.3f, 16f, "the tower lift at the bottom");
+        // The lift starts half a block above the floor, so boarding needs a jump.
+        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 38.4f);
+        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.y > 1.4f && bot.Player.IsGrounded, 0.4f);
+        Assert.Greater(bot.Position.y, 1.4f, "The player did not get on the tower lift.");
         yield return bot.Walk(Vector2.zero, 8f, () => lift.transform.position.y >= 7.7f);
         Assert.Greater(bot.Position.y, 7.7f, "The lift did not carry the player up.");
         yield return bot.Walk(Vector2.right, 4f, () => bot.Progress.Collected >= 1);
@@ -93,7 +97,7 @@ public class LevelThreeTests
         yield return bot.WaitFor(() => platform.transform.position.x <= 52.2f, 14f, "the spike platform at its left end");
         yield return bot.Walk(Vector2.right, 2f, () => bot.Position.y > 1.9f && bot.Player.IsGrounded, 0.4f);
         Assert.Greater(bot.Position.y, 1.9f, "The player did not get on the platform.");
-        yield return bot.Walk(Vector2.zero, 9f, () => bot.Position.x >= 59.2f || bot.Respawns > 0, 0.6f);
+        yield return bot.Walk(Vector2.zero, 9f, () => bot.Position.x >= 59.2f || bot.Respawns > 0);
         Assert.AreEqual(0, bot.Respawns, "A spike was touched while riding.");
         Assert.AreEqual(1, bot.Progress.Collected, "The page above the spikes was not collected.");
         yield return bot.Walk(Vector2.right, 3f, () => bot.Position.x >= 62f);
@@ -116,8 +120,10 @@ public class LevelThreeTests
     {
         var lift = Platform("Lift_Bridge");
         yield return bot.Place(new Vector3(64.4f, 1.05f, 2f), flat: false);
-        yield return bot.WaitFor(() => lift.transform.position.y <= 0.8f, 16f, "the bridge lift at the bottom");
-        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 66.6f);
+        yield return bot.WaitFor(() => lift.transform.position.y <= 1.3f, 16f, "the bridge lift at the bottom");
+        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 65.4f);
+        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.y > 1.4f && bot.Player.IsGrounded, 0.4f);
+        Assert.Greater(bot.Position.y, 1.4f, "The player did not get on the bridge lift.");
         yield return bot.Walk(Vector2.zero, 8f, () => lift.transform.position.y >= 5.7f);
         yield return bot.Walk(Vector2.right, 3f, () => bot.Position.x >= 69.3f);
         Assert.Greater(bot.Position.y, 5.9f, "The lift did not bring the player on top of the first tower.");
