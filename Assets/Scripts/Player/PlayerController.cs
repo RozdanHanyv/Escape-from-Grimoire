@@ -75,6 +75,8 @@ public class PlayerController : MonoBehaviour
     Vector3 visualLocalPosition;
     Vector3 previousPosition, currentPosition;
     int flat2DLayerId = -1, world3DLayerId = -1;
+    MovingPlatform platform;     // the platform the last move ended on, null on any other ground
+    float platformHitTime = float.NegativeInfinity;
 
     void Awake()
     {
@@ -118,6 +120,7 @@ public class PlayerController : MonoBehaviour
         lockedZ = position.z;
         lastGroundedTime = float.NegativeInfinity;
         lastJumpPressTime = float.NegativeInfinity;
+        platform = null;
         ResetInterpolation();
     }
 
@@ -275,12 +278,23 @@ public class PlayerController : MonoBehaviour
         velocity.y = Mathf.Max(velocity.y - gravity * dt, -maxFallSpeed);
 
         Vector3 delta = velocity * dt;
+        // A platform moves on its own, so the player that stood on it during the last step moves along with it.
+        if (platform != null && Time.time - platformHitTime <= dt * 1.5f) delta += platform.Delta;
+        else platform = null;
         if (is2D) delta.z = lockedZ - transform.position.z;
         CollisionFlags flags = controller.Move(delta);
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0f) velocity.y = 0f;
 
         previousPosition = currentPosition;
         currentPosition = transform.position;
+    }
+
+    // Called by the CharacterController for every surface it touches during Move. A surface that faces up and belongs to a platform is the ground.
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.normal.y < 0.5f) return;
+        platform = hit.collider.GetComponentInParent<MovingPlatform>();
+        platformHitTime = Time.time;
     }
 
     Vector2 ReadMove()
