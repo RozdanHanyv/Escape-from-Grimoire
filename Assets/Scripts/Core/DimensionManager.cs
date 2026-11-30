@@ -80,7 +80,12 @@ public class DimensionManager : MonoBehaviour
         blend = Mathf.MoveTowards(blend, TargetBlend, Time.unscaledDeltaTime / transitionDuration);
     }
 
-    void OnToggle(InputAction.CallbackContext _) => Toggle();
+    // The input action keeps firing while the game is paused, so the pause menu has to block it here.
+    void OnToggle(InputAction.CallbackContext _)
+    {
+        if (PauseMenu.Paused) return;
+        Toggle();
+    }
 
     /// <summary>
     /// Switches mode. Ignored while a transition is playing; refused (raising ToggleBlocked)
