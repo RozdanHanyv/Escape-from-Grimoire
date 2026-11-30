@@ -11,7 +11,8 @@ public class MovingPlatformTests
     [SetUp]
     public void SetUp()
     {
-        // A slow frame lets several fixed steps run in a row, which can leave the player behind a moving platform. Keep the longest frame short.
+        // Workaround. ThePlayerIsCarriedUpwards failed every time when LevelOneTests ran before this class, and passed with the longest frame capped.
+        // The cause is not found, see the backlog. The other test classes that need a steady frame time set the same cap.
         Time.maximumDeltaTime = 0.02f;
         level = new TestLevel();
     }
