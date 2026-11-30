@@ -1,10 +1,10 @@
 # Levels
 
-This page lists the level scenes and the limits to design them by. The scenes are in `Assets/Scenes` and are in the build list of `ProjectSettings/EditorBuildSettings.asset`. The main menu loads the scene after it in that list.
+This page lists the level scenes and the limits to design them by. The scenes are in `Assets/Scenes` and are in the build list of `ProjectSettings/EditorBuildSettings.asset`. The main menu lists the scenes after it in that list, and the player picks one.
 
 | Scene | What it is |
 | --- | --- |
-| `MainMenu` | The title screen. |
+| `MainMenu` | The title screen. Its level list shows every scene after it in the build list, so a new level scene appears there once it is in the build list. |
 | `LevelTest` | A small test level with one of each object. The play mode tests of the scene use it. |
 | `Level1` | The first real level, about 140 blocks long on 13 lanes, made by FhmiSddq. |
 | `Level2` | "Gate Hall", about 100 blocks long on 5 lanes, with 5 pages. It teaches the lane wall, the 2D bridge, the 3D pedestal, the stair that exists only in 2D and the spike field. |

@@ -1,62 +1,197 @@
+using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The title screen. It builds its own canvas, so the MainMenu scene only needs this component on one object.
-// Enter, Space or a gamepad button starts the game, which loads the scene after this one in the build list, and Escape quits.
+// The title screen and the level list. It builds its own canvas, so the MainMenu scene only needs this component on one object.
+// On the title, Enter, Space, Start or the South button opens the list and Escape quits.
+// The list shows every scene after this one in the build list. Up and Down (or W and S, or the D-pad) move the marker,
+// Enter, Space, Start or the South button loads the level, and Escape or the East button goes back to the title.
+// The screens are text only and are driven by the keyboard or a gamepad, there is no mouse path.
 public class MainMenu : MonoBehaviour
 {
+    static readonly Color Dim = new Color(0f, 0f, 0f, 0.85f);
+    static readonly Color RowColor = new Color(0.72f, 0.72f, 0.72f);
+
+    GameObject titleScreen;
+    GameObject listScreen;
+    readonly List<Text> rows = new List<Text>();
+    readonly List<int> levelIndexes = new List<int>();
+    readonly List<string> levelNames = new List<string>();
+
+    /// <summary>
+    /// The build index of the scene that holds this menu. It is read in Awake, and it is the active scene unless it is set before then.
+    /// A test sets it, because the active scene of a test is the runner scene, which has its own build index.
+    /// </summary>
+    public int MenuBuildIndex { get; set; } = UseActiveScene;
+
+    const int UseActiveScene = -2;
+
     public Text Title { get; private set; }
     public Text Prompt { get; private set; }
+    public bool IsLevelSelectOpen { get; private set; }
+
+    /// <summary>The names of the levels in the list, taken from the scene paths of the build list.</summary>
+    public IReadOnlyList<string> LevelNames => levelNames;
+
+    /// <summary>The row that has the marker.</summary>
+    public int Selected { get; private set; }
+
+    /// <summary>The build index of the marked row, or -1 when the list is empty.</summary>
+    public int SelectedBuildIndex => levelIndexes.Count == 0 ? -1 : levelIndexes[Selected];
 
     void Awake()
     {
         // The menu is entered from a paused level, so make sure the clock runs.
         Time.timeScale = 1f;
+        CollectLevels();
         BuildCanvas();
     }
 
     void Update()
     {
-        if (PlayPressed()) Play();
-        else if (QuitPressed()) Quit();
+        if (IsLevelSelectOpen) UpdateList();
+        else UpdateTitle();
     }
 
-    /// <summary>Loads the scene after the menu in the build list. It logs a warning when there is none.</summary>
-    public void Play()
+    void UpdateTitle()
     {
-        int next = SceneManager.GetActiveScene().buildIndex + 1;
-        if (next >= SceneManager.sceneCountInBuildSettings)
+        if (ConfirmPressed()) OpenLevelSelect();
+        else if (BackPressed()) Application.Quit(); // Quit does nothing in the editor, and a build closes.
+    }
+
+    void UpdateList()
+    {
+        int step = MovePressed();
+        if (step != 0) Move(step);
+        else if (ConfirmPressed() && levelIndexes.Count > 0) LoadLevel(SelectedBuildIndex);
+        else if (BackPressed()) CloseLevelSelect();
+    }
+
+    public void OpenLevelSelect()
+    {
+        IsLevelSelectOpen = true;
+        Show();
+    }
+
+    public void CloseLevelSelect()
+    {
+        IsLevelSelectOpen = false;
+        Show();
+    }
+
+    /// <summary>Moves the marker by one row and wraps at the ends. It does nothing when the list is empty.</summary>
+    public void Move(int step)
+    {
+        if (rows.Count == 0) return;
+        Selected = ((Selected + step) % rows.Count + rows.Count) % rows.Count;
+        Refresh();
+    }
+
+    /// <summary>Loads the scene with this build index. It logs a warning and stays on the menu when the index is not a level of the list.</summary>
+    public void LoadLevel(int buildIndex)
+    {
+        if (!levelIndexes.Contains(buildIndex))
         {
-            Debug.LogWarning("MainMenu: no scene after the menu in the build list, so there is nothing to play.", this);
+            Debug.LogWarning($"MainMenu: build index {buildIndex} is not in the level list, so nothing was loaded.", this);
             return;
         }
-        SceneManager.LoadScene(next);
+        SceneManager.LoadScene(buildIndex);
     }
 
-    static void Quit()
+    void CollectLevels()
     {
-        // Quit does nothing in the editor, and a build closes.
-        Application.Quit();
+        // A menu that is not in the build list has index -1, and then every scene of the list counts as a level.
+        int menuIndex = MenuBuildIndex == UseActiveScene ? SceneManager.GetActiveScene().buildIndex : MenuBuildIndex;
+        for (int i = menuIndex + 1; i < SceneManager.sceneCountInBuildSettings; i++)
+        {
+            levelIndexes.Add(i);
+            levelNames.Add(Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i)));
+        }
     }
 
-    static bool PlayPressed()
+    static bool ConfirmPressed()
     {
         bool key = Keyboard.current != null && (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame);
         bool pad = Gamepad.current != null && (Gamepad.current.startButton.wasPressedThisFrame || Gamepad.current.buttonSouth.wasPressedThisFrame);
         return key || pad;
     }
 
-    static bool QuitPressed() => Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+    static bool BackPressed()
+    {
+        bool key = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+        bool pad = Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame;
+        return key || pad;
+    }
+
+    static int MovePressed()
+    {
+        var keyboard = Keyboard.current;
+        if (keyboard != null)
+        {
+            if (keyboard.downArrowKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame) return 1;
+            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame) return -1;
+        }
+        var pad = Gamepad.current;
+        if (pad != null)
+        {
+            if (pad.dpad.down.wasPressedThisFrame) return 1;
+            if (pad.dpad.up.wasPressedThisFrame) return -1;
+        }
+        return 0;
+    }
 
     void BuildCanvas()
     {
         var canvas = UiBuilder.MakeCanvas(transform, "MainMenuCanvas");
-        Title = UiBuilder.MakeText(canvas.transform, "Title", 120, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 100f));
+        titleScreen = new GameObject("TitleScreen", typeof(RectTransform));
+        titleScreen.transform.SetParent(canvas.transform, false);
+        Title = UiBuilder.MakeText(titleScreen.transform, "Title", 120, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 100f));
         Title.text = "Escape from Grimoire";
-        Prompt = UiBuilder.MakeText(canvas.transform, "Prompt", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f));
-        Prompt.text = "Press Enter or Start to play";
-        UiBuilder.MakeText(canvas.transform, "Quit", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -130f)).text = "Esc to quit";
+        Prompt = UiBuilder.MakeText(titleScreen.transform, "Prompt", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f));
+        Prompt.text = "Press Enter or Start to choose a level";
+        UiBuilder.MakeText(titleScreen.transform, "Quit", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -130f)).text = "Esc to quit";
+
+        listScreen = new GameObject("LevelList", typeof(RectTransform));
+        listScreen.transform.SetParent(canvas.transform, false);
+        var listRect = (RectTransform)listScreen.transform;
+        listRect.anchorMin = Vector2.zero;
+        listRect.anchorMax = Vector2.one;
+        listRect.offsetMin = listRect.offsetMax = Vector2.zero;
+        UiBuilder.MakeDim(listScreen.transform, "Dim", Dim);
+        UiBuilder.MakeText(listScreen.transform, "Header", 80, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 330f)).text = "Choose a level";
+        if (levelNames.Count == 0)
+        {
+            UiBuilder.MakeText(listScreen.transform, "Empty", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f)).text = "No levels in the build list.";
+        }
+        for (int i = 0; i < levelNames.Count; i++)
+        {
+            // Rows are 64 px apart from the top, so about 9 levels fit above the hint line.
+            rows.Add(UiBuilder.MakeText(listScreen.transform, "Row" + i, 48, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 220f - 64f * i)));
+        }
+        string hint = levelNames.Count == 0 ? "Esc to go back" : "Up and Down to choose, Enter or Start to play, Esc to go back";
+        UiBuilder.MakeText(listScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = hint;
+        Refresh();
+        Show();
+    }
+
+    // The marked row also has a "> " in front, so the marker does not depend on color alone.
+    void Refresh()
+    {
+        for (int i = 0; i < rows.Count; i++)
+        {
+            bool marked = i == Selected;
+            rows[i].text = (marked ? "> " : "  ") + levelNames[i];
+            rows[i].color = marked ? Color.white : RowColor;
+            rows[i].fontStyle = marked ? FontStyle.Bold : FontStyle.Normal;
+        }
+    }
+
+    void Show()
+    {
+        titleScreen.SetActive(!IsLevelSelectOpen);
+        listScreen.SetActive(IsLevelSelectOpen);
     }
 }
