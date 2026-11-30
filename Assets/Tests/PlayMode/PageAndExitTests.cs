@@ -189,4 +189,13 @@ public class PageAndExitTests
         Assert.AreEqual("Pages 2/2", pageText.text);
         Assert.AreEqual("You escaped", message.text);
     }
+
+    [UnityTest]
+    public IEnumerator TheHudShowsNoCounterInALevelWithoutPages()
+    {
+        yield return StartLevel(0, withHud: true);
+        yield return null;
+        var pageText = GameObject.Find("PageCount").GetComponent<Text>();
+        Assert.AreEqual(string.Empty, pageText.text, "A level with no pages shows a counter.");
+    }
 }
