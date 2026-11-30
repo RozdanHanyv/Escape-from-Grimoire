@@ -93,10 +93,13 @@ public class LevelThreeTests
     {
         yield return bot.Load(Scene);
         var platform = Platform("Platform_Spikes");
+        // The jump of the player rises about 1.1 blocks, so the step up from the floor (top at y 1) must leave a margin.
+        float step = platform.GetComponentInChildren<Collider>().bounds.max.y - 1f;
+        Assert.LessOrEqual(step, 0.8f, "The spike platform is too high to board with a comfortable jump.");
         yield return bot.Place(new Vector3(49.6f, 1.05f, 2f), flat: false);
         yield return bot.WaitFor(() => platform.transform.position.x <= 52.2f, 14f, "the spike platform at its left end");
-        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.y > 1.9f && bot.Player.IsGrounded, 0.4f);
-        Assert.Greater(bot.Position.y, 1.9f, "The player did not get on the platform.");
+        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.y > 1.6f && bot.Player.IsGrounded, 0.4f);
+        Assert.Greater(bot.Position.y, 1.6f, "The player did not get on the platform.");
         yield return bot.Walk(Vector2.zero, 9f, () => bot.Position.x >= 59.2f || bot.Respawns > 0);
         Assert.AreEqual(0, bot.Respawns, "A spike was touched while riding.");
         Assert.AreEqual(1, bot.Progress.Collected, "The page above the spikes was not collected.");
