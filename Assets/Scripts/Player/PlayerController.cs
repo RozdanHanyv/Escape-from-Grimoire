@@ -104,6 +104,22 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public void ResetInterpolation() => previousPosition = currentPosition = transform.position;
 
+    /// <summary>
+    /// Moves the player to a position and clears its motion. A CharacterController ignores a direct change of the transform,
+    /// so it is switched off for the move. In the 2D view the Z lock moves with the player, otherwise the next step pulls it back.
+    /// </summary>
+    public void Teleport(Vector3 position)
+    {
+        controller.enabled = false;
+        transform.position = position;
+        controller.enabled = true;
+        velocity = Vector3.zero;
+        lockedZ = position.z;
+        lastGroundedTime = float.NegativeInfinity;
+        lastJumpPressTime = float.NegativeInfinity;
+        ResetInterpolation();
+    }
+
     void OnEnable()
     {
         moveAction?.Enable();
