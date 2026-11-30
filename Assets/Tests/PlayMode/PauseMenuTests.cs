@@ -13,7 +13,12 @@ public class PauseMenuTests
     Scene extraScene;
 
     [SetUp]
-    public void SetUp() => level = new TestLevel();
+    public void SetUp()
+    {
+        // The walk and the jump checks depend on the frame time, so keep the longest frame short.
+        Time.maximumDeltaTime = 0.02f;
+        level = new TestLevel();
+    }
 
     [UnityTearDown]
     public IEnumerator TearDown()
@@ -23,6 +28,8 @@ public class PauseMenuTests
         if (progressObject != null) Object.DestroyImmediate(progressObject);
         level.Destroy();
         Time.timeScale = 1f;
+        AudioListener.pause = false;
+        Time.maximumDeltaTime = 1f / 3f;
         if (extraScene.IsValid() && extraScene.isLoaded)
         {
             var unload = SceneManager.UnloadSceneAsync(extraScene);
@@ -51,11 +58,13 @@ public class PauseMenuTests
         Assert.IsTrue(PauseMenu.Instance.IsPaused);
         Assert.IsTrue(PauseMenu.Instance.OverlayVisible, "The menu is not on screen while paused.");
         Assert.AreEqual(0f, Time.timeScale);
+        Assert.IsTrue(AudioListener.pause, "The sound kept playing while paused.");
 
         PauseMenu.Instance.Toggle();
         Assert.IsFalse(PauseMenu.Instance.IsPaused);
         Assert.IsFalse(PauseMenu.Instance.OverlayVisible);
         Assert.AreEqual(1f, Time.timeScale);
+        Assert.IsFalse(AudioListener.pause, "The sound stayed paused after the resume.");
     }
 
     [UnityTest]
@@ -121,16 +130,53 @@ public class PauseMenuTests
     }
 
     [UnityTest]
-    public IEnumerator LoadingAnotherSceneEndsThePause()
+    public IEnumerator AClockThatIsAlreadyStoppedCannotBePaused()
+    {
+        yield return StartLevel();
+        Time.timeScale = 0f;
+        PauseMenu.Instance.Toggle();
+        Assert.IsFalse(PauseMenu.Instance.IsPaused, "A level whose clock was stopped by something else was paused, and the resume would start it.");
+        Time.timeScale = 1f;
+    }
+
+    [UnityTest]
+    public IEnumerator AnAdditiveSceneLeavesThePauseAlone()
+    {
+        yield return StartLevel();
+        PauseMenu.Instance.Toggle();
+        var load = SceneManager.LoadSceneAsync("LevelTest", LoadSceneMode.Additive);
+        while (!load.isDone) yield return null;
+        extraScene = SceneManager.GetSceneByName("LevelTest");
+        Assert.IsTrue(PauseMenu.Instance.IsPaused, "A scene that was added on top ended the pause.");
+        Assert.AreEqual(0f, Time.timeScale);
+    }
+
+    [UnityTest]
+    public IEnumerator LoadingAnotherSceneInsteadOfTheLevelEndsThePause()
     {
         yield return StartLevel();
         PauseMenu.Instance.Toggle();
         Assert.AreEqual(0f, Time.timeScale);
-        var load = SceneManager.LoadSceneAsync("LevelTest", LoadSceneMode.Additive);
+        var load = SceneManager.LoadSceneAsync(PauseMenu.MenuScene, LoadSceneMode.Single);
         while (!load.isDone) yield return null;
-        extraScene = SceneManager.GetSceneByName("LevelTest");
-        Assert.IsFalse(PauseMenu.Instance.IsPaused, "The pause lasted over a scene load.");
+        Assert.IsFalse(PauseMenu.Instance.IsPaused, "The pause lasted over a scene that replaced the level.");
         Assert.AreEqual(1f, Time.timeScale);
+        Assert.IsFalse(AudioListener.pause);
         Assert.IsFalse(PauseMenu.Instance.OverlayVisible);
+    }
+
+    [UnityTest]
+    public IEnumerator AJumpPressedJustBeforeThePauseIsForgotten()
+    {
+        yield return StartLevel();
+        // The player hangs a hand above the floor, so it lands within the jump buffer after the press.
+        level.Player.Teleport(new Vector3(Spawn.x, 1.07f, Spawn.z));
+        level.Player.debugJump = true;
+        yield return null;
+        PauseMenu.Instance.Toggle();
+        PauseMenu.Instance.Toggle();
+        yield return new WaitForSeconds(0.3f);
+        Assert.IsTrue(level.Player.IsGrounded);
+        Assert.That(level.Player.transform.position.y, Is.LessThan(1.2f), "A press from before the pause made the player jump after the resume.");
     }
 }

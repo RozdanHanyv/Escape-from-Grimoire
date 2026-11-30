@@ -20,6 +20,7 @@ public class PauseMenu : MonoBehaviour
     public bool OverlayVisible => overlay != null && overlay.activeSelf;
 
     GameObject overlay;
+    Text menuText;
     float timeScaleBefore = 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -32,9 +33,9 @@ public class PauseMenu : MonoBehaviour
         holder.AddComponent<PauseMenu>();
     }
 
-    /// <summary>A level can be paused while it runs, and not when it is over or when no level is loaded.</summary>
+    /// <summary>A level can be paused while it runs, and not when it is over, when no level is loaded or when something else already stopped the clock.</summary>
     public static bool CanPause =>
-        DimensionManager.Instance != null && !(LevelProgress.Instance != null && LevelProgress.Instance.IsComplete);
+        DimensionManager.Instance != null && Time.timeScale > 0f && !(LevelProgress.Instance != null && LevelProgress.Instance.IsComplete);
 
     /// <summary>True while a level is paused. The input of the game checks this before it acts.</summary>
     public static bool Paused => Instance != null && Instance.IsPaused;
@@ -88,7 +89,12 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = 0f;
         AudioListener.pause = true;
         IsPaused = true;
+        // The menu line only makes sense when the scene can be loaded, and a press of M does nothing otherwise.
+        menuText.enabled = Application.CanStreamedLevelBeLoaded(MenuScene);
         overlay.SetActive(true);
+        // A press just before the pause is still in the jump buffer, and the buffer would run on after the pause because the clock stood still.
+        var player = FindFirstObjectByType<PlayerController>();
+        if (player != null) player.ClearJumpBuffer();
     }
 
     void Resume()
@@ -96,23 +102,24 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = timeScaleBefore;
         AudioListener.pause = false;
         IsPaused = false;
-        overlay.SetActive(false);
+        // The overlay can be gone already when the object is destroyed at the end of play, so check it.
+        if (overlay != null) overlay.SetActive(false);
     }
 
     // Another scene replaces the level that was paused, so the clock and the sound go back to normal.
+    // An additive scene does not replace the level, so it leaves the pause alone.
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (!IsPaused) return;
-        IsPaused = false;
-        AudioListener.pause = false;
-        Time.timeScale = 1f;
-        overlay.SetActive(false);
+        if (IsPaused && mode == LoadSceneMode.Single) Resume();
     }
 
     void Restart()
     {
+        // A scene that is not in the build list has no index, so there is nothing to load and the pause stays.
+        int index = SceneManager.GetActiveScene().buildIndex;
+        if (index < 0) return;
         Resume();
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        SceneManager.LoadScene(index);
     }
 
     void GoToMenu()
@@ -142,7 +149,8 @@ public class PauseMenu : MonoBehaviour
         UiBuilder.MakeText(overlay.transform, "Title", 96, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f)).text = "Paused";
         UiBuilder.MakeText(overlay.transform, "Resume", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f)).text = "Esc or Start to resume";
         UiBuilder.MakeText(overlay.transform, "Restart", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f)).text = "R to restart the level";
-        UiBuilder.MakeText(overlay.transform, "Menu", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -120f)).text = "M for the main menu";
+        menuText = UiBuilder.MakeText(overlay.transform, "Menu", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -120f));
+        menuText.text = "M for the main menu";
         overlay.SetActive(false);
     }
 }
