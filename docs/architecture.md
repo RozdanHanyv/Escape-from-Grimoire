@@ -57,9 +57,9 @@ During a transition the player ignores the move and jump input, and gravity keep
 - The position blends between the 3D offset and the 2D offset from the smoothed focus point, which follows the target with `SmoothDamp`.
 - The rotation only pitches, and never yaws. The 3D view is a one-point perspective, and the 2D view looks straight ahead.
 - The projection blends from perspective to orthographic through the projection matrix. A plain blend of the two matrices would keep almost all of the perspective until the very end, so the blend weight uses the distance to the focus point. The remaining perspective then falls off evenly. Outside the transition the camera uses the normal perspective or orthographic mode.
-- When `ToggleBlocked` is raised, the camera adds a sideways offset that starts at 0.25 blocks, swings 8 times a second and fades out over 0.3 seconds. It uses unscaled time like the transition. A new refusal during a shake restarts it.
+- When `ToggleBlocked` is raised, the camera adds a sideways offset that swings 8 times a second, peaks at about 0.25 blocks and fades out linearly over 0.3 seconds. It uses unscaled time like the transition. A new refusal during a shake restarts it.
 
-The offsets, the pitch, the field of view, the orthographic size and the shake values are serialized fields. The values in the scene replace the defaults in the script.
+The offsets, the pitch, the field of view, the orthographic size and the shake values are serialized fields. The values in the scene replace the defaults in the script. The current scene has no shake values yet, so it uses the script defaults.
 
 ## Building the 2D collision
 
