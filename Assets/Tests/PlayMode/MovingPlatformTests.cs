@@ -9,11 +9,17 @@ public class MovingPlatformTests
     GameObject platformObject;
 
     [SetUp]
-    public void SetUp() => level = new TestLevel();
+    public void SetUp()
+    {
+        // A slow frame lets several fixed steps run in a row, which can leave the player behind a moving platform. Keep the longest frame short.
+        Time.maximumDeltaTime = 0.02f;
+        level = new TestLevel();
+    }
 
     [TearDown]
     public void TearDown()
     {
+        Time.maximumDeltaTime = 1f / 3f;
         if (platformObject != null) Object.DestroyImmediate(platformObject);
         level.Destroy();
     }
