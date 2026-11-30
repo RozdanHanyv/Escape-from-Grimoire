@@ -5878,14 +5878,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 127921221}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2f0b62a8813eee844926fa6d0407d364, type: 3}
+  m_Script: {fileID: 11500000, guid: 6462dbbb6d6b435e84552e5eea097854, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Checkpoint
-  order: 1
+  m_EditorClassIdentifier: EscapeFromGrimoire::Checkpoint
   spawnPoint: {fileID: 0}
-  flag: {fileID: 180340031}
-  inactiveColor: {r: 0.8, g: 0.25, b: 0.2, a: 1}
-  activeColor: {r: 0.25, g: 0.85, b: 0.35, a: 1}
 --- !u!65 &127921223
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -44774,7 +44770,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bd32a72a4f749b34f8a7760bb03e0d55, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DeathZone
+  m_EditorClassIdentifier: EscapeFromGrimoire::DeathZone
 --- !u!65 &1019723188
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -48062,16 +48058,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 1099349793}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3fc2ce58b0cdfe648af33f03967fe52f, type: 3}
+  m_Script: {fileID: 11500000, guid: 1734e88fe851409599f814ef99a5eea1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FinishZone
-  action: 0
-  sceneName: MainMenu
-  delay: 1
-  freezePlayer: 1
-  onFinished:
-    m_PersistentCalls:
-      m_Calls: []
+  m_EditorClassIdentifier: EscapeFromGrimoire::ExitPortal
+  requireAllPages: 0
 --- !u!65 &1099349795
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -75632,14 +75622,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 1712157724}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2f0b62a8813eee844926fa6d0407d364, type: 3}
+  m_Script: {fileID: 11500000, guid: 6462dbbb6d6b435e84552e5eea097854, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Checkpoint
-  order: 2
+  m_EditorClassIdentifier: EscapeFromGrimoire::Checkpoint
   spawnPoint: {fileID: 0}
-  flag: {fileID: 1378696564}
-  inactiveColor: {r: 0.8, g: 0.25, b: 0.2, a: 1}
-  activeColor: {r: 0.25, g: 0.85, b: 0.35, a: 1}
 --- !u!65 &1712157726
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -82644,14 +82630,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 1843083759}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2f0b62a8813eee844926fa6d0407d364, type: 3}
+  m_Script: {fileID: 11500000, guid: 6462dbbb6d6b435e84552e5eea097854, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Checkpoint
-  order: 3
+  m_EditorClassIdentifier: EscapeFromGrimoire::Checkpoint
   spawnPoint: {fileID: 0}
-  flag: {fileID: 139889323}
-  inactiveColor: {r: 0.8, g: 0.25, b: 0.2, a: 1}
-  activeColor: {r: 0.25, g: 0.85, b: 0.35, a: 1}
 --- !u!65 &1843083761
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -97645,10 +97627,69 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6210142839223424663, guid: f3a0898d08ffe304bb87f23d03649623, type: 3}
   m_PrefabInstance: {fileID: 1900724311495252417}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2000000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2000000002}
+  - component: {fileID: 2000000003}
+  - component: {fileID: 2000000004}
+  m_Layer: 0
+  m_Name: Level
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2000000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1790aa952a6d4a5d865fff74f12feead, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EscapeFromGrimoire::LevelProgress
+--- !u!114 &2000000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07b3cadf8fc94ad19025c4af06c74250, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EscapeFromGrimoire::LevelHud
+  hintSeconds: 2.5
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 2000000002}
   - {fileID: 1521247818}
   - {fileID: 1983772568}
   - {fileID: 1128858492}
