@@ -2,6 +2,7 @@
     "name": "EscapeFromGrimoire.PlayModeTests",
     "rootNamespace": "",
     "references": [
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "EscapeFromGrimoire"
