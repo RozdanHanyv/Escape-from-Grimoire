@@ -103,13 +103,19 @@ public class DimensionManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>Forces a mode without running validators.</summary>
-    public void SetMode(DimensionMode mode)
+    /// <summary>
+    /// Forces a mode without running validators. With instant, the camera skips the transition
+    /// (used when respawning).
+    /// </summary>
+    public void SetMode(DimensionMode mode, bool instant = false)
     {
-        if (mode == Current) return;
-        Current = mode;
-        ApplyCollision(mode);
-        Changed?.Invoke(mode);
+        if (mode != Current)
+        {
+            Current = mode;
+            ApplyCollision(mode);
+            Changed?.Invoke(mode);
+        }
+        if (instant) blend = TargetBlend;
     }
 
     void ApplyCollision(DimensionMode mode)

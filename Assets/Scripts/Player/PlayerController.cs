@@ -28,6 +28,8 @@ public class PlayerController : MonoBehaviour
     [Header("Dimension")]
     [Tooltip("Layer of the projected colliders used in 2D mode.")]
     [SerializeField] string flat2DLayer = "Flat2D";
+    [Tooltip("Layer of the real 3D blocks; used to find a lane to stand on when leaving 2D.")]
+    [SerializeField] string world3DLayer = "World3D";
 
     [Header("Visual")]
     [SerializeField] Transform visual;
@@ -42,6 +44,12 @@ public class PlayerController : MonoBehaviour
     public bool IsGrounded => controller.isGrounded;
     public Vector3 Velocity => velocity;
 
+    /// <summary>Where the player stood when the scene started; used when no checkpoint is active.</summary>
+    public Vector3 SpawnPosition => spawnPosition;
+
+    /// <summary>Raised after the player has been moved back to a checkpoint or the start.</summary>
+    public static event Action Respawned;
+
     static readonly int IsRunHash = Animator.StringToHash("isRun");
     static readonly int IsJumpHash = Animator.StringToHash("isJump");
 
@@ -53,6 +61,15 @@ public class PlayerController : MonoBehaviour
     float lockedZ;
     float facing = 1f;
     float visualScale = 1f;
+    Vector3 spawnPosition;
+    bool respawnRequested;
+
+    [Header("Debug")]
+    [Tooltip("Logs every jump and the highest point it reached, to track down wall-climbing bugs.")]
+    [SerializeField] bool logJumps = true;
+    string lastGroundName = "-";
+    float jumpStartFeet, jumpPeakFeet;
+    bool trackingJump;
 
     void Awake()
     {
@@ -65,6 +82,7 @@ public class PlayerController : MonoBehaviour
         if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
         if (visual != null) visualScale = Mathf.Abs(visual.localScale.y);
         lockedZ = transform.position.z;
+        spawnPosition = transform.position;
     }
 
     void OnEnable()
@@ -105,13 +123,115 @@ public class PlayerController : MonoBehaviour
         return Physics.CheckCapsule(bottom, top, radius, 1 << layer, QueryTriggerInteraction.Ignore);
     }
 
+    /// <summary>
+    /// controller.isGrounded also turns true when the capsule brushes the seam between two stacked
+    /// blocks of a wall, which let the player jump again mid-air and climb 2-block walls. This only
+    /// passes when there is real floor under the feet.
+    /// </summary>
+    bool CheckGrounded()
+    {
+        if (!controller.isGrounded) return false;
+        string layerName = DimensionManager.Mode == DimensionMode.Mode2D ? flat2DLayer : world3DLayer;
+        int layer = LayerMask.NameToLayer(layerName);
+        if (layer < 0) return true;
+
+        // Slightly thinner than the capsule so a wall beside the player is never hit.
+        float r = controller.radius * 0.9f;
+        Vector3 bottomSphere = transform.position
+            + Vector3.up * (controller.center.y - controller.height * 0.5f + controller.radius);
+        float distance = controller.radius - r + controller.skinWidth + 0.1f;
+        bool hit = Physics.SphereCast(bottomSphere, r, Vector3.down, out RaycastHit info, distance,
+            1 << layer, QueryTriggerInteraction.Ignore);
+        lastGroundName = hit ? info.collider.name : "-";
+        return hit;
+    }
+
+    float FeetY => transform.position.y + controller.center.y - controller.height * 0.5f;
+
     void OnDimensionChanged(DimensionMode mode)
     {
         if (mode == DimensionMode.Mode2D) lockedZ = transform.position.z;
+        else SnapToSolidLane();
+    }
+
+    /// <summary>
+    /// When going back to 3D, moves the player along Z onto the real block that held them up in 2D
+    /// (or the one they are falling onto), so it does not matter which lane they entered 2D from.
+    /// The nearest lane wins when several blocks share the same top; the player stays put when the
+    /// lane they are already in has that block.
+    /// </summary>
+    void SnapToSolidLane()
+    {
+        int layer = LayerMask.NameToLayer(world3DLayer);
+        if (layer < 0) return;
+
+        Vector3 pos = transform.position;
+        float feet = pos.y + controller.center.y - controller.height * 0.5f;
+        // Thin slab just above the feet, long enough along Z to cover every lane, swept downwards.
+        var halfExtents = new Vector3(controller.radius * 0.9f, 0.05f, 500f);
+        var origin = new Vector3(pos.x, feet + 0.15f, pos.z);
+        RaycastHit[] hits = Physics.BoxCastAll(origin, halfExtents, Vector3.down, Quaternion.identity,
+            200f, 1 << layer, QueryTriggerInteraction.Ignore);
+
+        // The highest top below the player is the floor they had (or will land on) in 2D.
+        float top = float.PositiveInfinity;
+        foreach (var hit in hits)
+            if (hit.distance > 0f && hit.distance < top) top = hit.distance;
+        if (float.IsPositiveInfinity(top)) return; // nothing below in any lane: falling in 2D too
+
+        float targetZ = pos.z, bestDelta = float.PositiveInfinity;
+        foreach (var hit in hits)
+        {
+            if (hit.distance <= 0f || hit.distance > top + 0.05f) continue;
+            Bounds b = hit.collider.bounds;
+            if (pos.z >= b.min.z - controller.radius && pos.z <= b.max.z + controller.radius) return; // already on it
+            float delta = Mathf.Abs(b.center.z - pos.z);
+            if (delta < bestDelta) { bestDelta = delta; targetZ = b.center.z; }
+        }
+
+        controller.enabled = false;
+        transform.position = new Vector3(pos.x, pos.y, targetZ);
+        controller.enabled = true;
+        lockedZ = targetZ;
+    }
+
+    /// <summary>
+    /// Sends the player back to the active checkpoint (or the scene start) in 3D mode.
+    /// Runs at the start of the next Update, so it is safe to call from trigger callbacks.
+    /// </summary>
+    public void Respawn() => respawnRequested = true;
+
+    /// <summary>Moves the player to a position and clears its velocity and jump timers.</summary>
+    public void Teleport(Vector3 position)
+    {
+        controller.enabled = false;
+        transform.position = position;
+        controller.enabled = true;
+        velocity = Vector3.zero;
+        lockedZ = position.z;
+        lastGroundedTime = float.NegativeInfinity;
+        lastJumpPressTime = float.NegativeInfinity;
+    }
+
+    void DoRespawn()
+    {
+        Vector3 target = Checkpoint.Active != null ? Checkpoint.Active.SpawnPosition : spawnPosition;
+        // Checkpoints sit on floors that are real in 3D, so always come back in 3D.
+        if (DimensionManager.Instance != null) DimensionManager.Instance.SetMode(DimensionMode.Mode3D, instant: true);
+        Teleport(target);
+        if (cameraTransform != null && cameraTransform.TryGetComponent(out DimensionCamera follow)) follow.Snap();
+        Respawned?.Invoke();
     }
 
     void Update()
     {
+        if (respawnRequested)
+        {
+            respawnRequested = false;
+            DoRespawn();
+            return;
+        }
+
         float dt = Time.deltaTime;
         bool is2D = DimensionManager.Mode == DimensionMode.Mode2D;
 
@@ -119,7 +239,7 @@ public class PlayerController : MonoBehaviour
         bool frozen = DimensionManager.IsTransitioning;
         Vector2 input = frozen ? Vector2.zero : ReadMove();
         if (ReadJumpPressed() && !frozen) lastJumpPressTime = Time.time;
-        if (controller.isGrounded) lastGroundedTime = Time.time;
+        if (CheckGrounded()) lastGroundedTime = Time.time;
 
         // Horizontal
         Vector3 wish = is2D ? new Vector3(input.x, 0f, 0f) : CameraRelative(input);
@@ -137,6 +257,15 @@ public class PlayerController : MonoBehaviour
             velocity.y = Mathf.Sqrt(2f * gravity * jumpHeight);
             lastJumpPressTime = float.NegativeInfinity;
             lastGroundedTime = float.NegativeInfinity;
+            if (logJumps)
+            {
+                if (trackingJump)
+                    Debug.Log($"[Jump] JUMP AGAIN before landing: feet y={FeetY:F2} (previous jump started at {jumpStartFeet:F2})", this);
+                Debug.Log($"[Jump] start feet y={FeetY:F2} x={transform.position.x:F2} z={transform.position.z:F2} " +
+                          $"mode={DimensionManager.Mode} isGrounded={controller.isGrounded} standingOn={lastGroundName}", this);
+                trackingJump = true;
+                jumpStartFeet = jumpPeakFeet = FeetY;
+            }
         }
         velocity.y = Mathf.Max(velocity.y - gravity * dt, -maxFallSpeed);
 
@@ -144,6 +273,17 @@ public class PlayerController : MonoBehaviour
         if (is2D) delta.z = lockedZ - transform.position.z;
         CollisionFlags flags = controller.Move(delta);
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0f) velocity.y = 0f;
+
+        if (logJumps && trackingJump)
+        {
+            jumpPeakFeet = Mathf.Max(jumpPeakFeet, FeetY);
+            if (controller.isGrounded && velocity.y <= 0f)
+            {
+                trackingJump = false;
+                Debug.Log($"[Jump] landed feet y={FeetY:F2}: rose {jumpPeakFeet - jumpStartFeet:F2}, " +
+                          $"net {FeetY - jumpStartFeet:F2} (flags={flags}, groundCheck={CheckGrounded()} on {lastGroundName})", this);
+            }
+        }
 
         UpdateVisual(input.x);
     }
