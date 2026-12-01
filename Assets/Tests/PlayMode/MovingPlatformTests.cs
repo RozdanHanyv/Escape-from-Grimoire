@@ -108,6 +108,10 @@ public class MovingPlatformTests
         float startX = level.Player.transform.position.x;
         yield return new WaitForSeconds(0.4f);
         Assert.That(level.Player.transform.position.x - startX, Is.GreaterThan(0.35f), "The player stayed behind on the first part of a rising slope.");
+        // The feet rest on the top of the slab, and do not float above it or sink into it.
+        float top = platformObject.transform.position.y + 0.5f;
+        Assert.That(level.Player.transform.position.y - top, Is.InRange(-0.1f, 0.1f), "The player does not rest on the rising platform.");
+        Assert.IsTrue(level.Player.IsGrounded);
     }
 
     [UnityTest]

@@ -264,10 +264,11 @@ public class PlayerController : MonoBehaviour
         IsGrounded = controller.isGrounded && ProbeGround(out ground);
         // A platform that rises into the capsule lifts the player without a ground hit from Move, so the hit callback alone can lose the carry for a while.
         // The probe sees the platform below the feet in every step, so it also keeps the carry going.
+        // The stamp is one step old, as it is when the hit callback sets it at the end of Move, so the carry stops one step after the player leaves.
         if (IsGrounded && ground.collider != null && ground.collider.GetComponentInParent<MovingPlatform>() is MovingPlatform below)
         {
             platform = below;
-            platformHitTime = Time.time;
+            platformHitTime = Time.time - dt;
         }
         if (IsGrounded) lastGroundedTime = Time.time;
 
