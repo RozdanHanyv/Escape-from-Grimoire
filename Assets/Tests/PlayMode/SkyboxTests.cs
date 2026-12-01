@@ -1,0 +1,44 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+// The three levels share one painted day sky, the default procedural sky was replaced.
+public class SkyboxTests
+{
+    LevelBot bot;
+
+    [SetUp]
+    public void SetUp() => bot = new LevelBot();
+
+    [UnityTearDown]
+    public IEnumerator TearDown()
+    {
+        yield return bot.Unload();
+    }
+
+    IEnumerator CheckSky(string scene)
+    {
+        yield return bot.Load(scene);
+        // The levels load next to the runner scene, and RenderSettings belongs to the active scene only.
+        var runner = SceneManager.GetActiveScene();
+        SceneManager.SetActiveScene(SceneManager.GetSceneByName(scene));
+        var sky = RenderSettings.skybox;
+        var skyName = sky != null ? sky.name : null;
+        var texture = sky != null ? sky.GetTexture("_MainTex") : null;
+        SceneManager.SetActiveScene(runner);
+        Assert.IsNotNull(sky, scene + " has no sky.");
+        Assert.AreEqual("Sky0002_Day", skyName, scene + " does not use the painted day sky.");
+        Assert.IsNotNull(texture, "The sky of " + scene + " lost its texture.");
+    }
+
+    [UnityTest]
+    public IEnumerator LevelOneUsesThePaintedSky() { yield return CheckSky("Level1"); }
+
+    [UnityTest]
+    public IEnumerator LevelTwoUsesThePaintedSky() { yield return CheckSky("Level2"); }
+
+    [UnityTest]
+    public IEnumerator LevelThreeUsesThePaintedSky() { yield return CheckSky("Level3"); }
+}

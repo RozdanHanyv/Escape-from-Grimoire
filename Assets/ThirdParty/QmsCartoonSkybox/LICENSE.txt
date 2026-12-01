@@ -1,0 +1,12 @@
+QMS - Cartoon Skybox Pack FREE
+
+Made by Quantum Mana Studio
+Source: https://assetstore.unity.com/packages/2d/textures-materials/sky/qms-cartoon-skybox-pack-free-301624
+
+License: Standard Unity Asset Store EULA (Extension Asset)
+https://unity.com/legal/as-terms
+
+Only one sky of the pack is kept here, Sky0002_Day (the texture and its material).
+The rest of the pack is not in this repository.
+The Asset Store terms do not allow these files to be redistributed on their own.
+Keep this repository private, and add the pack to your own Unity account (it is free) before you work with it.
