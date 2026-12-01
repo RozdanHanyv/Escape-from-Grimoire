@@ -85,6 +85,7 @@ public class MainMenu : MonoBehaviour
         "Music: Tanukichi Adventure by MAKOOTO (OpenTracks)",
         "Block textures: CrayonCraft by Happy_AlexRO",
         "Font: Annie Use Your Telescope by Kimberly Geswein (SIL OFL)",
+        "Exit portal drawing: hand drawn by the team",
     };
 
     void Awake()
