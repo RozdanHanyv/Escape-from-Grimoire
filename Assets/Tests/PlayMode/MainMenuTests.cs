@@ -282,7 +282,7 @@ public class MainMenuTests
         StringAssert.DoesNotContain("245150207111026", all.ToString(), "The student number of a member who left the team is still in the credits.");
     }
 
-    // Thirteen lines have to end above Back and stay under the header, or the last pack would sit on the button.
+    // Every line has to end above Back and stay under the header, or the last pack would sit on the button.
     [Test]
     public void EveryCreditLineSitsBetweenTheHeaderAndBack()
     {

@@ -237,7 +237,7 @@ public class MainMenu : MonoBehaviour
         header.text = "Credits";
         for (int i = 0; i < CreditLines.Length; i++)
         {
-            // 40 pixels apart from 262 pixels above the centre, so the thirteen lines end above Back.
+            // 40 pixels apart from 262 pixels above the centre, so all the lines end above Back.
             var line = UiBuilder.MakeText(creditsScreen.transform, "Line" + i, CreditSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, CreditTop - CreditPitch * i));
             line.font = MenuFont;
             line.text = CreditLines[i];
