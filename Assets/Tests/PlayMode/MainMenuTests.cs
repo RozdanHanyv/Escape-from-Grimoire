@@ -34,7 +34,7 @@ public class MainMenuTests
     public void TheMenuBuildsItsTitle()
     {
         var menu = MakeMenu();
-        Assert.AreEqual("Lost in Grimoire", menu.Title.text);
+        Assert.AreEqual("Escape from Grimoire", menu.Title.text);
     }
 
     [Test]
@@ -216,6 +216,41 @@ public class MainMenuTests
         foreach (var text in Child(menu, "CreditsScreen").GetComponentsInChildren<Text>(true)) all.AppendLine(text.text);
         foreach (string needle in new[] { "FIVE DUCK GAMES", "Kenney", "Quantum Mana Studio", "MAKOOTO", "CrayonCraft", "Kimberly Geswein" })
             StringAssert.Contains(needle, all.ToString(), "The credits do not name " + needle);
+    }
+
+    [Test]
+    public void TheCreditsNameEveryMemberOfTheTeamWithTheStudentNumber()
+    {
+        var menu = MakeMenu();
+        var all = new System.Text.StringBuilder();
+        foreach (var text in Child(menu, "CreditsScreen").GetComponentsInChildren<Text>(true)) all.AppendLine(text.text);
+        foreach (string needle in new[]
+        {
+            "Dafid Rosydan Hanif - 245150200111029",
+            "Muhammad Rasya Adi Respati - 245150207111026",
+            "Syafa Hadyan Rasendriya - 245150207111047",
+            "Muhammad Fahmi Siddiq Aqsha - 245150200111030",
+        })
+            StringAssert.Contains(needle, all.ToString(), "The credits do not name " + needle);
+        StringAssert.DoesNotContain("to come", all.ToString(), "A placeholder line is still in the credits.");
+    }
+
+    // Twelve lines have to end above Back and stay under the header, or the last pack would sit on the button.
+    [Test]
+    public void EveryCreditLineSitsBetweenTheHeaderAndBack()
+    {
+        var menu = MakeMenu();
+        var screen = Child(menu, "CreditsScreen");
+        float headerBottom = ((RectTransform)screen.Find("Header")).anchoredPosition.y - 40f;
+        float backTop = ((RectTransform)screen.Find("Back")).anchoredPosition.y + 28f;
+        for (int i = 0; i < MainMenu.CreditLines.Length; i++)
+        {
+            var line = screen.Find("Line" + i);
+            Assert.IsNotNull(line, "The credits have no text for line " + i);
+            float y = ((RectTransform)line).anchoredPosition.y;
+            Assert.Less(y + 17f, headerBottom, "Line " + i + " touches the header.");
+            Assert.Greater(y - 17f, backTop, "Line " + i + " touches Back.");
+        }
     }
 
     // Enter has no level list behind it. It loads the first level straight away, which has to be a scene of the build list.
