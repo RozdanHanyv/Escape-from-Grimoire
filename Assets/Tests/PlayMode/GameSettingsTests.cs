@@ -10,9 +10,15 @@ public class GameSettingsTests
     TestLevel level;
     GameObject cameraObject;
 
-    // A memory store keeps the tests away from the real preferences of the machine, and Store = null puts PlayerPrefs back.
+    // A memory store keeps the tests away from the real preferences of the machine, and the teardown puts the previous store back.
     [SetUp]
-    public void SetUp() => GameSettings.Store = new MemorySettingsStore();
+    public void SetUp()
+    {
+        previousStore = GameSettings.Store;
+        GameSettings.Store = new MemorySettingsStore();
+    }
+
+    ISettingsStore previousStore;
 
     [TearDown]
     public void TearDown()
@@ -20,7 +26,7 @@ public class GameSettingsTests
         if (cameraObject != null) Object.DestroyImmediate(cameraObject);
         if (level != null) level.Destroy();
         level = null;
-        GameSettings.Store = null;
+        GameSettings.Store = previousStore;
     }
 
     [Test]

@@ -22,7 +22,25 @@ public class LevelProgress : MonoBehaviour
     public bool IsComplete { get; private set; }
     public bool HasAllPages => Collected >= Total;
 
+    /// <summary>The game time since the level started, in seconds. It stops when the level is paused and when it is complete, because it counts scaled time.</summary>
+    public float Elapsed { get; private set; }
+
+    /// <summary>The scene that the progress is kept under. It is the scene of this object, and a test may set it.</summary>
+    public string SceneName { get => sceneName ?? gameObject.scene.name; set => sceneName = value; }
+
+    /// <summary>True after the level was completed with a time shorter than every saved one.</summary>
+    public bool NewBestTime { get; private set; }
+
+    /// <summary>The shortest saved time of this level in seconds after the run, or 0 when the level is not tracked.</summary>
+    public float BestTime { get; private set; }
+
+    string sceneName;
     float timeScaleBefore = 1f;
+
+    void Update()
+    {
+        if (!IsComplete) Elapsed += Time.deltaTime;
+    }
 
     void Awake() => Instance = this;
 
@@ -47,6 +65,7 @@ public class LevelProgress : MonoBehaviour
         if (IsComplete) return false;
         Collected++;
         Total = Mathf.Max(Total, Collected);
+        GameProgress.RecordPages(SceneName, Collected, Total);
         PagesChanged?.Invoke(Collected, Total);
         return true;
     }
@@ -61,6 +80,8 @@ public class LevelProgress : MonoBehaviour
             return;
         }
         IsComplete = true;
+        NewBestTime = GameProgress.RecordCompletion(SceneName, Elapsed, Collected, Total);
+        BestTime = GameProgress.BestTime(SceneName);
         timeScaleBefore = Time.timeScale;
         Time.timeScale = 0f;
         Completed?.Invoke();

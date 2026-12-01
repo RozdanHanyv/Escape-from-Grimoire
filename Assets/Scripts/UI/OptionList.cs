@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // A short vertical list of choices for the runtime menus: Enter, Credit and Exit on the title, Return, Main Menu and Exit in the pause menu,
-// and Retry, Main Menu and Exit on the end screen of a level.
+// and Next level, Retry, Main Menu and Exit on the end screen of a level.
 // The menus are for the mouse only. The choice under the pointer is highlighted, and a left click picks it.
 // The highlighted choice is white, bold and starts with "> ". The other choices carry the same "> " drawn clear, so a text does not shift when the highlight moves.
 // A disabled choice is drawn darker, is never highlighted and cannot be picked.
