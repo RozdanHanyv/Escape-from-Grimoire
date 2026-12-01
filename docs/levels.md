@@ -35,3 +35,7 @@ These numbers come from the `Player` prefab (`jumpHeight` 1.2, `moveSpeed` 5, `g
 3. Place the prefabs from `Assets/Prefabs/Level` outside the `Grid`. They are `Page`, `ExitPortal`, `Checkpoint`, `Hazard`, `Gate2D`, `Gate3D` and `MovingPlatform`.
 4. Add the scene to the build list.
 5. Write a test that plays each puzzle. `LevelBot` in `Assets/Tests/PlayMode` loads a scene, teleports the player to a section and walks it with the debug input, and `LevelTwoTests` is an example. Test the view that solves a puzzle and, where a wrong view could work by accident, test that it does not.
+
+## The sky
+
+Levels 1 to 3 use one painted day sky, `Sky0002_Day` from the QMS Cartoon Skybox Pack FREE in `Assets/ThirdParty/QmsCartoonSkybox`. A level uses it when its `RenderSettings` skybox points at that material. The main menu and `LevelTest` keep their own background. The ambient light of a level comes from its sky, so a darker sky also makes the level darker and needs the ambient light retuned. The pack is under the Asset Store terms, see `docs/credits.md`.
