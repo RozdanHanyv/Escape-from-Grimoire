@@ -10,6 +10,7 @@ public class AudioFeedbackTests
     TestLevel level;
     GameObject progressObject;
     GameObject pageObject;
+    GameObject checkpointObject;
     System.Func<DimensionMode, bool> refuse;
 
     [SetUp]
@@ -22,6 +23,7 @@ public class AudioFeedbackTests
         if (refuse != null) DimensionManager.Validators.Remove(refuse);
         if (progressObject != null) Object.DestroyImmediate(progressObject);
         if (pageObject != null) Object.DestroyImmediate(pageObject);
+        if (checkpointObject != null) Object.DestroyImmediate(checkpointObject);
         level.Destroy();
         Time.timeScale = 1f;
     }
@@ -94,9 +96,9 @@ public class AudioFeedbackTests
     {
         yield return StartLevel();
         var respawn = level.Player.gameObject.AddComponent<PlayerRespawn>();
-        var flag = new GameObject("TestCheckpoint", typeof(BoxCollider));
-        flag.transform.position = new Vector3(10f, 1f, 0.5f);
-        var checkpoint = flag.AddComponent<Checkpoint>();
+        checkpointObject = new GameObject("TestCheckpoint", typeof(BoxCollider));
+        checkpointObject.transform.position = new Vector3(10f, 1f, 0.5f);
+        var checkpoint = checkpointObject.AddComponent<Checkpoint>();
         int before = AudioFeedback.Instance.CountOf(AudioCue.Checkpoint);
         checkpoint.Touch(respawn);
         Assert.AreEqual(before + 1, AudioFeedback.Instance.CountOf(AudioCue.Checkpoint), "A new checkpoint played no sound.");
@@ -104,7 +106,6 @@ public class AudioFeedbackTests
         checkpoint.Touch(respawn);
         Assert.AreEqual(before + 1, AudioFeedback.Instance.CountOf(AudioCue.Checkpoint), "The same checkpoint played its sound again.");
         Assert.AreEqual(checkpoint.SpawnPosition, respawn.RespawnPoint);
-        Object.DestroyImmediate(flag);
     }
 
     [UnityTest]

@@ -10,7 +10,7 @@ public class Checkpoint : MonoBehaviour
     [Tooltip("Where the feet of the player land after a respawn. The position of this object is used when it is empty.")]
     [SerializeField] Transform spawnPoint;
 
-    /// <summary>Raised when the player reaches a checkpoint that is not the current respawn point yet. Touching the current one again raises nothing.</summary>
+    /// <summary>Raised when the player reaches a checkpoint whose place differs from the current respawn point. Touching the current one again raises nothing.</summary>
     public static event Action<Checkpoint> Reached;
 
     public Vector3 SpawnPosition => spawnPoint != null ? spawnPoint.position : transform.position;
