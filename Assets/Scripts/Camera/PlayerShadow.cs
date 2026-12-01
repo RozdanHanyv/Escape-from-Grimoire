@@ -32,6 +32,9 @@ public class PlayerShadow : MonoBehaviour
     /// <summary>How far the centre of the quad stands over the ground, so the ellipse shows a little more above the edge of the block than below it.</summary>
     public const float Lift = 0.04f;
 
+    /// <summary>The radius of the sphere that looks for the ground, a little smaller than the ground probe of the player.</summary>
+    public const float FootRadius = 0.3f;
+
     public static PlayerShadow Instance { get; private set; }
 
     /// <summary>The camera of the level, or null when the scene has no DimensionCamera.</summary>
@@ -126,9 +129,8 @@ public class PlayerShadow : MonoBehaviour
         if (bound && camera == ViewCamera) Fit();
     }
 
-    /// <summary>The layer mask of the colliders that the player stands on in the view in use. The 2D view uses the flattened colliders.</summary>
-    public static int GroundMask() =>
-        LayerMask.GetMask(DimensionManager.Blend2D > 0.5f || DimensionManager.Mode == DimensionMode.Mode2D ? "Flat2D" : "World3D");
+    /// <summary>The layer mask of the colliders that the player stands on in the view in use. The player collides by the mode and not by the blend, so the mask follows the mode as well.</summary>
+    public static int GroundMask() => LayerMask.GetMask(DimensionManager.Mode == DimensionMode.Mode2D ? "Flat2D" : "World3D");
 
     /// <summary>Puts the quad on the ground below the feet of the player and sizes it by the height. A test calls it directly.</summary>
     public void Fit()
@@ -136,9 +138,11 @@ public class PlayerShadow : MonoBehaviour
         if (ViewCamera == null || Player == null || Quad == null) return;
         var controller = Player.GetComponent<CharacterController>();
         Vector3 position = Player.RenderPosition;
+        float lane = Player.transform.position.z;
         float feet = controller != null ? position.y + controller.center.y - controller.height * 0.5f : position.y;
-        var origin = new Vector3(position.x, feet + 0.2f, Player.transform.position.z);
-        if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, MaxDistance + 0.2f, GroundMask(), QueryTriggerInteraction.Ignore))
+        var origin = new Vector3(position.x, feet + 0.2f + FootRadius, lane);
+        // A sphere as wide as the feet of the player finds a ledge that the player still stands on when its centre is a little past the edge.
+        if (!Physics.SphereCast(origin, FootRadius, Vector3.down, out RaycastHit hit, MaxDistance + 0.2f, GroundMask(), QueryTriggerInteraction.Ignore))
         {
             Height = -1f;
             Quad.enabled = false;
@@ -149,7 +153,7 @@ public class PlayerShadow : MonoBehaviour
         float width = Mathf.Lerp(NearWidth, FarWidth, t);
         var quad = Quad.transform;
         // The quad faces the camera and stands half a block toward it from the lane of the player.
-        quad.SetPositionAndRotation(new Vector3(position.x, hit.point.y + Lift, Player.transform.position.z - FrontOffset), ViewCamera.transform.rotation);
+        quad.SetPositionAndRotation(new Vector3(position.x, hit.point.y + Lift, lane - FrontOffset), ViewCamera.transform.rotation);
         quad.localScale = new Vector3(width, width * Flatness, 1f);
         ShadowMaterial.SetFloat("_Alpha", Mathf.Lerp(NearAlpha, FarAlpha, t));
         Quad.enabled = true;
