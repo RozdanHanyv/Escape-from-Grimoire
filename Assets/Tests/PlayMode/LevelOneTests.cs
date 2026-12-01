@@ -29,6 +29,9 @@ public class LevelOneTests
         Assert.IsNotNull(renderer, "The finish has nothing to see.");
         Assert.IsTrue(renderer.enabled);
         Assert.IsNull(renderer.GetComponent<Collider>(), "The drawing of the finish must not block the player.");
+        // Only lane 4 (z 3.5 to 4.5) has floor under the finish, so the drawing stays on that lane and does not hang over empty ones.
+        Assert.That(renderer.bounds.min.z, Is.GreaterThanOrEqualTo(3.4f), "The finish hangs over the lanes in front of the beam.");
+        Assert.That(renderer.bounds.max.z, Is.LessThanOrEqualTo(4.6f), "The finish hangs over the lanes behind the beam.");
     }
 
     [UnityTest]
