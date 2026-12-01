@@ -239,8 +239,9 @@ public class PageAndExitTests
         StringAssert.Contains("Annie", hud.HudFont.name, "The HUD fell back to the built in font.");
         foreach (var text in GameObject.Find("LevelHudCanvas").GetComponentsInChildren<Text>(true))
             Assert.AreSame(hud.HudFont, text.font, text.name + " uses another font.");
+        // Next level is greyed out in the test scene, which has no level after it, so only the open choices are white.
         for (int i = 0; i < hud.EndOptions.Count; i++)
-            Assert.AreEqual(Color.white, hud.EndOptions.TextAt(i).color, hud.EndOptions.Labels[i] + " is not white.");
+            Assert.AreEqual(hud.EndOptions.IsEnabled(i) ? Color.white : OptionList.DisabledColor, hud.EndOptions.TextAt(i).color, hud.EndOptions.Labels[i] + " has the wrong color.");
         CollectionAssert.AreEqual(new[] { "Next level", "Retry", "Main Menu", "Exit" }, hud.EndOptions.Labels);
         Assert.IsFalse(hud.EndOptions.IsEnabled(LevelHud.NextChoice), "Next level is open in the test scene, which has no level after it.");
         Assert.AreEqual(-1, hud.EndOptions.Highlighted);
