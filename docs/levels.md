@@ -13,6 +13,10 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 | `Level5` | "Gate Maze", about 100 blocks long on 5 lanes, with 5 pages and 6 checkpoints. It has twelve gates and teaches switching views on the plain floor between them. It has three walls that are solid in only one view, a 2D bridge and a 3D bridge over two pits with an island to switch on, a stair that exists only in 2D that leads to a ledge with a wall that is passed in 3D, and three end walls in a row. |
 | `Level6` | "Hazard Garden", about 104 blocks long on 5 lanes, with 5 pages and 9 checkpoints. It has six weave fields, a wall that is solid in only 3D with a single hazard behind it, and a 9 block pit with a bridge that exists only in 2D. It teaches that a hazard kills only in its own lane in 3D, so the player weaves through the free lanes of a field, and that the same field is a wall of hazards in 2D. The single hazard behind the wall can also be walked around in 3D. |
 
+## Level names
+
+Each level has a title in `LevelCatalog` (`Assets/Scripts/UI/LevelCatalog.cs`). The level list shows it after the number, such as "Level 2: Gate Hall", and the level shows the same text in the top left corner under the page count, with a black outline. The test scene `LevelTest` has no title, so it shows nothing there. A level that is not in the table shows only its number, and a test fails when a level of the build list has no title. Add the title when you add the scene, and keep every title unique.
+
 ## Limits of the player
 
 These numbers come from the `Player` prefab (`jumpHeight` 1.2, `moveSpeed` 5, `gravity` 25, capsule 1.9 high and 0.7 wide). Design inside them, because a puzzle that needs more cannot be solved.

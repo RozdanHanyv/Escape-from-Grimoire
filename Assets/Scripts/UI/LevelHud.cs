@@ -4,14 +4,14 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The on screen text of a level. It builds its own canvas, so a scene only needs this component on any object.
-// It shows the page count, a hint when the exit is closed, and the end screen.
+// It shows the page count, the title of the level in the corner (when LevelCatalog has one), a hint when the exit is closed, and the end screen.
 // The first level of a session also shows a short hint with the key that switches between 2D and 3D, until the player switches or the time runs out.
 // The end screen offers R or Start to play again, Enter or the South button for the next level when there is one, and M or the East button for the main menu.
 public class LevelHud : MonoBehaviour
 {
     [SerializeField] float hintSeconds = 2.5f;
 
-    Text pageText, centerText, restartText;
+    Text pageText, titleText, centerText, restartText;
     Image endDim;
     Text inputHint;
     float inputHintUntil = float.NegativeInfinity;
@@ -46,6 +46,9 @@ public class LevelHud : MonoBehaviour
 
     /// <summary>The text of the end screen under the message, empty before the level ends.</summary>
     public string EndScreenText => restartText.text;
+
+    /// <summary>The level name in the corner, such as "Level 2: Gate Hall".</summary>
+    public string TitleText => titleText.text;
 
     void Awake() => BuildCanvas();
 
@@ -163,6 +166,17 @@ public class LevelHud : MonoBehaviour
         endDim.enabled = false;
         pageText = UiBuilder.MakeText(canvasObject.transform, "PageCount", 40, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -30f));
         pageText.text = string.Empty;
+        // The scene of the HUD and not the active scene, because a test loads a level on top of its own scene.
+        titleText = UiBuilder.MakeText(canvasObject.transform, "LevelTitle", 28, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -85f));
+        // Only a scene with a title shows one, so LevelTest and the scene of a test runner show nothing.
+        titleText.text = LevelCatalog.Title(gameObject.scene.name) == null ? string.Empty : LevelCatalog.ListName(gameObject.scene.name);
+        // A black outline keeps the white corner texts readable over the bright painted sky, as for the input hint.
+        foreach (var corner in new[] { pageText, titleText })
+        {
+            var cornerOutline = corner.gameObject.AddComponent<Outline>();
+            cornerOutline.effectColor = Color.black;
+            cornerOutline.effectDistance = new Vector2(2f, -2f);
+        }
         centerText = UiBuilder.MakeText(canvasObject.transform, "Message", 72, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f));
         centerText.text = string.Empty;
         restartText = UiBuilder.MakeText(canvasObject.transform, "Restart", 36, TextAnchor.UpperCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -50f));

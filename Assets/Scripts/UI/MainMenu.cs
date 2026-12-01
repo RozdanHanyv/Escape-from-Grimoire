@@ -57,7 +57,7 @@ public class MainMenu : MonoBehaviour
         "Pause\tEsc\tStart",
     };
 
-    /// <summary>The names of the levels in the list, made from the scene names of the build list.</summary>
+    /// <summary>The names of the levels in the list, made from the scene names of the build list and the titles of LevelCatalog.</summary>
     public IReadOnlyList<string> LevelNames => levelNames;
 
     /// <summary>The row that has the marker.</summary>
@@ -172,7 +172,7 @@ public class MainMenu : MonoBehaviour
             string sceneName = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i));
             if (System.Array.IndexOf(HiddenScenes, sceneName) >= 0) continue;
             levelIndexes.Add(i);
-            levelNames.Add(DisplayName(sceneName));
+            levelNames.Add(LevelCatalog.ListName(sceneName));
         }
     }
 
