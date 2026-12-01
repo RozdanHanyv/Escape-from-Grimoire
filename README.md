@@ -19,6 +19,7 @@ A block-world platformer in Unity where the player switches between a 2D side vi
 - Input System 1.20.1
 - 2D Animation 16.0.1 and 2D Tilemap Extras 9.0.1
 - The "Wizard - 2D Character" asset for the player visual, kept in `Assets/ThirdParty/Wizard2DCharacter`
+- Block and plant textures from the CrayonCraft resource pack by Happy_AlexRO, kept in `Assets/ThirdParty/CrayonCraft`
 - MCP for Unity (`com.coplaydev.unity-mcp`), a bridge that lets AI assistants control the editor. It is fetched from GitHub and pinned to one commit in `Packages/manifest.json` and `Packages/packages-lock.json`, so every machine gets the same code. To update it, change the commit in `Packages/manifest.json` and let Unity update the lock file.
 
 The exact package versions are in `Packages/manifest.json`. The sounds and the other files from outside are listed in [docs/credits.md](docs/credits.md).
@@ -50,8 +51,8 @@ In the pause menu `R` restarts the level, `M` goes to the main menu and `S` or t
 - `Assets/Scripts/Camera` holds `DimensionCamera`, the follow camera that blends between the two views.
 - `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts, `Checkpoint`, the trigger that sets the respawn point, and `PagePickup`, `ExitPortal` and `LevelProgress`, which make up the goal of a level, and `DimensionGate`, a block that is solid in only one view.
 - `Assets/Scripts/UI` holds `LevelHud`, the page count and the end screen, `PauseMenu`, `MainMenu`, `SettingsMenu` and `UiBuilder`, which builds their canvases.
-- `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu. The scripts in `Assets/Level/Editor` build in their own editor only assembly, `EscapeFromGrimoire.LevelEditor`, so a change to a game script does not recompile them.
-- `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
+- `Assets/Level` holds the level tools, which are the block, soil and plant materials, the brush, the palette and the editor menu. The scripts in `Assets/Level/Editor` build in their own editor only assembly, `EscapeFromGrimoire.LevelEditor`, so a change to a game script does not recompile them.
+- `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks. `Level` also holds the other blocks, `CrackedStoneBricks`, `GrassBlock`, `Dirt` and `RootedDirt`, and the plants `ShortGrass` and `Lilac`.
 - `Assets/Input` holds the input actions asset.
 - `Assets/Scenes` holds `MainMenu`, `LevelTest`, `Level1`, `Level2`, `Level3`, `Level4`, `Level5`, `Level6`, `Level7` and `Level8`. The levels and the limits to design them by are in [docs/levels.md](docs/levels.md).
 - `Assets/Settings` holds the Universal Render Pipeline assets and volume profiles.
