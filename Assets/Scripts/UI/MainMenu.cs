@@ -82,7 +82,7 @@ public class MainMenu : MonoBehaviour
         "Wizard character: Cute 2D Girl - Wizard by FIVE DUCK GAMES",
         "Sounds by Kenney (www.kenney.nl), CC0",
         "Sky: QMS Cartoon Skybox Pack FREE by Quantum Mana Studio",
-        "Music: Dreaming world by Kamaboko Sachiko (DOVA-SYNDROME)",
+        "Music: Dreaming world by Kamaboko Sachiko (OpenTracks)",
         "Block textures: CrayonCraft by Happy_AlexRO",
         "Font: Annie Use Your Telescope by Kimberly Geswein (SIL OFL)",
         "Exit portal drawing: hand drawn by the team",
