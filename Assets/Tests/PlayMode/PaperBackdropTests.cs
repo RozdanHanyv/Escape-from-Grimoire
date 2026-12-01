@@ -36,7 +36,7 @@ public class PaperBackdropTests
     {
         PaperBackdrop.Instance.Bind();
         Assert.IsNull(PaperBackdrop.Instance.ViewCamera);
-        Assert.IsFalse(PaperBackdrop.Instance.IsShowing, "The sheet shows in a scene with no level camera, such as the main menu.");
+        Assert.IsFalse(PaperBackdrop.Instance.IsShowing, "The sheet shows in a scene with no level camera and no menu, such as an empty scene.");
     }
 
     [UnityTest]

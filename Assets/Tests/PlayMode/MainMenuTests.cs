@@ -218,6 +218,41 @@ public class MainMenuTests
             StringAssert.Contains(needle, all.ToString(), "The credits do not name " + needle);
     }
 
+    // The credits sit on the graph paper of the levels, with a dark panel under the white text. The title stays plain black.
+    [Test]
+    public void TheCreditsSitOnThePaperInADarkPanelAndTheTitleCoversIt()
+    {
+        var cameraObject = new GameObject("MenuCamera") { tag = "MainCamera" };
+        cameraObject.AddComponent<Camera>();
+        try
+        {
+            var menu = MakeMenu();
+            PaperBackdrop.Instance.Bind();
+            Assert.AreEqual(cameraObject.GetComponent<Camera>(), PaperBackdrop.Instance.ViewCamera, "The sheet did not take the camera of the menu.");
+            Assert.IsTrue(PaperBackdrop.Instance.IsShowing, "The paper does not show in the main menu scene.");
+
+            var credits = Child(menu, "CreditsScreen");
+            Assert.IsNull(credits.Find("Dim"), "The credits still have a full screen tint, which hides the paper.");
+            var panel = credits.Find("Panel");
+            Assert.IsNotNull(panel, "The credits have no dark panel behind the text.");
+            var color = panel.GetComponent<Image>().color;
+            Assert.Less(color.r + color.g + color.b, 0.6f, "The panel is not dark, so the white text loses contrast.");
+            Assert.GreaterOrEqual(color.a, 0.9f, "The panel is see through, so the paper lowers the contrast of the white text.");
+            var size = ((RectTransform)panel).sizeDelta;
+            Assert.Less(size.x, 1920f, "The panel covers the whole width, so no paper shows.");
+            Assert.Less(size.y, 1080f, "The panel covers the whole height, so no paper shows.");
+
+            var title = Child(menu, "TitleScreen/Dim").GetComponent<Image>();
+            Assert.AreEqual(1f, title.color.a, "The title is not opaque, so the paper shows through the home screen.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(menuObject);
+            Object.DestroyImmediate(cameraObject);
+            if (PaperBackdrop.Instance != null) PaperBackdrop.Instance.Bind();
+        }
+    }
+
     [Test]
     public void TheCreditsNameEveryMemberOfTheTeamWithTheStudentNumber()
     {

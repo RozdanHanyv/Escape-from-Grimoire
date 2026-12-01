@@ -9,7 +9,9 @@ using UnityEngine.UI;
 // Enter loads the first level, Credit opens the credits and Exit quits. Back at the bottom of the credits goes back to the title.
 public class MainMenu : MonoBehaviour
 {
-    static readonly Color Dim = new Color(0f, 0f, 0f, 0.85f);
+    // The credits stand on a dark panel, like the pause menu, so the white text keeps its contrast on the paper behind it.
+    static readonly Color CreditsPanelColor = new Color(0.08f, 0.07f, 0.14f, 0.95f);
+    static readonly Vector2 CreditsPanelSize = new Vector2(1400f, 880f);
     // The design has a plain black screen behind the title, so the tint is opaque and the sky of the scene does not show.
     static readonly Color TitleBackground = Color.black;
     // The placeholder frame is faint, so it reads as an empty slot and not as part of the final design.
@@ -197,7 +199,7 @@ public class MainMenu : MonoBehaviour
     void BuildCreditsScreen(Transform canvas)
     {
         creditsScreen = MakeScreen(canvas, "CreditsScreen");
-        UiBuilder.MakeDim(creditsScreen.transform, "Dim", Dim);
+        UiBuilder.MakePanel(creditsScreen.transform, "Panel", CreditsPanelSize, CreditsPanelColor);
         var header = UiBuilder.MakeText(creditsScreen.transform, "Header", 80, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 330f));
         header.font = MenuFont;
         header.text = "Credits";
