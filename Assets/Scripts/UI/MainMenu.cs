@@ -21,6 +21,7 @@ public class MainMenu : MonoBehaviour
     static readonly string[] HiddenScenes = { "LevelTest" };
 
     static readonly Color Dim = new Color(0f, 0f, 0f, 0.85f);
+    static readonly Color TitleDim = new Color(0.06f, 0.05f, 0.12f, 0.65f);
     // At most this many rows show at once. A longer list scrolls so the marked row stays on screen.
     const int MaxRows = 8;
 
@@ -238,7 +239,13 @@ public class MainMenu : MonoBehaviour
         var canvas = UiBuilder.MakeCanvas(transform, "MainMenuCanvas");
         titleScreen = new GameObject("TitleScreen", typeof(RectTransform));
         titleScreen.transform.SetParent(canvas.transform, false);
-        Title = UiBuilder.MakeText(titleScreen.transform, "Title", 120, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 100f));
+        var titleRect = (RectTransform)titleScreen.transform;
+        titleRect.anchorMin = Vector2.zero;
+        titleRect.anchorMax = Vector2.one;
+        titleRect.offsetMin = titleRect.offsetMax = Vector2.zero;
+        // The painted sky is bright, so the light text sits on a tint that keeps it above 4.5 to 1.
+        UiBuilder.MakeDim(titleScreen.transform, "Dim", TitleDim);
+        Title =UiBuilder.MakeText(titleScreen.transform, "Title", 120, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 100f));
         Title.text = "Escape from Grimoire";
         Prompt = UiBuilder.MakeText(titleScreen.transform, "Prompt", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f));
         Prompt.text = "Press Enter or Start to choose a level";
