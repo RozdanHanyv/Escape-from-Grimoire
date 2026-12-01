@@ -270,14 +270,14 @@ public class MainMenuTests
         StringAssert.DoesNotContain("to come", all.ToString(), "A placeholder line is still in the credits.");
     }
 
-    // Twelve lines have to end above Back and stay under the header, or the last pack would sit on the button.
+    // Thirteen lines have to end above Back and stay under the header, or the last pack would sit on the button.
     [Test]
     public void EveryCreditLineSitsBetweenTheHeaderAndBack()
     {
         var menu = MakeMenu();
         var screen = Child(menu, "CreditsScreen");
         float headerBottom = ((RectTransform)screen.Find("Header")).anchoredPosition.y - 40f;
-        float backTop = ((RectTransform)screen.Find("Back")).anchoredPosition.y + 28f;
+        float backTop = ((RectTransform)screen.Find("Back")).anchoredPosition.y + 35f;
         for (int i = 0; i < MainMenu.CreditLines.Length; i++)
         {
             var line = screen.Find("Line" + i);

@@ -33,7 +33,7 @@ public class MainMenu : MonoBehaviour
     const int TitleSize = 110;
     const int ChoiceSize = 72;
     const int CreditSize = 34;
-    const float CreditTop = 250f, CreditPitch = 44f;
+    const float CreditTop = 255f, CreditPitch = 42f;
 
     /// <summary>The positions of the choices in TitleOptions.</summary>
     public const int EnterChoice = 0, CreditChoice = 1, ExitChoice = 2;
@@ -206,7 +206,7 @@ public class MainMenu : MonoBehaviour
         header.text = "Credits";
         for (int i = 0; i < CreditLines.Length; i++)
         {
-            // 44 pixels apart from 250 pixels above the centre, so the twelve lines end above Back.
+            // 42 pixels apart from 255 pixels above the centre, so the thirteen lines end above Back.
             var line = UiBuilder.MakeText(creditsScreen.transform, "Line" + i, CreditSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, CreditTop - CreditPitch * i));
             line.font = MenuFont;
             line.text = CreditLines[i];
