@@ -34,6 +34,18 @@ public class LevelOneTests
         Assert.That(renderer.bounds.max.z, Is.LessThanOrEqualTo(4.6f), "The finish hangs over the lanes behind the beam.");
     }
 
+    // The finish carries the crayon swirl that the team drew, and not a flat color.
+    [UnityTest]
+    public IEnumerator TheFinishShowsTheCrayonSwirl()
+    {
+        yield return bot.Load(Scene);
+        var renderer = Object.FindAnyObjectByType<ExitPortal>().GetComponentInChildren<MeshRenderer>();
+        var texture = renderer.sharedMaterial.mainTexture;
+        Assert.IsNotNull(texture, "The finish has no texture.");
+        Assert.AreEqual("PortalSwirl", texture.name);
+        Assert.AreEqual(Color.white, renderer.sharedMaterial.color, "The tint of the finish changes the colors of the drawing.");
+    }
+
     [UnityTest]
     public IEnumerator TheEarlyCheckpointIsBeforeTheBridgeAndEveryCheckpointStandsOnSolidGround()
     {
