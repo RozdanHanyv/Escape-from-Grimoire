@@ -12,7 +12,7 @@ public class DeathZone : MonoBehaviour
     [Tooltip("Depth in blocks of the lane in which the zone kills in 3D. It is centered on the trigger.")]
     [SerializeField] float depthIn3D = 1f;
 
-    // The physics step of the last respawn that any zone caused. Enter and Stay can both fire for one overlap in the same step, and a second call must not respawn again.
+    // The physics step of the last respawn that a lane limited zone caused. Enter and Stay can both fire for one overlap in the same step, and a second call must not respawn again.
     static float lastKillTime = -1f;
 
     BoxCollider box;
@@ -40,8 +40,13 @@ public class DeathZone : MonoBehaviour
     void Touch(Collider other)
     {
         var respawn = other.GetComponentInParent<PlayerRespawn>();
-        if (respawn == null || Mathf.Approximately(Time.fixedTime, lastKillTime) || !KillsAt(other.bounds)) return;
-        lastKillTime = Time.fixedTime;
+        if (respawn == null) return;
+        // A pit zone only reacts to Enter, so it needs no guard and keeps its old behavior.
+        if (limitDepthIn3D)
+        {
+            if (Mathf.Approximately(Time.fixedTime, lastKillTime) || !KillsAt(other.bounds)) return;
+            lastKillTime = Time.fixedTime;
+        }
         respawn.Respawn();
     }
 
