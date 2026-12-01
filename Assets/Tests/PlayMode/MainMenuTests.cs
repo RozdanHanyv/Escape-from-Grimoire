@@ -259,12 +259,37 @@ public class MainMenuTests
     public void TheControlsScreenListsEveryActionWithItsKeyAndItsButton()
     {
         var menu = MakeMenu();
+        // Each row of the table is checked cell by cell against the bindings in the input asset and the scripts, as written by hand here.
+        string[][] expected =
+        {
+            new[] { "Move", "W A S D or the arrow keys", "Left stick" },
+            new[] { "Jump", "Space", "South button (A or Cross)" },
+            new[] { "Switch 2D and 3D", "Tab", "North button (Y or Triangle)" },
+            new[] { "Pause", "Esc", "Start" },
+        };
+        Assert.AreEqual(expected.Length, MainMenu.ControlRows.Length);
+        for (int r = 0; r < expected.Length; r++)
+            for (int c = 0; c < 3; c++)
+                Assert.AreEqual(expected[r][c], Child(menu, $"ControlsScreen/Row{r}Col{c}").GetComponent<UnityEngine.UI.Text>().text, $"Row {r} column {c} is wrong.");
         var all = new System.Text.StringBuilder();
         foreach (var text in Child(menu, "ControlsScreen").GetComponentsInChildren<UnityEngine.UI.Text>(true)) all.AppendLine(text.text);
-        string shown = all.ToString();
-        foreach (string needle in new[] { "Move", "W A S D", "Left stick", "Jump", "Space", "South button", "Switch 2D and 3D", "Tab", "North button", "Pause", "Esc", "Start", "Collect every page", "R restarts the level", "M goes to the main menu" })
-            StringAssert.Contains(needle, shown, "The controls screen does not show " + needle);
-        foreach (string row in MainMenu.ControlRows) Assert.AreEqual(3, row.Split('\t').Length, "A control row does not have three cells.");
+        foreach (string needle in new[] { "Action", "Keyboard", "Gamepad", "Collect every page", "R restarts the level", "M goes to the main menu", "no gamepad button" })
+            StringAssert.Contains(needle, all.ToString(), "The controls screen does not show " + needle);
+    }
+
+    [Test]
+    public void TheControlsTableStaysInsideAFourByThreeScreen()
+    {
+        var menu = MakeMenu();
+        // A 4:3 screen gives a canvas 1440 wide, so every cell must lie within 720 of the center.
+        foreach (var rect in Child(menu, "ControlsScreen").GetComponentsInChildren<RectTransform>(true))
+        {
+            if (!rect.name.StartsWith("Head") && !rect.name.StartsWith("Row")) continue;
+            float left = rect.anchoredPosition.x - rect.sizeDelta.x / 2f;
+            float right = rect.anchoredPosition.x + rect.sizeDelta.x / 2f;
+            Assert.That(left, Is.GreaterThanOrEqualTo(-690f), rect.name + " starts too far left.");
+            Assert.That(right, Is.LessThanOrEqualTo(690f), rect.name + " ends too far right.");
+        }
     }
 
     [Test]
