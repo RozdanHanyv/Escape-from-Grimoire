@@ -198,4 +198,84 @@ public class PageAndExitTests
         var pageText = GameObject.Find("PageCount").GetComponent<Text>();
         Assert.AreEqual(string.Empty, pageText.text, "A level with no pages shows a counter.");
     }
+
+    // Ends the level at once with the HUD placed at a build index, so the end screen can be read for a level with or without a next one.
+    IEnumerator EndLevelAt(int buildIndex)
+    {
+        level.Floor(0, 11);
+        level.Start(Spawn);
+        progressObject = new GameObject("LevelProgress");
+        progress = progressObject.AddComponent<LevelProgress>();
+        progressObject.SetActive(false);
+        hud = progressObject.AddComponent<LevelHud>();
+        hud.CurrentBuildIndex = buildIndex;
+        progressObject.SetActive(true);
+        yield return null;
+        progress.TryComplete(false);
+    }
+
+    LevelHud hud;
+
+    [UnityTest]
+    public IEnumerator TheEndScreenOffersTheNextLevelAndTheMenuWhenThereIsAnotherLevel()
+    {
+        // Build index 2 is Level1 in the build list, and the levels after it follow.
+        yield return EndLevelAt(2);
+        Assert.AreEqual(3, hud.NextLevelBuildIndex, "The next level after Level1 is not the next scene of the build list.");
+        StringAssert.Contains("R or Start to play again", hud.EndScreenText);
+        StringAssert.Contains("Enter or the South button for the next level", hud.EndScreenText);
+        StringAssert.Contains("M or the East button for the main menu", hud.EndScreenText);
+    }
+
+    [UnityTest]
+    public IEnumerator TheEndScreenOfTheLastLevelOffersNoNextLevel()
+    {
+        yield return EndLevelAt(UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings - 1);
+        Assert.AreEqual(-1, hud.NextLevelBuildIndex);
+        StringAssert.DoesNotContain("next level", hud.EndScreenText);
+        StringAssert.Contains("R or Start to play again", hud.EndScreenText);
+        StringAssert.Contains("M or the East button for the main menu", hud.EndScreenText);
+    }
+
+    [TestCase(-1, -1)]
+    [TestCase(0, 2)]
+    [TestCase(1, 2)]
+    [TestCase(2, 3)]
+    [TestCase(3, 4)]
+    public void TheNextLevelSkipsTheTestSceneAndAScenePastTheListHasNone(int from, int expected)
+    {
+        Assert.AreEqual("MainMenu", System.IO.Path.GetFileNameWithoutExtension(UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(0)));
+        Assert.AreEqual("LevelTest", System.IO.Path.GetFileNameWithoutExtension(UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(1)));
+        Assert.AreEqual(expected, MainMenu.FindNextLevel(from));
+    }
+
+    [Test]
+    public void ThereIsNoLevelAfterTheLastScene()
+    {
+        Assert.AreEqual(-1, MainMenu.FindNextLevel(UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings));
+    }
+
+    [UnityTest]
+    public IEnumerator AKeyHeldAtTheExitDoesNotSkipTheEndScreen()
+    {
+        var keyboard = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        try
+        {
+            yield return EndLevelAt(2);
+            Assert.AreEqual(3, hud.NextLevelBuildIndex);
+            int sceneBefore = UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex;
+            Assert.IsTrue(hud.EndDimShows, "The end screen has no dark tint behind its text.");
+            // Enter pressed in the frames right after the level ended must not load the next level.
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Enter));
+            yield return null;
+            yield return null;
+            Assert.AreEqual(sceneBefore, UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex, "A key held at the exit loaded the next level.");
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return null;
+        }
+        finally
+        {
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(keyboard);
+        }
+    }
 }

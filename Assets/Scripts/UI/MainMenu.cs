@@ -142,6 +142,23 @@ public class MainMenu : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// The build index of the level that follows this build index in the build list, or -1 when there is none or when the scene is not in the build list. It skips the scenes in HiddenScenes
+    /// and the menu scene, so the last level has no next level. The end screen of a level uses it.
+    /// </summary>
+    public static int FindNextLevel(int currentBuildIndex)
+    {
+        // A scene that is not in the build list has no place in the order, so it has no next level.
+        if (currentBuildIndex < 0) return -1;
+        for (int i = currentBuildIndex + 1; i < SceneManager.sceneCountInBuildSettings; i++)
+        {
+            string sceneName = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i));
+            if (sceneName == PauseMenu.MenuScene || System.Array.IndexOf(HiddenScenes, sceneName) >= 0) continue;
+            return i;
+        }
+        return -1;
+    }
+
     /// <summary>Puts a space before a capital letter or a digit that follows a lower case letter, so Level1 becomes Level 1.</summary>
     public static string DisplayName(string sceneName) => Regex.Replace(sceneName, "(?<=[a-z])(?=[A-Z0-9])", " ");
 
