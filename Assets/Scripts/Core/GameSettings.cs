@@ -10,6 +10,7 @@ public interface ISettingsStore
     void SetFloat(string key, float value);
     int GetInt(string key, int fallback);
     void SetInt(string key, int value);
+    void DeleteKey(string key);
 }
 
 sealed class PlayerPrefsStore : ISettingsStore
@@ -19,6 +20,7 @@ sealed class PlayerPrefsStore : ISettingsStore
     public void SetFloat(string key, float value) { PlayerPrefs.SetFloat(key, value); PlayerPrefs.Save(); }
     public int GetInt(string key, int fallback) => PlayerPrefs.GetInt(key, fallback);
     public void SetInt(string key, int value) { PlayerPrefs.SetInt(key, value); PlayerPrefs.Save(); }
+    public void DeleteKey(string key) { PlayerPrefs.DeleteKey(key); PlayerPrefs.Save(); }
 }
 
 /// <summary>A store that lives only in memory, for tests.</summary>
@@ -31,6 +33,7 @@ public sealed class MemorySettingsStore : ISettingsStore
     public void SetFloat(string key, float value) => floats[key] = value;
     public int GetInt(string key, int fallback) => ints.TryGetValue(key, out var value) ? value : fallback;
     public void SetInt(string key, int value) => ints[key] = value;
+    public void DeleteKey(string key) { floats.Remove(key); ints.Remove(key); }
 }
 
 // The settings of the player. They are saved between sessions in PlayerPrefs, and every script that uses one reads it here when it needs it

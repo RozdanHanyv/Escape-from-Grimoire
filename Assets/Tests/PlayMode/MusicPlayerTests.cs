@@ -7,10 +7,16 @@ public class MusicPlayerTests
 {
     // The volume and the saved settings of the machine must not change these checks.
     [SetUp]
-    public void SetUp() => GameSettings.Store = new MemorySettingsStore();
+    public void SetUp()
+    {
+        previousStore = GameSettings.Store;
+        GameSettings.Store = new MemorySettingsStore();
+    }
+
+    ISettingsStore previousStore;
 
     [TearDown]
-    public void TearDown() => GameSettings.Store = null;
+    public void TearDown() => GameSettings.Store = previousStore;
 
     [Test]
     public void TheMusicInstallsItselfAndStartsTheTrackWhenPlayStarts()

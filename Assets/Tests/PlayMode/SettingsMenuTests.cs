@@ -4,10 +4,12 @@ using UnityEngine;
 public class SettingsMenuTests
 {
     SettingsMenu menu;
+    ISettingsStore previousStore;
 
     [SetUp]
     public void SetUp()
     {
+        previousStore = GameSettings.Store;
         GameSettings.Store = new MemorySettingsStore();
         menu = SettingsMenu.Instance;
         Assert.IsNotNull(menu, "No SettingsMenu exists after the scene loaded.");
@@ -17,7 +19,7 @@ public class SettingsMenuTests
     public void TearDown()
     {
         if (menu != null) menu.Close();
-        GameSettings.Store = null;
+        GameSettings.Store = previousStore;
     }
 
     [Test]
