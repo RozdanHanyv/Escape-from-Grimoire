@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 // Draws a soft shadow under the feet of the player, so the sprite of the player does not float over the ground.
 // The shadow is a quad that faces the level camera, with the PlayerShadow shader on it, which draws a soft dark ellipse. A ray from the feet
 // finds the ground that the player really stands over, in the colliders of the view in use, World3D in 3D and Flat2D in 2D. The shadow
-// stays on that ground, becomes smaller and lighter the higher the player is, and is hidden when there is no ground below.
+// stays on that ground and becomes smaller and lighter the higher the player is.
 // Over a gap in the floor there is no ground below for a moment. The shadow then stays at the height of the last ground, fainter, for a few
 // blocks sideways, so it does not blink out while the player jumps across the void. It goes when the player falls under that ground or leaves it far behind.
 // The quad stands half a block in front of the lane of the player, which is the front face of the blocks, so a block of a lane in front of the
@@ -41,7 +41,8 @@ public class PlayerShadow : MonoBehaviour
     public const float HoldDistance = 6f, HeldStrength = 0.5f;
 
     // How fast the strength of the shadow moves between the held and the full value, per second, so it fades and does not jump.
-    const float StrengthSpeed = 4f;
+    // 2 per second takes a quarter of a second from the full to the held value, which reads as a fade and not as a jump.
+    const float StrengthSpeed = 2f;
 
     public static PlayerShadow Instance { get; private set; }
 
@@ -69,6 +70,7 @@ public class PlayerShadow : MonoBehaviour
     bool bound;
     bool hasGround;
     float groundX, groundY;
+    int groundMask;
     float strength = 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -160,15 +162,18 @@ public class PlayerShadow : MonoBehaviour
         var origin = new Vector3(position.x, feet + 0.2f + FootRadius, lane);
         // A sphere as wide as the feet of the player finds a ledge that the player still stands on when its centre is a little past the edge.
         float ground;
-        if (Physics.SphereCast(origin, FootRadius, Vector3.down, out RaycastHit hit, MaxDistance + 0.2f, GroundMask(), QueryTriggerInteraction.Ignore))
+        int mask = GroundMask();
+        if (Physics.SphereCast(origin, FootRadius, Vector3.down, out RaycastHit hit, MaxDistance + 0.2f, mask, QueryTriggerInteraction.Ignore))
         {
             ground = hit.point.y;
             hasGround = true;
+            groundMask = mask;
             groundX = position.x;
             groundY = ground;
             IsHeld = false;
         }
-        else if (hasGround && Mathf.Abs(position.x - groundX) <= HoldDistance && feet >= groundY - 0.1f)
+        // The last ground only counts in the view where it was found, because the other view has other colliders.
+        else if (hasGround && mask == groundMask && Mathf.Abs(position.x - groundX) <= HoldDistance && feet >= groundY - 0.1f)
         {
             // A gap below. The player is still level with or over the last ground, so the shadow stays at its height.
             ground = groundY;
@@ -176,6 +181,8 @@ public class PlayerShadow : MonoBehaviour
         }
         else
         {
+            // Hidden is final until real ground is found again, so a bounce back up does not bring the shadow back over a void.
+            hasGround = false;
             Height = -1f;
             IsHeld = false;
             strength = 1f;
