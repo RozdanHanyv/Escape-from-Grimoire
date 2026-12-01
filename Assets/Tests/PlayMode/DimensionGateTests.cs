@@ -11,15 +11,19 @@ public class DimensionGateTests
 
     TestLevel level;
     GameObject gateObject;
+    LevelBot levelBot;
 
     [SetUp]
     public void SetUp() => level = new TestLevel();
 
-    [TearDown]
-    public void TearDown()
+    [UnityTearDown]
+    public IEnumerator TearDown()
     {
         if (gateObject != null) Object.DestroyImmediate(gateObject);
         level.Destroy();
+        // A test that loaded a level scene unloads it here, also when one of its assertions failed.
+        if (levelBot != null) yield return levelBot.Unload();
+        levelBot = null;
     }
 
     // A cube 1 wide, 2 tall and 3 deep with a collider and a renderer, standing on the floor at x = 4 to 5 and outside the level root.
@@ -283,16 +287,38 @@ public class DimensionGateTests
     public IEnumerator TheOutlineOfAGate3DIsWiderThanTheDefaultLine()
     {
         level.Destroy();
-        var bot = new LevelBot();
-        yield return bot.Load("Level5");
+        levelBot = new LevelBot();
+        yield return levelBot.Load("Level5");
         int checkedGates = 0;
         foreach (var gate in Object.FindObjectsByType<DimensionGate>(FindObjectsInactive.Exclude))
         {
             if (!gate.name.StartsWith("Gate3D")) continue;
             Assert.GreaterOrEqual(gate.OutlineWidth, 2f * DimensionGate.DefaultOutlineWidth - 0.0001f, gate.name + " has a thin outline.");
+            foreach (var line in gate.Outline) Assert.AreEqual(gate.OutlineWidth, line.widthMultiplier, 0.0001f, gate.name + " draws a line of another width.");
             checkedGates++;
         }
         Assert.Greater(checkedGates, 0);
-        yield return bot.Unload();
+    }
+
+    // The width and the distance of the outline follow the field, so a gate with a width of 0.2 draws lines of 0.2 that stand 0.1 outside the box.
+    [UnityTest]
+    public IEnumerator AGateWithAWiderOutlineDrawsWiderLinesThatStandFurtherOut()
+    {
+        yield return StartIn(DimensionMode.Mode3D);
+        gateObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        gateObject.SetActive(false);
+        gateObject.transform.position = new Vector3(4.5f, FloorTop + 1f, 0.5f);
+        var gate = gateObject.AddComponent<DimensionGate>();
+        typeof(DimensionGate).GetField("outlineWidth", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(gate, 0.2f);
+        gateObject.SetActive(true);
+        var cube = gateObject.GetComponent<Renderer>().bounds;
+        Assert.AreEqual(0.2f, gate.OutlineWidth, 0.0001f);
+        float lowest = float.MaxValue;
+        foreach (var line in gate.Outline)
+        {
+            Assert.AreEqual(0.2f, line.widthMultiplier, 0.0001f);
+            for (int i = 0; i < line.positionCount; i++) lowest = Mathf.Min(lowest, line.GetPosition(i).x);
+        }
+        Assert.AreEqual(cube.min.x - 0.1f, lowest, 0.001f, "The sides of a 0.2 outline stand 0.1 outside the gate.");
     }
 }

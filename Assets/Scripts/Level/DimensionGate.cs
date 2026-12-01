@@ -20,12 +20,13 @@ public class DimensionGate : MonoBehaviour
     [SerializeField, Range(0.04f, 0.3f)] float outlineWidth = DefaultOutlineWidth;
 
     // The outline is a line in the color of the gate, darker so that it is easier to see against the sky and the pale blocks.
+    // A wider line is easier to spot but does not raise the contrast, which stays below 3 to 1 for the orange line on the sea band behind some gates.
     // The line is opaque, because a translucent line is drawn twice where two strokes meet and the doubled part would look darker.
     public const float DefaultOutlineWidth = 0.08f;
     const float OutlineDarkening = 0.6f;
     // The line sits this far outside the box on the sides and the top, and this far above the bottom, so its edges do not lie in the same
     // plane as the floor and the blocks next to the gate. A line below the surface of the floor would be hidden by it.
-    // It is at least half the width of the line, so a wider line also stands further out and keeps its inner edge outside the gate.
+    // It is at least half the width of the line, so a wider line also stands further out and keeps its inner edge flush with the gate.
     const float MinOutlineInflate = 0.04f;
     static Material outlineMaterial;
 
