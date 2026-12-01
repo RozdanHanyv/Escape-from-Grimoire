@@ -106,12 +106,12 @@ public class AudioFeedbackTests
     }
 
     [UnityTest]
-    public IEnumerator AStartOnTheFloorPlaysNoLandSound()
+    public IEnumerator AStartJustAboveTheFloorPlaysNoLandSound()
     {
         int lands = AudioFeedback.Instance.CountOf(AudioCue.Land);
         yield return StartLevel();
         yield return new WaitForSeconds(0.3f);
-        Assert.AreEqual(lands, AudioFeedback.Instance.CountOf(AudioCue.Land), "A start on the floor played the land sound.");
+        Assert.AreEqual(lands, AudioFeedback.Instance.CountOf(AudioCue.Land), "A start just above the floor played the land sound.");
     }
 
     [UnityTest]
@@ -126,22 +126,58 @@ public class AudioFeedbackTests
         level.Player.debugMove = Vector2.right;
         yield return new WaitForSeconds(1.5f);
         level.Player.debugMove = Vector2.zero;
-        // The speed is 5 blocks a second and the step is 1.6 blocks, so 1.5 seconds with the start up make 3 or 4 steps.
+        // The speed is 5 blocks a second and the step is 1.6 blocks, so 1.5 seconds with the start up make about 4 steps.
         int walked = AudioFeedback.Instance.CountOf(AudioCue.Footstep) - steps;
         Assert.That(walked, Is.InRange(3, 5), "The number of footsteps does not fit the distance that the player walked.");
     }
 
     [UnityTest]
-    public IEnumerator NoFootstepSoundPlaysInTheAir()
+    public IEnumerator PressingIntoAWallPlaysNoFootsteps()
     {
-        yield return StartLevel();
+        // A wall of two blocks that the player cannot climb, 2 blocks to the right of the start.
+        level.Floor(0, 10);
+        level.Column(4, 1, 3);
+        level.Start(Spawn);
+        yield return level.WaitForGround();
         level.Player.debugMove = Vector2.right;
+        yield return new WaitForSeconds(0.6f);
+        int steps = AudioFeedback.Instance.CountOf(AudioCue.Footstep);
+        Assert.Less(level.Player.transform.position.x, 4.1f, "The player went through the wall, so the test does not press into it.");
+        yield return new WaitForSeconds(1f);
+        level.Player.debugMove = Vector2.zero;
+        Assert.AreEqual(steps, AudioFeedback.Instance.CountOf(AudioCue.Footstep), "Pressing into a wall played footsteps while the player did not move.");
+    }
+
+    [UnityTest]
+    public IEnumerator NoFootstepSoundPlaysInTheAirEvenAfterAWalkAtSpeed()
+    {
+        level.Floor(0, 40);
+        level.Start(Spawn);
+        yield return level.WaitForGround();
+        level.Player.debugMove = Vector2.right;
+        yield return new WaitForSeconds(0.5f);
         level.Player.debugJump = true;
         yield return new WaitForSeconds(0.1f);
+        Assert.IsFalse(level.Player.IsGrounded, "The player did not leave the ground.");
         int steps = AudioFeedback.Instance.CountOf(AudioCue.Footstep);
-        yield return new WaitForSeconds(0.2f);
+        // The flight takes about 0.67 seconds, and 0.45 seconds at 5 blocks a second cover more than one step length.
+        yield return new WaitForSeconds(0.45f);
         level.Player.debugMove = Vector2.zero;
         Assert.AreEqual(steps, AudioFeedback.Instance.CountOf(AudioCue.Footstep), "A footstep played while the player was in the air.");
+    }
+
+    [UnityTest]
+    public IEnumerator ARespawnAfterALongFallPlaysNoLandSound()
+    {
+        yield return StartLevel();
+        var respawn = level.Player.gameObject.AddComponent<PlayerRespawn>();
+        level.Player.Teleport(new Vector3(2.5f, 9f, 0.5f));
+        yield return new WaitForSeconds(0.4f);
+        Assert.IsFalse(level.Player.IsGrounded, "The player landed before the respawn, so the fall was too short for the test.");
+        respawn.Respawn();
+        int lands = AudioFeedback.Instance.CountOf(AudioCue.Land);
+        yield return new WaitForSeconds(0.3f);
+        Assert.AreEqual(lands, AudioFeedback.Instance.CountOf(AudioCue.Land), "The respawn played a land sound.");
     }
 
     [UnityTest]
