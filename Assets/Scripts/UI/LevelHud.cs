@@ -14,12 +14,19 @@ public class LevelHud : MonoBehaviour
     [SerializeField] float hintSeconds = 2.5f;
 
     Text pageText, titleText, centerText;
-    Image endDim;
+    Image endDim, endPanel;
+    Font font;
     GameObject endMenu;
     float hintUntil = float.NegativeInfinity;
 
     /// <summary>True when the dark tint behind the end screen shows.</summary>
     public bool EndDimShows => endDim.enabled;
+
+    /// <summary>True when the black panel under the end screen shows.</summary>
+    public bool EndPanelShows => endPanel.enabled;
+
+    /// <summary>The font of every text of the HUD, the same Annie Use Your Telescope as the menus. The built in font stands in when it is missing.</summary>
+    public Font HudFont => font;
 
     /// <summary>True while the choices of the end screen show.</summary>
     public bool EndMenuShows => endMenu.activeSelf;
@@ -66,7 +73,11 @@ public class LevelHud : MonoBehaviour
     void OnCompleted()
     {
         centerText.text = "You escaped";
+        // The end screen is a black panel like the pause pop up, so the message moves up and grows to sit at the head of it.
+        centerText.fontSize = 96;
+        centerText.rectTransform.anchoredPosition = new Vector2(0f, 180f);
         endDim.enabled = true;
+        endPanel.enabled = true;
         // Main Menu only makes sense when the scene can be loaded, so it is greyed out otherwise.
         EndOptions.SetEnabled(MainMenuChoice, MenuAvailable);
         // The pointer may already rest where a choice appears, and that sends no enter event until it moves, so start with nothing highlighted.
@@ -99,6 +110,15 @@ public class LevelHud : MonoBehaviour
         // A dark tint behind the end screen, so the white text reads over any level background. It is the first child, so the texts draw above it.
         endDim = UiBuilder.MakeDim(canvasObject.transform, "EndDim", new Color(0f, 0f, 0f, 0.6f));
         endDim.enabled = false;
+        // The panel of the end screen, black like the pop up of the pause menu. It is drawn after the tint and before the texts.
+        endPanel = UiBuilder.MakePanel(canvasObject.transform, "EndPanel", new Vector2(640f, 540f), Color.black);
+        endPanel.enabled = false;
+        font = Resources.Load<Font>(MainMenu.FontResource);
+        if (font == null)
+        {
+            Debug.LogWarning($"LevelHud: no font at Resources/{MainMenu.FontResource}, so the HUD uses the built in font.", this);
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
         pageText = UiBuilder.MakeText(canvasObject.transform, "PageCount", 40, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -30f));
         pageText.text = string.Empty;
         // The scene of the HUD and not the active scene, because a test loads a level on top of its own scene.
@@ -114,15 +134,17 @@ public class LevelHud : MonoBehaviour
         }
         centerText = UiBuilder.MakeText(canvasObject.transform, "Message", 72, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f));
         centerText.text = string.Empty;
+        foreach (var text in new[] { pageText, titleText, centerText }) text.font = font;
 
         // The choices live under one object that stays off until the level ends, so the mouse cannot pick them during play.
         endMenu = new GameObject("EndMenu", typeof(RectTransform));
         endMenu.transform.SetParent(canvasObject.transform, false);
         var center = new Vector2(0.5f, 0.5f);
-        EndOptions = new OptionList();
-        EndOptions.Add(endMenu.transform, "Retry", "Retry", 56, center, new Vector2(0f, -20f), Retry);
-        EndOptions.Add(endMenu.transform, "MainMenu", "Main Menu", 56, center, new Vector2(0f, -110f), LoadMenu);
-        EndOptions.Add(endMenu.transform, "Exit", "Exit", 56, center, new Vector2(0f, -200f), Quit);
+        // The choices are white like the ones of the menus, at the places of the pause pop up.
+        EndOptions = new OptionList { Font = font, Idle = Color.white };
+        EndOptions.Add(endMenu.transform, "Retry", "Retry", 64, center, new Vector2(0f, 40f), Retry);
+        EndOptions.Add(endMenu.transform, "MainMenu", "Main Menu", 64, center, new Vector2(0f, -60f), LoadMenu);
+        EndOptions.Add(endMenu.transform, "Exit", "Exit", 64, center, new Vector2(0f, -160f), Quit);
         endMenu.SetActive(false);
     }
 }

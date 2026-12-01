@@ -227,6 +227,13 @@ public class PageAndExitTests
         progress.TryComplete(false);
         Assert.IsTrue(hud.EndMenuShows);
         Assert.IsTrue(hud.EndDimShows, "The end screen has no dark tint behind its text.");
+        // The end screen looks like the pause pop up: the Annie font, a black panel and white choices.
+        Assert.IsTrue(hud.EndPanelShows, "The end screen has no black panel.");
+        StringAssert.Contains("Annie", hud.HudFont.name, "The HUD fell back to the built in font.");
+        foreach (var text in GameObject.Find("LevelHudCanvas").GetComponentsInChildren<Text>(true))
+            Assert.AreSame(hud.HudFont, text.font, text.name + " uses another font.");
+        for (int i = 0; i < hud.EndOptions.Count; i++)
+            Assert.AreEqual(Color.white, hud.EndOptions.TextAt(i).color, hud.EndOptions.Labels[i] + " is not white.");
         CollectionAssert.AreEqual(new[] { "Retry", "Main Menu", "Exit" }, hud.EndOptions.Labels);
         Assert.AreEqual(-1, hud.EndOptions.Highlighted);
         Assert.IsTrue(hud.EndOptions.IsEnabled(LevelHud.MainMenuChoice), "Main Menu is greyed out although the MainMenu scene is in the build list.");
