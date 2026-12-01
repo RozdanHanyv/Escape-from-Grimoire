@@ -12,6 +12,7 @@ public static class LevelCatalog
         { "Level4", "Timing Hall" },
         { "Level5", "Gate Maze" },
         { "Level6", "Hazard Garden" },
+        { "Level7", "The Long Way" },
     };
 
     /// <summary>The title of a scene, or null when it has none.</summary>

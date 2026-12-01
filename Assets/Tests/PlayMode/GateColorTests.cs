@@ -12,7 +12,7 @@ public class GateColorTests
 {
     const float MaxLuminance = 0.045f;
 
-    static readonly string[] Scenes = { "Level2", "Level3", "Level4", "Level5", "Level6" };
+    static readonly string[] Scenes = { "Level2", "Level3", "Level4", "Level5", "Level6", "Level7" };
 
     LevelBot bot;
 
