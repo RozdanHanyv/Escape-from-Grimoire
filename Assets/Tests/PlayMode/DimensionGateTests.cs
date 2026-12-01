@@ -193,32 +193,42 @@ public class DimensionGateTests
     }
 
     [UnityTest]
-    public IEnumerator TheOutlineIsFourThinOpaqueStrokesAlongAllTwelveEdgesJustOutsideTheGate()
+    public IEnumerator TheOutlineIsSixThinOpaqueStrokesAlongAllTwelveEdgesJustOutsideTheGate()
     {
         yield return StartIn(DimensionMode.Mode3D);
         var gate = AddGate(DimensionMode.Mode3D);
-        Assert.AreEqual(4, gate.Outline.Count);
+        // The front and the back are closed loops and the four edges along Z are single segments.
+        Assert.AreEqual(6, gate.Outline.Count);
         var cube = gateObject.GetComponent<Renderer>().bounds;
         Vector3? low = null, high = null;
-        // Every one of the twelve edges of the box is a step of a stroke, so a dropped edge fails.
+        int segments = 0;
         var edges = new System.Collections.Generic.HashSet<string>();
         foreach (var line in gate.Outline)
         {
             Assert.AreEqual(1f, line.startColor.a, "The outline must be opaque.");
             Assert.That(line.widthMultiplier, Is.InRange(0.05f, 0.12f), "The outline is too thin or too thick to read.");
             Assert.IsNull(line.GetComponent<Collider>(), "The outline must not block the player.");
-            for (int i = 0; i < line.positionCount; i++)
+            int count = line.positionCount;
+            bool alongZ = true, inPlane = true;
+            for (int i = 0; i < count; i++)
             {
                 var point = line.GetPosition(i);
                 low = low.HasValue ? Vector3.Min(low.Value, point) : point;
                 high = high.HasValue ? Vector3.Max(high.Value, point) : point;
-                if (i == 0) continue;
-                // No stroke turns back on itself, because a line that does leaves a spike at the corner.
-                if (i >= 2) Assert.Greater(Vector3.Distance(point, line.GetPosition(i - 2)), 0.01f, "A stroke turns back on itself.");
-                string ka = line.GetPosition(i - 1).ToString("F3"), kb = point.ToString("F3");
+                int steps = line.loop ? count : count - 1;
+                if (i >= steps) continue;
+                var next = line.GetPosition((i + 1) % count);
+                segments++;
+                string ka = point.ToString("F3"), kb = next.ToString("F3");
                 edges.Add(string.CompareOrdinal(ka, kb) < 0 ? ka + kb : kb + ka);
+                bool zStep = Mathf.Abs(next.z - point.z) > 0.01f;
+                if (zStep) inPlane = false; else alongZ = false;
             }
+            // The 2D camera looks along Z, where an edge along Z is a point. A stroke that joins such an edge to another edge turns back on itself
+            // on the screen and leaves a spike, so a stroke is either all along Z or all across it.
+            Assert.IsTrue(alongZ || inPlane, "A stroke of the outline joins an edge along Z to an edge across it.");
         }
+        Assert.AreEqual(12, segments, "The outline has more or fewer than twelve segments, so an edge is drawn twice or not at all.");
         Assert.AreEqual(12, edges.Count, "The outline does not cover the twelve edges of the box.");
         // The sides and the top stand a little outside the gate. The bottom stands a little above the floor, where a line below the surface would be hidden.
         Assert.That(low.Value.x, Is.EqualTo(cube.min.x - 0.04f).Within(0.001f));
