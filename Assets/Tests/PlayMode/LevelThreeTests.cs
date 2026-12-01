@@ -88,6 +88,63 @@ public class LevelThreeTests
     [UnityTest]
     public IEnumerator TheTowerLiftCarriesThePlayerToTheHighLedgeIn2D() => RideTheTowerLift(true);
 
+    // A raised lift is a pillar that reaches the floor, so the space under it cannot be entered from the side.
+    IEnumerator WalkAtARaisedLift(string liftName, float startX, float stopBefore, bool flat)
+    {
+        yield return bot.Load(Scene);
+        var lift = Platform(liftName);
+        float top = lift.transform.position.y + (liftName == "Lift_Tower" ? 6.5f : 4.5f);
+        yield return bot.WaitFor(() => lift.transform.position.y >= top - 0.8f, 20f, "the lift raised");
+        yield return bot.Place(new Vector3(startX, 1.05f, 2f), flat);
+        // The lift stays above the player for several seconds at the top and then comes down, so walk at it for a short time.
+        yield return bot.Walk(Vector2.right, 1.2f);
+        Assert.That(lift.transform.position.y, Is.GreaterThan(3f), "The lift was not raised during the walk.");
+        Assert.That(bot.Position.x, Is.LessThan(stopBefore), "The player walked under the raised lift.");
+        Assert.AreEqual(0, bot.Respawns);
+    }
+
+    // The pillar under a lift stretches with the lift, and its bottom stays inside the floor (the floor top is y 1), so no stub shows below the level.
+    IEnumerator CheckTheLiftPillar(string liftName)
+    {
+        yield return bot.Load(Scene);
+        var lift = Platform(liftName);
+        var column = lift.transform.Find("Column");
+        Assert.IsNotNull(column, liftName + " has no pillar.");
+        var box = column.GetComponent<BoxCollider>();
+        var body = lift.transform.Find("Block").GetComponent<BoxCollider>();
+        float lowest = float.MaxValue, highest = float.MinValue;
+        float until = Time.time + 12f;
+        while (Time.time < until)
+        {
+            yield return new WaitForFixedUpdate();
+            Assert.That(box.bounds.min.y, Is.EqualTo(0.5f).Within(0.02f), "The pillar bottom moved.");
+            Assert.That(box.bounds.max.y, Is.EqualTo(body.bounds.min.y).Within(0.02f), "The pillar does not reach the underside of the lift.");
+            lowest = Mathf.Min(lowest, box.bounds.size.y);
+            highest = Mathf.Max(highest, box.bounds.size.y);
+        }
+        Assert.That(highest - lowest, Is.GreaterThan(2f), "The pillar did not stretch while the lift moved.");
+        // The pillar is a little smaller than the lift on every side, so the part that sits in the floor does not share a face with the floor and flicker.
+        Assert.That(box.bounds.size.x, Is.EqualTo(body.bounds.size.x - 0.04f).Within(0.01f), "The pillar is not just inside the lift on the sides.");
+        Assert.That(box.bounds.min.z, Is.GreaterThan(body.bounds.min.z + 0.01f), "The front of the pillar shares a plane with the front of the floor.");
+        Assert.That(box.bounds.max.z, Is.LessThan(body.bounds.max.z - 0.01f), "The back of the pillar shares a plane with the back of the floor.");
+        Assert.That(column.GetComponent<MeshRenderer>().sharedMaterial, Is.EqualTo(lift.transform.Find("Block").GetComponent<MeshRenderer>().sharedMaterial), "The pillar does not use the lift material.");
+    }
+
+    [UnityTest]
+    public IEnumerator TheTowerLiftPillarKeepsItsBottomInsideTheFloorAndItsTopAtTheLift() => CheckTheLiftPillar("Lift_Tower");
+
+    [UnityTest]
+    public IEnumerator TheBridgeLiftPillarKeepsItsBottomInsideTheFloorAndItsTopAtTheLift() => CheckTheLiftPillar("Lift_Bridge");
+
+    [UnityTest]
+    public IEnumerator ThePlayerCannotWalkUnderTheRaisedTowerLiftIn3D() => WalkAtARaisedLift("Lift_Tower", 37f, 39.0f, false);
+
+    [UnityTest]
+    public IEnumerator ThePlayerCannotWalkUnderTheRaisedTowerLiftIn2D() => WalkAtARaisedLift("Lift_Tower", 37f, 39.0f, true);
+
+    [UnityTest]
+    public IEnumerator ThePlayerCannotWalkUnderTheRaisedBridgeLift() => WalkAtARaisedLift("Lift_Bridge", 63.4f, 66.0f, false);
+
     [UnityTest]
     public IEnumerator ThePlatformOverTheSpikesCarriesThePlayerAndGivesThePage()
     {
