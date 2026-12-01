@@ -245,7 +245,7 @@ public class MainMenu : MonoBehaviour
         titleRect.offsetMin = titleRect.offsetMax = Vector2.zero;
         // The painted sky is bright, so the light text sits on a tint that keeps it above 4.5 to 1.
         UiBuilder.MakeDim(titleScreen.transform, "Dim", TitleDim);
-        Title =UiBuilder.MakeText(titleScreen.transform, "Title", 120, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 100f));
+        Title = UiBuilder.MakeText(titleScreen.transform, "Title", 120, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 100f));
         Title.text = "Escape from Grimoire";
         Prompt = UiBuilder.MakeText(titleScreen.transform, "Prompt", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f));
         Prompt.text = "Press Enter or Start to choose a level";
