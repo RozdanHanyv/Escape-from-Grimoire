@@ -169,31 +169,64 @@ public class DimensionGateTests
         yield return StartIn(DimensionMode.Mode3D);
         var gate = AddGate(DimensionMode.Mode3D);
         Assert.IsNotNull(gate.Outline, "The gate has no outline.");
-        Assert.IsFalse(gate.Outline.enabled, "The outline of a 3D gate showed in 3D, where the gate itself is drawn.");
+        Assert.IsFalse(OutlineShows(gate), "The outline of a 3D gate showed in 3D, where the gate itself is drawn.");
 
         level.Manager.SetMode(DimensionMode.Mode2D);
-        Assert.IsTrue(gate.Outline.enabled, "The outline of a 3D gate did not show in 2D.");
+        Assert.IsTrue(OutlineShows(gate), "The outline of a 3D gate did not show in 2D.");
         Assert.IsFalse(gateObject.GetComponent<Renderer>().enabled, "The gate itself must stay hidden in 2D.");
 
         level.Manager.SetMode(DimensionMode.Mode3D);
-        Assert.IsFalse(gate.Outline.enabled, "The outline did not hide again in 3D.");
+        Assert.IsFalse(OutlineShows(gate), "The outline did not hide again in 3D.");
         Assert.IsTrue(gateObject.GetComponent<Renderer>().enabled);
     }
 
+    // True when every line of the outline is on, and false when every line is off. A mix of both fails the test that asks.
+    static bool OutlineShows(DimensionGate gate)
+    {
+        bool anyOn = false, anyOff = false;
+        foreach (var line in gate.Outline)
+        {
+            if (line.enabled) anyOn = true; else anyOff = true;
+        }
+        Assert.IsFalse(anyOn && anyOff, "Some lines of the outline are on and some are off.");
+        return anyOn;
+    }
+
     [UnityTest]
-    public IEnumerator TheOutlineFollowsTheBoxOfTheGateAndIsTranslucent()
+    public IEnumerator TheOutlineIsFourThinOpaqueStrokesAlongAllTwelveEdgesJustOutsideTheGate()
     {
         yield return StartIn(DimensionMode.Mode3D);
         var gate = AddGate(DimensionMode.Mode3D);
-        var line = gate.Outline;
-        Assert.AreEqual(16, line.positionCount);
-        var box = new Bounds(line.GetPosition(0), Vector3.zero);
-        for (int i = 1; i < line.positionCount; i++) box.Encapsulate(line.GetPosition(i));
+        Assert.AreEqual(4, gate.Outline.Count);
         var cube = gateObject.GetComponent<Renderer>().bounds;
-        Assert.That(Vector3.Distance(box.min, cube.min), Is.LessThan(0.001f), "The outline does not start at the corner of the gate.");
-        Assert.That(Vector3.Distance(box.max, cube.max), Is.LessThan(0.001f), "The outline does not end at the corner of the gate.");
-        Assert.That(line.startColor.a, Is.InRange(0.3f, 0.95f), "The outline should be translucent and not fully hidden.");
-        Assert.IsNull(line.GetComponent<Collider>(), "The outline must not block the player.");
+        Vector3? low = null, high = null;
+        // Every one of the twelve edges of the box is a step of a stroke, so a dropped edge fails.
+        var edges = new System.Collections.Generic.HashSet<string>();
+        foreach (var line in gate.Outline)
+        {
+            Assert.AreEqual(1f, line.startColor.a, "The outline must be opaque.");
+            Assert.That(line.widthMultiplier, Is.InRange(0.05f, 0.12f), "The outline is too thin or too thick to read.");
+            Assert.IsNull(line.GetComponent<Collider>(), "The outline must not block the player.");
+            for (int i = 0; i < line.positionCount; i++)
+            {
+                var point = line.GetPosition(i);
+                low = low.HasValue ? Vector3.Min(low.Value, point) : point;
+                high = high.HasValue ? Vector3.Max(high.Value, point) : point;
+                if (i == 0) continue;
+                // No stroke turns back on itself, because a line that does leaves a spike at the corner.
+                if (i >= 2) Assert.Greater(Vector3.Distance(point, line.GetPosition(i - 2)), 0.01f, "A stroke turns back on itself.");
+                string ka = line.GetPosition(i - 1).ToString("F3"), kb = point.ToString("F3");
+                edges.Add(string.CompareOrdinal(ka, kb) < 0 ? ka + kb : kb + ka);
+            }
+        }
+        Assert.AreEqual(12, edges.Count, "The outline does not cover the twelve edges of the box.");
+        // The sides and the top stand a little outside the gate. The bottom stands a little above the floor, where a line below the surface would be hidden.
+        Assert.That(low.Value.x, Is.EqualTo(cube.min.x - 0.04f).Within(0.001f));
+        Assert.That(low.Value.z, Is.EqualTo(cube.min.z - 0.04f).Within(0.001f));
+        Assert.That(high.Value.x, Is.EqualTo(cube.max.x + 0.04f).Within(0.001f));
+        Assert.That(high.Value.y, Is.EqualTo(cube.max.y + 0.04f).Within(0.001f));
+        Assert.That(high.Value.z, Is.EqualTo(cube.max.z + 0.04f).Within(0.001f));
+        Assert.That(low.Value.y, Is.GreaterThan(cube.min.y + 0.01f), "The bottom of the outline lies in or below the plane of the floor and would be hidden by it.");
     }
 
     [UnityTest]
@@ -223,11 +256,11 @@ public class DimensionGateTests
         {
             Assert.IsNotNull(gate.Outline, gate.name + " has no outline.");
             bool solidHere = DimensionManager.Mode == gate.SolidIn;
-            Assert.AreEqual(!solidHere, gate.Outline.enabled, gate.name + " shows the wrong state in the first view.");
+            Assert.AreEqual(!solidHere, OutlineShows(gate), gate.name + " shows the wrong state in the first view.");
         }
         bot.Manager.SetMode(DimensionMode.Mode2D);
         yield return TestLevel.WaitForTransition();
-        foreach (var gate in gates) Assert.AreEqual(gate.SolidIn != DimensionMode.Mode2D, gate.Outline.enabled, gate.name + " shows the wrong state in 2D.");
+        foreach (var gate in gates) Assert.AreEqual(gate.SolidIn != DimensionMode.Mode2D, OutlineShows(gate), gate.name + " shows the wrong state in 2D.");
         yield return bot.Unload();
         level = new TestLevel();
     }
