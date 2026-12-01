@@ -187,7 +187,7 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 | `LevelProgress.ExitRefused` | `ExitRefused` |
 | `LevelProgress.Completed` | `LevelComplete` |
 
-- Each cue maps to a clip that is loaded by name from `Resources/Audio`. The clips are in the `Resources/Audio` folders of `Assets/ThirdParty/KenneyInterfaceSounds`, `KenneyImpactSounds` and `KenneyRpgAudio`, see `docs/credits.md`. A footstep rotates through three clips and plays at half volume, and a landing plays at 0.8 of the volume. A death plays its hit and then the respawn sound in the same frame. There is no sound for the lifts yet. To change a sound, replace the file or change its path in `ClipPaths`.
+- Each cue maps to a clip that is loaded by name from `Resources/Audio`. The clips are in the `Resources/Audio` folders of `Assets/ThirdParty/KenneyInterfaceSounds`, `KenneyImpactSounds`, `KenneyRpgAudio` and `FreesoundLevelUp` (the checkpoint sound, an mp3), see `docs/credits.md`. A footstep rotates through three clips and plays at half volume, and a landing plays at 0.8 of the volume. A death plays its hit and then the respawn sound in the same frame. There is no sound for the lifts yet. To change a sound, replace the file or change its path in `ClipPaths`.
 - A missing clip logs one warning at start and that cue stays silent. The cue still counts as played, so the event tests do not need the audio files.
 - The source plays one shot clips and ignores `Time.timeScale`, so the sound of the end of a level is heard while the game is stopped.
 - The first announcement of `PagesChanged` at the start of a level does not play a sound, because the count did not rise.
