@@ -1,11 +1,13 @@
 Dreaming world (original title: 夢見る世界) by 蒲鉾さちこ (Kamaboko Sachiko)
-Source: probably DOVA-SYNDROME, now named OpenTracks, free background music. The only evidence is the album tag "DOVA用" of the mp3 and the word of the user. The tags also name the artist. The page of the track was not recorded when the file was added on 2026-12-01.
-License: not confirmed for this track. The other OpenTracks track of this project, which this file replaced, was under the OpenTracks sound source usage license, https://opentracks.com/en/help/articles/license/. Some composers set their own terms, so the team must read the page of this track and the profile of the artist before a release, and write the terms here.
+Track page: https://opentracks.com/en/bgm/play14742.html (detail page https://opentracks.com/en/bgm/detail/14723). Released on 2021-06-26, 1:54 long.
+Platform: OpenTracks (formerly DOVA-SYNDROME), free background music. Creator profile: https://opentracks.com/en/creator/detail/418
+License: the OpenTracks audio usage license, https://opentracks.com/en/help/articles/license/. The license page says that the separate conditions of individual creators were discontinued on 2026-12-01 and unified under this license. Game use is explained at https://opentracks.com/en/help/articles/game_trpg/.
 
 The file in Resources/Music is the downloaded mp3 converted to Ogg Vorbis at quality 5, with the tags and the cover image removed. Its loudness is raised to about -11 LUFS (ffmpeg loudnorm, true peak -1 dB) because the original is far quieter than the track that it replaced. There is no other edit.
 
-Points to keep, taken from the license of the track that this one replaced and read on 2026-12-01. Read the license itself before a release, because it can change.
-- Free use as background music in a game, with the credit listed in docs/credits.md and on the credits screen.
-- Do not distribute or publish the audio file as a recording. This loose .ogg sits in the repository, so keep the repository private, share it only with the people who work on the game, and do not publish it or its CI artifacts.
+Points of the license that matter for this project, as read on 2026-12-01. Read the license itself before a release, because it can change.
+- Free use in a game, for profit or not. Credit is not required in principle, and the credit line of the game is optional. The page of the track says that the credit and the usage report are optional and that no permission request is needed. Credit is required only for a music or rhythm game that the license names, which this game is not.
+- Do not distribute or sell the audio as a recording. This loose .ogg sits in the repository, so keep the repository private, share it only with the people who work on the game, and do not publish it or its CI artifacts.
+- Do not let players easily extract the audio file from a build. A Unity build packs the clip into its data files, and the owner decides whether that is enough. If it is not, the terms of the game must say that extracting the audio and using it outside the game is forbidden. The game article of OpenTracks describes the measures.
 - Do not use the track for AI training.
-- If the real terms match those of the replaced track, a build must not ship the loose audio file in a form that players can extract and reuse. A Unity build packs the clip into its data files, and the owner decides whether that is enough. Check this before a release.
+- The track must not be the main content of the work, which is the case for a game whose main feature is playing back the audio. This game is not one.
