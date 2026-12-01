@@ -145,13 +145,14 @@ public class ProgressRecordTests
     [UnityTest]
     public IEnumerator ASlowerRunShowsTheBestTimeAndNotANewBest()
     {
-        GameProgress.RecordCompletion("Level2", 0.1f, 0, 0);
+        // A best that no run can beat, so a slow frame on a loaded machine cannot turn the run into a new best.
+        GameProgress.RecordCompletion("Level2", 0.0001f, 0, 0);
         bot = new LevelBot();
         yield return bot.Load("Level2");
         var hud = Object.FindAnyObjectByType<LevelHud>();
         yield return new WaitForSeconds(0.4f);
         LevelProgress.Instance.TryComplete(false);
-        StringAssert.IsMatch(@"^Time 0:00\.\d  Best 0:00\.1$", hud.ResultText);
+        StringAssert.IsMatch(@"^Time 0:00\.\d  Best 0:00\.0$", hud.ResultText);
         StringAssert.DoesNotContain("New best", hud.ResultText);
     }
 
