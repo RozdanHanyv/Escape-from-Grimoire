@@ -47,13 +47,40 @@ public class LevelCatalogTests
         }
     }
 
+    LevelBot bot;
+
+    [UnityTearDown]
+    public IEnumerator TearDown()
+    {
+        if (bot != null) yield return bot.Unload();
+    }
+
     [UnityTest]
     public IEnumerator TheLevelShowsItsNameInTheCorner()
     {
-        var bot = new LevelBot();
+        bot = new LevelBot();
         yield return bot.Load("Level2");
         var hud = Object.FindAnyObjectByType<LevelHud>();
         Assert.AreEqual("Level 2: Gate Hall", hud.TitleText);
-        yield return bot.Unload();
+        Assert.AreEqual("Level2", hud.gameObject.scene.name, "The HUD found is not the one of the loaded level.");
+    }
+
+    [UnityTest]
+    public IEnumerator TheTestSceneShowsNoTitle()
+    {
+        bot = new LevelBot();
+        yield return bot.Load("LevelTest");
+        Assert.AreEqual(string.Empty, Object.FindAnyObjectByType<LevelHud>().TitleText);
+    }
+
+    [Test]
+    public void TheTitlesOfTheTableAreUnique()
+    {
+        var seen = new System.Collections.Generic.HashSet<string>();
+        for (int level = 1; level <= 20; level++)
+        {
+            string title = LevelCatalog.Title("Level" + level);
+            if (title != null) Assert.IsTrue(seen.Add(title), "The title " + title + " is used twice.");
+        }
     }
 }

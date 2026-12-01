@@ -393,4 +393,12 @@ public class MainMenuTests
             InputSystem.RemoveDevice(keyboard);
         }
     }
+
+    // The expected rows of the other tests use LevelCatalog, so this one pins two rows to their literal text.
+    [Test]
+    public void TheRowsShowTheNumberAndTheTitle()
+    {
+        Assert.AreEqual("Level 1: The Maze", LevelCatalog.ListName("Level1"));
+        Assert.AreEqual("Level 5: Gate Maze", LevelCatalog.ListName("Level5"));
+    }
 }

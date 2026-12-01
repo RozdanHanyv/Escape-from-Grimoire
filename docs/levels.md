@@ -15,7 +15,7 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 
 ## Level names
 
-Each level has a title in `LevelCatalog` (`Assets/Scripts/UI/LevelCatalog.cs`). The level list shows it after the number, such as "Level 2: Gate Hall", and the level shows the same text in the top left corner under the page count. A level that is not in the table shows only its number, and a test fails when a level of the build list has no title. Add the title when you add the scene, and keep every title unique.
+Each level has a title in `LevelCatalog` (`Assets/Scripts/UI/LevelCatalog.cs`). The level list shows it after the number, such as "Level 2: Gate Hall", and the level shows the same text in the top left corner under the page count, with a black outline. The test scene `LevelTest` has no title, so it shows nothing there. A level that is not in the table shows only its number, and a test fails when a level of the build list has no title. Add the title when you add the scene, and keep every title unique.
 
 ## Limits of the player
 
