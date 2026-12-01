@@ -190,4 +190,51 @@ public class LevelFiveTests
         yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 99f);
         Assert.That(bot.Position.x, Is.LessThan(91f), "The player got through the 2D wall without switching to 3D.");
     }
+
+    // The other walls that are solid in 3D, tried in 3D where they must stop the player.
+    IEnumerator WalkAtTheWallIn3D(float startX, float wallX)
+    {
+        yield return bot.Load(Scene);
+        yield return bot.Place(new Vector3(startX, 1.05f, 0f), flat: false);
+        yield return bot.Walk(Vector2.right, 3f, () => bot.Position.x >= wallX + 1.5f, 0.5f);
+        Assert.That(bot.Position.x, Is.LessThan(wallX), "The player passed the 3D wall at x " + wallX + " in 3D.");
+    }
+
+    [UnityTest]
+    public IEnumerator TheThirdWallStopsThePlayerIn3D() => WalkAtTheWallIn3D(26f, 28f);
+
+    [UnityTest]
+    public IEnumerator TheFirstOfTheLastWallsStopsThePlayerIn3D() => WalkAtTheWallIn3D(81.5f, 84f);
+
+    [UnityTest]
+    public IEnumerator TheLastWallStopsThePlayerIn3D() => WalkAtTheWallIn3D(93f, 95f);
+
+    // The tests above stand in lane 0, so this one tries every lane. A wall that missed a lane would let the player walk around it.
+    [UnityTest]
+    public IEnumerator TheFirstTwoWallsStopThePlayerInEveryLaneInTheWrongView()
+    {
+        yield return bot.Load(Scene);
+        for (int lane = 0; lane < 5; lane++)
+        {
+            yield return bot.Place(new Vector3(14f, 1.05f, lane), flat: false);
+            yield return bot.Walk(Vector2.right, 2.5f, () => bot.Position.x >= 18f, 0.5f);
+            Assert.That(bot.Position.x, Is.LessThan(16f), "The 3D wall at x 16 was passed in 3D in lane " + lane + ".");
+            yield return bot.Place(new Vector3(19.5f, 1.05f, lane), flat: true);
+            yield return bot.Walk(Vector2.right, 2.5f, () => bot.Position.x >= 24f, 0.5f);
+            Assert.That(bot.Position.x, Is.LessThan(22.3f), "The 2D wall at x 22 was passed in 2D in lane " + lane + ".");
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator EveryGateCoversAllFiveLanes()
+    {
+        yield return bot.Load(Scene);
+        foreach (var gate in Object.FindObjectsByType<DimensionGate>(FindObjectsInactive.Exclude))
+        {
+            var box = gate.GetComponentInChildren<Collider>();
+            Assert.IsNotNull(box, gate.name + " has no collider.");
+            Assert.That(box.bounds.min.z, Is.LessThanOrEqualTo(-0.4f), gate.name + " does not reach lane 0.");
+            Assert.That(box.bounds.max.z, Is.GreaterThanOrEqualTo(4.4f), gate.name + " does not reach lane 4.");
+        }
+    }
 }
