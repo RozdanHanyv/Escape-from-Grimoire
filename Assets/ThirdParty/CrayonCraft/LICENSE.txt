@@ -1,0 +1,10 @@
+CrayonCraft v1.2.1 (pack version b1.2.1)
+
+Made by Happy_AlexRO, a hand drawn Minecraft resource pack.
+
+License: used with the permission of the author, as confirmed by the team on 2026-12-01.
+The pack ships no license file, so keep this note and the row in docs/credits.md.
+
+Only the block textures that the game uses are kept here: stone_bricks, cracked_stone_bricks, grass_block_top,
+grass_block_side, dirt, rooted_dirt, short_grass, lilac_top and lilac_bottom. The rest of the pack is not in this repository.
+Do not redistribute these files on their own, and keep this repository private.
