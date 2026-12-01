@@ -100,6 +100,62 @@ public class PlayerShadowTests
         Assert.AreEqual(-1f, shadow.Height);
     }
 
+    // The player jumps over a gap, so for a moment there is no ground below. The shadow stays at the height of the last ground and does not blink out.
+    [UnityTest]
+    public IEnumerator OverAGapTheShadowStaysAtTheHeightOfTheLastGround()
+    {
+        yield return StartLevel(new Vector3(2.5f, 1.02f, 0.5f));
+        var shadow = PlayerShadow.Instance;
+        level.Player.Teleport(new Vector3(7.5f, 1.02f, 0.5f));
+        level.Player.ResetInterpolation();
+        yield return null;
+        shadow.Fit();
+        Assert.IsFalse(shadow.IsHeld, "The shadow is held while there is ground below.");
+        float groundY = shadow.Quad.transform.position.y;
+
+        level.Player.Teleport(new Vector3(9.5f, 1.8f, 0.5f));
+        level.Player.ResetInterpolation();
+        yield return null;
+        shadow.Fit();
+        Assert.IsTrue(shadow.IsShowing, "The shadow blinked out over the gap.");
+        Assert.IsTrue(shadow.IsHeld);
+        Assert.AreEqual(groundY, shadow.Quad.transform.position.y, 0.0001f, "The shadow left the height of the last ground.");
+        Assert.AreEqual(9.5f, shadow.Quad.transform.position.x, 0.01f, "The shadow does not follow the player sideways over the gap.");
+
+        level.Player.Teleport(new Vector3(7.5f, 1.02f, 0.5f));
+        level.Player.ResetInterpolation();
+        yield return null;
+        shadow.Fit();
+        Assert.IsFalse(shadow.IsHeld, "The shadow is still held after the player is over the ground again.");
+    }
+
+    [UnityTest]
+    public IEnumerator TheShadowGoesWhenThePlayerFallsUnderTheLastGroundOrLeavesItFarBehind()
+    {
+        yield return StartLevel(new Vector3(2.5f, 1.02f, 0.5f));
+        var shadow = PlayerShadow.Instance;
+        level.Player.Teleport(new Vector3(7.5f, 1.02f, 0.5f));
+        level.Player.ResetInterpolation();
+        yield return null;
+        shadow.Fit();
+
+        level.Player.Teleport(new Vector3(9.5f, -3f, 0.5f));
+        level.Player.ResetInterpolation();
+        yield return null;
+        shadow.Fit();
+        Assert.IsFalse(shadow.IsShowing, "The shadow stays at the ground although the player fell under it.");
+
+        level.Player.Teleport(new Vector3(7.5f, 1.02f, 0.5f));
+        level.Player.ResetInterpolation();
+        yield return null;
+        shadow.Fit();
+        level.Player.Teleport(new Vector3(7.5f + PlayerShadow.HoldDistance + 2f, 1.8f, 0.5f));
+        level.Player.ResetInterpolation();
+        yield return null;
+        shadow.Fit();
+        Assert.IsFalse(shadow.IsShowing, "The shadow stays far behind the last ground.");
+    }
+
     [Test]
     public void TheShadowShaderDrawsASoftEllipseThatIsClearAtTheCorners()
     {

@@ -6,6 +6,8 @@ using UnityEngine.SceneManagement;
 // The shadow is a quad that faces the level camera, with the PlayerShadow shader on it, which draws a soft dark ellipse. A ray from the feet
 // finds the ground that the player really stands over, in the colliders of the view in use, World3D in 3D and Flat2D in 2D. The shadow
 // stays on that ground, becomes smaller and lighter the higher the player is, and is hidden when there is no ground below.
+// Over a gap in the floor there is no ground below for a moment. The shadow then stays at the height of the last ground, fainter, for a few
+// blocks sideways, so it does not blink out while the player jumps across the void. It goes when the player falls under that ground or leaves it far behind.
 // The quad stands half a block in front of the lane of the player, which is the front face of the blocks, so a block of a lane in front of the
 // shadow hides it with the depth test, and the sprites of the player are drawn over it.
 // It creates itself when play starts and keeps one instance across scene loads, like PlayerOutline. It shows only in a scene with a
@@ -35,6 +37,12 @@ public class PlayerShadow : MonoBehaviour
     /// <summary>The radius of the sphere that looks for the ground, a little smaller than the ground probe of the player.</summary>
     public const float FootRadius = 0.3f;
 
+    /// <summary>How far sideways from the last ground the shadow stays over a gap, in blocks, and how strong it is there compared with on the ground.</summary>
+    public const float HoldDistance = 6f, HeldStrength = 0.5f;
+
+    // How fast the strength of the shadow moves between the held and the full value, per second, so it fades and does not jump.
+    const float StrengthSpeed = 4f;
+
     public static PlayerShadow Instance { get; private set; }
 
     /// <summary>The camera of the level, or null when the scene has no DimensionCamera.</summary>
@@ -55,7 +63,13 @@ public class PlayerShadow : MonoBehaviour
     /// <summary>The height of the feet above the ground at the last fit, or -1 when no ground was found.</summary>
     public float Height { get; private set; } = -1f;
 
+    /// <summary>True while the shadow stays at the height of the last ground because the ground below the player is a gap.</summary>
+    public bool IsHeld { get; private set; }
+
     bool bound;
+    bool hasGround;
+    float groundX, groundY;
+    float strength = 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Install()
@@ -114,6 +128,9 @@ public class PlayerShadow : MonoBehaviour
         Player = FindAnyObjectByType<PlayerController>();
         bound = ViewCamera != null && Player != null && ShadowMaterial != null;
         Quad.enabled = false;
+        hasGround = false;
+        IsHeld = false;
+        strength = 1f;
         if (bound) Fit();
     }
 
@@ -142,20 +159,38 @@ public class PlayerShadow : MonoBehaviour
         float feet = controller != null ? position.y + controller.center.y - controller.height * 0.5f : position.y;
         var origin = new Vector3(position.x, feet + 0.2f + FootRadius, lane);
         // A sphere as wide as the feet of the player finds a ledge that the player still stands on when its centre is a little past the edge.
-        if (!Physics.SphereCast(origin, FootRadius, Vector3.down, out RaycastHit hit, MaxDistance + 0.2f, GroundMask(), QueryTriggerInteraction.Ignore))
+        float ground;
+        if (Physics.SphereCast(origin, FootRadius, Vector3.down, out RaycastHit hit, MaxDistance + 0.2f, GroundMask(), QueryTriggerInteraction.Ignore))
+        {
+            ground = hit.point.y;
+            hasGround = true;
+            groundX = position.x;
+            groundY = ground;
+            IsHeld = false;
+        }
+        else if (hasGround && Mathf.Abs(position.x - groundX) <= HoldDistance && feet >= groundY - 0.1f)
+        {
+            // A gap below. The player is still level with or over the last ground, so the shadow stays at its height.
+            ground = groundY;
+            IsHeld = true;
+        }
+        else
         {
             Height = -1f;
+            IsHeld = false;
+            strength = 1f;
             Quad.enabled = false;
             return;
         }
-        Height = Mathf.Max(0f, feet - hit.point.y);
+        strength = Mathf.MoveTowards(strength, IsHeld ? HeldStrength : 1f, StrengthSpeed * Time.unscaledDeltaTime);
+        Height = Mathf.Max(0f, feet - ground);
         float t = Mathf.Clamp01(Height / FarHeight);
         float width = Mathf.Lerp(NearWidth, FarWidth, t);
         var quad = Quad.transform;
         // The quad faces the camera and stands half a block toward it from the lane of the player.
-        quad.SetPositionAndRotation(new Vector3(position.x, hit.point.y + Lift, lane - FrontOffset), ViewCamera.transform.rotation);
+        quad.SetPositionAndRotation(new Vector3(position.x, ground + Lift, lane - FrontOffset), ViewCamera.transform.rotation);
         quad.localScale = new Vector3(width, width * Flatness, 1f);
-        ShadowMaterial.SetFloat("_Alpha", Mathf.Lerp(NearAlpha, FarAlpha, t));
+        ShadowMaterial.SetFloat("_Alpha", Mathf.Lerp(NearAlpha, FarAlpha, t) * strength);
         Quad.enabled = true;
     }
 
