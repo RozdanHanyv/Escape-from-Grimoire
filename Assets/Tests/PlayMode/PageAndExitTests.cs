@@ -232,16 +232,17 @@ public class PageAndExitTests
         var canvasObject = GameObject.Find("LevelHudCanvas").transform;
         var panel = canvasObject.Find("EndPanel");
         var message = (RectTransform)canvasObject.Find("Message");
-        Assert.AreEqual(new Vector2(640f, 540f), ((RectTransform)panel).sizeDelta, "The panel is not the size of the pause pop up.");
+        Assert.AreEqual(new Vector2(640f, 640f), ((RectTransform)panel).sizeDelta, "The panel does not fit the message, the result line and the four choices.");
         Assert.Less(panel.GetSiblingIndex(), message.GetSiblingIndex(), "The panel is drawn over the message.");
-        Assert.AreEqual(new Vector2(0f, 180f), message.anchoredPosition, "The message is not at the head of the panel.");
+        Assert.AreEqual(new Vector2(0f, 240f), message.anchoredPosition, "The message is not at the head of the panel.");
         Assert.AreEqual(96, message.GetComponent<Text>().fontSize);
         StringAssert.Contains("Annie", hud.HudFont.name, "The HUD fell back to the built in font.");
         foreach (var text in GameObject.Find("LevelHudCanvas").GetComponentsInChildren<Text>(true))
             Assert.AreSame(hud.HudFont, text.font, text.name + " uses another font.");
         for (int i = 0; i < hud.EndOptions.Count; i++)
             Assert.AreEqual(Color.white, hud.EndOptions.TextAt(i).color, hud.EndOptions.Labels[i] + " is not white.");
-        CollectionAssert.AreEqual(new[] { "Retry", "Main Menu", "Exit" }, hud.EndOptions.Labels);
+        CollectionAssert.AreEqual(new[] { "Next level", "Retry", "Main Menu", "Exit" }, hud.EndOptions.Labels);
+        Assert.IsFalse(hud.EndOptions.IsEnabled(LevelHud.NextChoice), "Next level is open in the test scene, which has no level after it.");
         Assert.AreEqual(-1, hud.EndOptions.Highlighted);
         Assert.IsTrue(hud.EndOptions.IsEnabled(LevelHud.MainMenuChoice), "Main Menu is greyed out although the MainMenu scene is in the build list.");
         Assert.IsNotNull(GameObject.Find("LevelHudCanvas").GetComponent<GraphicRaycaster>(), "The end screen cannot be reached by the mouse.");

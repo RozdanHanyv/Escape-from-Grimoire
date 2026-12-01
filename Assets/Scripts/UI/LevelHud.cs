@@ -4,16 +4,21 @@ using UnityEngine.UI;
 
 // The on screen text of a level. It builds its own canvas, so a scene only needs this component on any object.
 // It shows the page count, the title of the level in the corner (when LevelCatalog has one), a hint when the exit is closed, and the end screen.
-// The end screen offers three choices for the mouse, Retry, Main Menu and Exit. The choice under the pointer is highlighted and a left click picks it.
+// The end screen shows the time of the run and offers four choices for the mouse, Next level, Retry, Main Menu and Exit.
+// The choice under the pointer is highlighted and a left click picks it. Next level is greyed out on the last level.
 // No key and no gamepad button does anything on the end screen.
 public class LevelHud : MonoBehaviour
 {
     /// <summary>The positions of the choices in EndOptions.</summary>
-    public const int RetryChoice = 0, MainMenuChoice = 1, ExitChoice = 2;
+    public const int NextChoice = 0, RetryChoice = 1, MainMenuChoice = 2, ExitChoice = 3;
+
+    // The end screen is a black panel in the middle. The message sits at the head, then the result line, then the four choices 90 apart.
+    const float EndPanelHeight = 640f, EndMessageY = 240f, EndResultY = 160f;
+    const float EndFirstChoiceY = 70f, EndChoicePitch = 90f;
 
     [SerializeField] float hintSeconds = 2.5f;
 
-    Text pageText, titleText, timerText, centerText;
+    Text pageText, titleText, timerText, centerText, resultText;
     int shownTenth = -1;
     Image endDim, endPanel;
     Font font;
@@ -33,7 +38,13 @@ public class LevelHud : MonoBehaviour
     /// <summary>True while the choices of the end screen show.</summary>
     public bool EndMenuShows => endMenu.activeSelf;
 
-    /// <summary>Retry, Main Menu and Exit, in the order of RetryChoice, MainMenuChoice and ExitChoice.</summary>
+    /// <summary>The line under "You escaped" with the time of the run, such as "Time 1:05.3  New best time". It is empty while the level runs and for a scene without a title.</summary>
+    public string ResultText => resultText.text;
+
+    /// <summary>The level that Next level loads, or null on the last level and in a scene that is not a level.</summary>
+    public string NextScene => LevelCatalog.NextScene(gameObject.scene.name);
+
+    /// <summary>Next level, Retry, Main Menu and Exit, in the order of NextChoice, RetryChoice, MainMenuChoice and ExitChoice.</summary>
     public OptionList EndOptions { get; private set; }
 
     /// <summary>The level name in the corner, such as "Level 2: Gate Hall".</summary>
@@ -90,14 +101,36 @@ public class LevelHud : MonoBehaviour
         centerText.text = "You escaped";
         // The end screen is a black panel like the pause pop up, so the message moves up and grows to sit at the head of it.
         centerText.fontSize = 96;
-        centerText.rectTransform.anchoredPosition = new Vector2(0f, 180f);
+        centerText.rectTransform.anchoredPosition = new Vector2(0f, EndMessageY);
+        resultText.text = ResultLine();
         endDim.enabled = true;
         endPanel.enabled = true;
+        // Next level only makes sense when the scene after this one can be loaded.
+        EndOptions.SetEnabled(NextChoice, NextAvailable);
         // Main Menu only makes sense when the scene can be loaded, so it is greyed out otherwise.
         EndOptions.SetEnabled(MainMenuChoice, MenuAvailable);
         // The pointer may already rest where a choice appears, and that sends no enter event until it moves, so start with nothing highlighted.
         EndOptions.Highlight(-1);
         endMenu.SetActive(true);
+    }
+
+    // The time of the run, and then either the new best or the best so far. A level that is not tracked has no record, so it shows only the time.
+    string ResultLine()
+    {
+        var progress = LevelProgress.Instance;
+        if (progress == null || !showsTimer) return string.Empty;
+        string line = "Time " + GameProgress.FormatTime(progress.Elapsed);
+        if (progress.NewBestTime) return line + "  New best time";
+        return progress.BestTime > 0f ? line + "  Best " + GameProgress.FormatTime(progress.BestTime) : line;
+    }
+
+    bool NextAvailable => NextScene != null && Application.CanStreamedLevelBeLoaded(NextScene);
+
+    void LoadNext()
+    {
+        if (!NextAvailable) return;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(NextScene);
     }
 
     static void LoadMenu()
@@ -126,7 +159,7 @@ public class LevelHud : MonoBehaviour
         endDim = UiBuilder.MakeDim(canvasObject.transform, "EndDim", new Color(0f, 0f, 0f, 0.6f));
         endDim.enabled = false;
         // The panel of the end screen, black like the pop up of the pause menu. It is drawn after the tint and before the texts.
-        endPanel = UiBuilder.MakePanel(canvasObject.transform, "EndPanel", new Vector2(640f, 540f), Color.black);
+        endPanel = UiBuilder.MakePanel(canvasObject.transform, "EndPanel", new Vector2(640f, EndPanelHeight), Color.black);
         endPanel.enabled = false;
         font = Resources.Load<Font>(MainMenu.FontResource);
         if (font == null)
@@ -157,7 +190,13 @@ public class LevelHud : MonoBehaviour
         var messageOutline = centerText.gameObject.AddComponent<Outline>();
         messageOutline.effectColor = Color.black;
         messageOutline.effectDistance = new Vector2(2f, -2f);
-        foreach (var text in new[] { pageText, titleText, timerText, centerText }) text.font = font;
+        // The result line of the end screen has the same outline as the message, and it is empty until the level ends.
+        resultText = UiBuilder.MakeText(canvasObject.transform, "Result", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, EndResultY));
+        resultText.text = string.Empty;
+        var resultOutline = resultText.gameObject.AddComponent<Outline>();
+        resultOutline.effectColor = Color.black;
+        resultOutline.effectDistance = new Vector2(2f, -2f);
+        foreach (var text in new[] { pageText, titleText, timerText, centerText, resultText }) text.font = font;
 
         // The choices live under one object that stays off until the level ends, so the mouse cannot pick them during play.
         endMenu = new GameObject("EndMenu", typeof(RectTransform));
@@ -165,9 +204,10 @@ public class LevelHud : MonoBehaviour
         var center = new Vector2(0.5f, 0.5f);
         // The choices are white like the ones of the menus, at the places of the pause pop up.
         EndOptions = new OptionList { Font = font, Idle = Color.white };
-        EndOptions.Add(endMenu.transform, "Retry", "Retry", 64, center, new Vector2(0f, 40f), Retry);
-        EndOptions.Add(endMenu.transform, "MainMenu", "Main Menu", 64, center, new Vector2(0f, -60f), LoadMenu);
-        EndOptions.Add(endMenu.transform, "Exit", "Exit", 64, center, new Vector2(0f, -160f), Quit);
+        EndOptions.Add(endMenu.transform, "Next", "Next level", 64, center, new Vector2(0f, EndFirstChoiceY), LoadNext);
+        EndOptions.Add(endMenu.transform, "Retry", "Retry", 64, center, new Vector2(0f, EndFirstChoiceY - EndChoicePitch), Retry);
+        EndOptions.Add(endMenu.transform, "MainMenu", "Main Menu", 64, center, new Vector2(0f, EndFirstChoiceY - 2f * EndChoicePitch), LoadMenu);
+        EndOptions.Add(endMenu.transform, "Exit", "Exit", 64, center, new Vector2(0f, EndFirstChoiceY - 3f * EndChoicePitch), Quit);
         endMenu.SetActive(false);
     }
 }

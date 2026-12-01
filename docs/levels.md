@@ -4,7 +4,7 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 
 | Scene | What it is |
 | --- | --- |
-| `MainMenu` | The title screen. Enter opens the list of the levels, and a level of the list loads when the level before it is cleared. The end screen of a level has no next level choice for now. |
+| `MainMenu` | The title screen. Enter opens the list of the levels, and a level of the list loads when the level before it is cleared. The end screen of a level offers Next level, which loads the level after it in the list. |
 | `LevelTest` | A small test level with one of each object. The play mode tests of the scene use it. |
 | `Level1` | The first real level, about 140 blocks long on 13 lanes, made by FhmiSddq. Its maze and its start and checkpoint platforms reach down to y -3, see the section on blocks. |
 | `Level2` | "Gate Hall", about 100 blocks long on 5 lanes, with 5 pages. It teaches the lane wall, the 2D bridge, the 3D pedestal, the stair that exists only in 2D and the spike field. |
