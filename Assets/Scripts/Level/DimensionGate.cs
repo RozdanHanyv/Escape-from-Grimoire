@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // A block that is solid in only one of the two views, such as a stair that exists in 2D and vanishes in 3D.
@@ -16,18 +17,21 @@ public class DimensionGate : MonoBehaviour
     [Tooltip("Draw a thin outline of the gate in the view where it is not solid.")]
     [SerializeField] bool showOutline = true;
 
-    // The outline is a line in the color of the gate, a little darker so it can be told from the sky and the pale blocks.
-    const float OutlineWidth = 0.06f;
-    const float OutlineDarkening = 0.55f;
-    const float OutlineAlpha = 0.85f;
+    // The outline is a line in the color of the gate, darker so that it is easier to see against the sky and the pale blocks.
+    // The line is opaque, because a translucent line is drawn twice where the path retraces an edge and the doubled part would look darker.
+    const float OutlineWidth = 0.08f;
+    const float OutlineDarkening = 0.6f;
+    // The line sits this far outside the box on the sides and the top, and this far above the bottom, so its edges do not lie in the same
+    // plane as the floor and the blocks next to the gate. A line below the surface of the floor would be hidden by it.
+    const float OutlineInflate = 0.04f;
     static Material outlineMaterial;
 
-    LineRenderer outline;
+    LineRenderer[] outline;
 
     public DimensionMode SolidIn => solidIn;
 
-    /// <summary>The outline that shows in the view where the gate is not solid, or null when the gate has none.</summary>
-    public LineRenderer Outline => outline;
+    /// <summary>The lines of the outline that show in the view where the gate is not solid, or null when the gate has none.</summary>
+    public IReadOnlyList<LineRenderer> Outline => outline;
 
     /// <summary>Changes the view in which the block is solid and moves its colliders to the matching layer.</summary>
     public void SetSolidIn(DimensionMode mode)
@@ -70,13 +74,13 @@ public class DimensionGate : MonoBehaviour
     {
         foreach (var renderer in GetComponentsInChildren<Renderer>(true))
         {
-            if (renderer == outline) continue;
+            if (renderer is LineRenderer) continue;
             renderer.enabled = visible;
         }
-        if (outline != null) outline.enabled = !visible;
+        if (outline != null) foreach (var line in outline) line.enabled = !visible;
     }
 
-    // One line that runs along all twelve edges of the box around the renderers of the gate, in world space, because a gate does not move.
+    // One line that runs along all twelve edges of the box around the renderers of the gate, in world space, because a gate does not move or turn.
     void BuildOutline()
     {
         if (!showOutline || outline != null) return;
@@ -93,26 +97,39 @@ public class DimensionGate : MonoBehaviour
 
         var holder = new GameObject("Outline");
         holder.transform.SetParent(transform, false);
-        outline = holder.AddComponent<LineRenderer>();
-        outline.useWorldSpace = true;
-        outline.widthMultiplier = OutlineWidth;
-        outline.numCornerVertices = 2;
-        outline.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        outline.receiveShadows = false;
-        outline.sharedMaterial = OutlineMaterial();
-        var line = new Color(color.r * OutlineDarkening, color.g * OutlineDarkening, color.b * OutlineDarkening, OutlineAlpha);
-        outline.startColor = outline.endColor = line;
+        var lineColor = new Color(color.r * OutlineDarkening, color.g * OutlineDarkening, color.b * OutlineDarkening, 1f);
 
-        Vector3 min = bounds.min, max = bounds.max;
+        Vector3 min = bounds.min - Vector3.one * OutlineInflate, max = bounds.max + Vector3.one * OutlineInflate;
+        min.y = bounds.min.y + OutlineInflate;
         Vector3 C(int x, int y, int z) => new Vector3(x == 0 ? min.x : max.x, y == 0 ? min.y : max.y, z == 0 ? min.z : max.z);
-        // Bottom square, the first upright, the top square, then the other three uprights with the top and bottom edges they share.
-        Vector3[] path =
+        // A cube has eight corners where an odd number of edges meet, so one stroke cannot cover it. Four strokes with no turn back on
+        // themselves do, and a line that turns back leaves a spike at the corner. The first stroke goes round the bottom, up one
+        // upright and round the top, and the other three uprights are single segments.
+        var strokes = new[]
         {
-            C(0,0,0), C(1,0,0), C(1,0,1), C(0,0,1), C(0,0,0),
-            C(0,1,0), C(1,1,0), C(1,0,0), C(1,1,0), C(1,1,1), C(1,0,1), C(1,1,1), C(0,1,1), C(0,0,1), C(0,1,1), C(0,1,0),
+            new[] { C(0,0,0), C(1,0,0), C(1,0,1), C(0,0,1), C(0,0,0), C(0,1,0), C(1,1,0), C(1,1,1), C(0,1,1), C(0,1,0) },
+            new[] { C(1,0,0), C(1,1,0) },
+            new[] { C(1,0,1), C(1,1,1) },
+            new[] { C(0,0,1), C(0,1,1) },
         };
-        outline.positionCount = path.Length;
-        outline.SetPositions(path);
+        outline = new LineRenderer[strokes.Length];
+        for (int i = 0; i < strokes.Length; i++)
+        {
+            var part = new GameObject("Line" + i);
+            part.transform.SetParent(holder.transform, false);
+            var line = part.AddComponent<LineRenderer>();
+            line.useWorldSpace = true;
+            line.widthMultiplier = OutlineWidth;
+            line.numCornerVertices = 2;
+            line.numCapVertices = 2;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.sharedMaterial = OutlineMaterial();
+            line.startColor = line.endColor = lineColor;
+            line.positionCount = strokes[i].Length;
+            line.SetPositions(strokes[i]);
+            outline[i] = line;
+        }
     }
 
     static Color GateColor(Renderer renderer)
