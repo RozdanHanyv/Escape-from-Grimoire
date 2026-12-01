@@ -273,4 +273,44 @@ public class LevelFourTests
         yield return bot.Walk(Vector2.right, 6f, () => bot.Respawns > 0 || bot.Position.x >= 98f);
         Assert.Greater(bot.Respawns, 0, "The player ran through the end run without meeting a spike.");
     }
+
+    // A raised lift sits on a pillar, so it does not float over the pit. The pillar hangs from the underside of the lift and its bottom stays
+    // at the bottom of the pit, which is the height of the death zone below the level.
+    [UnityTest]
+    public IEnumerator TheTowerLiftHasAPillarThatStretchesWithItAndStaysAtTheBottomOfThePit()
+    {
+        yield return bot.Load(Scene);
+        var lift = Platform("Lift_Tower");
+        var column = lift.transform.Find("Column");
+        Assert.IsNotNull(column, "The tower lift has no pillar.");
+        var box = column.GetComponent<BoxCollider>();
+        var body = lift.transform.Find("Block").GetComponent<BoxCollider>();
+        float lowest = float.MaxValue, highest = float.MinValue;
+        float until = Time.time + 14f;
+        while (Time.time < until)
+        {
+            yield return new WaitForFixedUpdate();
+            Assert.That(box.bounds.min.y, Is.EqualTo(-3f).Within(0.02f), "The pillar bottom moved.");
+            Assert.That(box.bounds.max.y, Is.EqualTo(body.bounds.min.y).Within(0.02f), "The pillar does not reach the underside of the lift.");
+            lowest = Mathf.Min(lowest, box.bounds.size.y);
+            highest = Mathf.Max(highest, box.bounds.size.y);
+        }
+        Assert.That(highest - lowest, Is.GreaterThan(4f), "The pillar did not stretch while the lift moved.");
+        Assert.That(box.bounds.size.x, Is.EqualTo(body.bounds.size.x - 0.04f).Within(0.01f));
+        Assert.That(column.GetComponent<MeshRenderer>().sharedMaterial, Is.EqualTo(lift.transform.Find("Block").GetComponent<MeshRenderer>().sharedMaterial), "The pillar does not use the lift material.");
+    }
+
+    // A raised lift is a pillar, so a player cannot walk into the space under it from the dock.
+    [UnityTest]
+    public IEnumerator ThePlayerCannotWalkUnderTheRaisedTowerLiftIn2D()
+    {
+        yield return bot.Load(Scene);
+        var lift = Platform("Lift_Tower");
+        yield return bot.WaitFor(() => lift.transform.position.y >= 4.5f, 20f, "the lift raised");
+        yield return bot.Place(new Vector3(32.2f, 1.05f, 0f), flat: true);
+        yield return bot.Walk(Vector2.right, 1.2f);
+        Assert.That(lift.transform.position.y, Is.GreaterThan(2f), "The lift was not raised during the walk.");
+        Assert.That(bot.Position.x, Is.LessThan(34f), "The player walked under the raised lift.");
+        Assert.AreEqual(0, bot.Respawns);
+    }
 }
