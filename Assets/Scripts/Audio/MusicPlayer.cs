@@ -20,7 +20,8 @@ public class MusicPlayer : MonoBehaviour
 
     public bool Loops => source != null && source.loop;
 
-    public float TargetVolume => volume;
+    /// <summary>The volume that the track reaches after the fade-in. It is the base volume of the track scaled by the music volume of the settings.</summary>
+    public float TargetVolume => volume * GameSettings.MusicVolume;
 
     /// <summary>The volume of the source right now, which is lower than TargetVolume during the fade-in.</summary>
     public float CurrentVolume => source != null ? source.volume : 0f;
@@ -48,6 +49,8 @@ public class MusicPlayer : MonoBehaviour
             return;
         }
         Instance = this;
+        // Subscribed here and not in OnEnable, because Update turns the component off after the fade and the volume must still follow the settings.
+        GameSettings.Changed += ApplyVolume;
         source = gameObject.AddComponent<AudioSource>();
         source.playOnAwake = false;
         source.loop = true;
@@ -67,12 +70,19 @@ public class MusicPlayer : MonoBehaviour
     void Update()
     {
         elapsed += Time.unscaledDeltaTime;
-        source.volume = FadedVolume(volume, fadeInSeconds, elapsed);
+        ApplyVolume();
         if (elapsed >= fadeInSeconds) enabled = false;
+    }
+
+    // The fade-in and the setting both scale the track, so the source volume is always their product.
+    void ApplyVolume()
+    {
+        if (source != null) source.volume = FadedVolume(TargetVolume, fadeInSeconds, elapsed);
     }
 
     void OnDestroy()
     {
+        GameSettings.Changed -= ApplyVolume;
         if (Instance == this) Instance = null;
     }
 }
