@@ -26,6 +26,27 @@ public class MainMenuTests
         StringAssert.Contains("level", menu.Prompt.text);
     }
 
+    // The title text is light and the painted sky behind it is bright, so a tint sits between them.
+    [Test]
+    public void TheTitleScreenHasATintBehindItsTextThatCoversTheScreen()
+    {
+        menuObject = new GameObject("MainMenu");
+        var menu = menuObject.AddComponent<MainMenu>();
+        var dim = Child(menu, "TitleScreen/Dim");
+        Assert.IsNotNull(dim, "The title screen has no tint behind its text.");
+        Assert.AreEqual(0, dim.GetSiblingIndex(), "The tint must be drawn first, behind the text.");
+        var image = dim.GetComponent<UnityEngine.UI.Image>();
+        Assert.IsFalse(image.raycastTarget);
+        // About 0.65 keeps white text above 4.5 to 1 on the lightest clouds of the sky, 0.55 did not.
+        Assert.That(image.color.a, Is.GreaterThanOrEqualTo(0.6f));
+        var rect = (RectTransform)dim;
+        var screen = (RectTransform)Child(menu, "TitleScreen");
+        Assert.AreEqual(Vector2.zero, screen.anchorMin);
+        Assert.AreEqual(Vector2.one, screen.anchorMax);
+        Assert.AreEqual(Vector2.zero, rect.anchorMin);
+        Assert.AreEqual(Vector2.one, rect.anchorMax);
+    }
+
     [Test]
     public void OpeningTheMenuStartsTheClockAgain()
     {

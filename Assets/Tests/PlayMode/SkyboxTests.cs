@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-// The three levels share one painted day sky, the default procedural sky was replaced.
+// The three levels and the main menu share one painted day sky, the default procedural sky was replaced.
 public class SkyboxTests
 {
     LevelBot bot;
@@ -41,4 +41,29 @@ public class SkyboxTests
 
     [UnityTest]
     public IEnumerator LevelThreeUsesThePaintedSky() { yield return CheckSky("Level3"); }
+
+    [UnityTest]
+    public IEnumerator TheMainMenuDrawsThePaintedSkyBehindItsText()
+    {
+        // The menu has no player, so it loads on its own and not through LevelBot.
+        var load = SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
+        while (!load.isDone) yield return null;
+        var menu = SceneManager.GetSceneByName("MainMenu");
+        var runner = SceneManager.GetActiveScene();
+        SceneManager.SetActiveScene(menu);
+        var skyName = RenderSettings.skybox != null ? RenderSettings.skybox.name : null;
+        SceneManager.SetActiveScene(runner);
+        Camera camera = null;
+        foreach (var root in menu.GetRootGameObjects())
+        {
+            camera = root.GetComponentInChildren<Camera>();
+            if (camera != null) break;
+        }
+        var clearFlags = camera != null ? camera.clearFlags : CameraClearFlags.Nothing;
+        var unload = SceneManager.UnloadSceneAsync(menu);
+        while (!unload.isDone) yield return null;
+        Assert.AreEqual("Sky0002_Day", skyName, "The menu does not use the painted day sky.");
+        Assert.IsNotNull(camera, "The menu scene has no camera.");
+        Assert.AreEqual(CameraClearFlags.Skybox, clearFlags, "The menu camera paints a flat color and not the sky.");
+    }
 }
