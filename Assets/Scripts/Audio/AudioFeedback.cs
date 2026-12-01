@@ -36,6 +36,9 @@ public class AudioFeedback : MonoBehaviour
 
     public static AudioFeedback Instance { get; private set; }
 
+    /// <summary>The volume of a cue. It is the base volume scaled by the effects volume of the settings.</summary>
+    public float CueVolume => volume * GameSettings.EffectsVolume;
+
     /// <summary>The cue that was played last. A test hook, because a played clip cannot be read back from the source.</summary>
     public AudioCue? LastCue { get; private set; }
 
@@ -59,7 +62,7 @@ public class AudioFeedback : MonoBehaviour
     {
         LastCue = cue;
         PlayCount++;
-        if (clips.TryGetValue(cue, out var clip) && clip != null) source.PlayOneShot(clip, volume);
+        if (clips.TryGetValue(cue, out var clip) && clip != null) source.PlayOneShot(clip, CueVolume);
     }
 
     void Awake()

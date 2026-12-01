@@ -76,6 +76,8 @@ public class MainMenu : MonoBehaviour
 
     void Update()
     {
+        // The settings screen sits on top of the menu, and the Escape that closes it must not also quit the game from the title.
+        if (SettingsMenu.IsOpen || SettingsMenu.ClosedThisFrame) return;
         if (IsControlsOpen) UpdateControls();
         else if (IsLevelSelectOpen) UpdateList();
         else UpdateTitle();
@@ -85,6 +87,7 @@ public class MainMenu : MonoBehaviour
     {
         if (ConfirmPressed()) OpenLevelSelect();
         else if (ControlsPressed()) OpenControls();
+        else if (SettingsPressed()) SettingsMenu.OpenScreen();
         else if (BackPressed()) Application.Quit(); // Quit does nothing in the editor, and a build closes.
     }
 
@@ -210,6 +213,13 @@ public class MainMenu : MonoBehaviour
         return key || pad;
     }
 
+    static bool SettingsPressed()
+    {
+        bool key = Keyboard.current != null && Keyboard.current.sKey.wasPressedThisFrame;
+        bool pad = Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame;
+        return key || pad;
+    }
+
     static bool BackPressed()
     {
         bool key = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
@@ -250,7 +260,8 @@ public class MainMenu : MonoBehaviour
         Prompt = UiBuilder.MakeText(titleScreen.transform, "Prompt", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f));
         Prompt.text = "Press Enter or Start to choose a level";
         UiBuilder.MakeText(titleScreen.transform, "Controls", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -130f)).text = "C or the West button (X or Square) for the controls";
-        UiBuilder.MakeText(titleScreen.transform, "Quit", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -180f)).text = "Esc to quit";
+        UiBuilder.MakeText(titleScreen.transform, "Settings", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -180f)).text = "S or the North button (Y or Triangle) for the settings";
+        UiBuilder.MakeText(titleScreen.transform, "Quit", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -230f)).text = "Esc to quit";
 
         BuildControlsScreen(canvas.transform);
 
@@ -303,7 +314,8 @@ public class MainMenu : MonoBehaviour
         UiBuilder.MakeText(controlsScreen.transform, "SwitchHelp3D", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f)).text = "Switching to 3D lets you walk around walls.";
         UiBuilder.MakeText(controlsScreen.transform, "PauseHelp", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -300f)).text = "In the pause menu R restarts the level and M goes to the main menu.";
         UiBuilder.MakeText(controlsScreen.transform, "PauseNote", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -350f)).text = "Those two keys have no gamepad button.";
-        UiBuilder.MakeText(controlsScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = "Esc or the East button to go back";
+        UiBuilder.MakeText(controlsScreen.transform, "PauseSettings", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = "In the pause menu S or the North button opens the settings.";
+        UiBuilder.MakeText(controlsScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -450f)).text = "Esc or the East button to go back";
     }
 
     void MakeCell(string name, string text, float centerX, float width, float y, Color color)

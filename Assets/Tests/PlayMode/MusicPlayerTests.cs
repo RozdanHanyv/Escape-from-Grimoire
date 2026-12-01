@@ -5,6 +5,13 @@ using UnityEngine.TestTools;
 
 public class MusicPlayerTests
 {
+    // The volume and the saved settings of the machine must not change these checks.
+    [SetUp]
+    public void SetUp() => GameSettings.Store = new MemorySettingsStore();
+
+    [TearDown]
+    public void TearDown() => GameSettings.Store = null;
+
     [Test]
     public void TheMusicInstallsItselfAndStartsTheTrackWhenPlayStarts()
     {

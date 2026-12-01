@@ -60,10 +60,17 @@ public class DimensionCamera : MonoBehaviour
     }
 
     // A shake that nods "no" is the whole feedback, so it needs no object in the scene. It uses unscaled time, like the transition.
-    void OnToggleBlocked(DimensionMode _) => shakeStart = Time.unscaledTime;
+    void OnToggleBlocked(DimensionMode _) => Shake();
+
+    /// <summary>Starts the sideways shake. It does nothing visible when the player turned the shake off in the settings.</summary>
+    public void Shake() => shakeStart = Time.unscaledTime;
+
+    /// <summary>The sideways offset of the camera caused by the shake right now. A test hook.</summary>
+    public float CurrentShakeOffset => ShakeOffset();
 
     float ShakeOffset()
     {
+        if (!GameSettings.CameraShake) return 0f;
         float elapsed = Time.unscaledTime - shakeStart;
         if (elapsed >= blockedShakeDuration) return 0f;
         float falloff = 1f - elapsed / blockedShakeDuration;

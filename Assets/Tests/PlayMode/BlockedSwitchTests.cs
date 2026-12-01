@@ -14,7 +14,12 @@ public class BlockedSwitchTests
     Func<DimensionMode, bool> refuse;
 
     [SetUp]
-    public void SetUp() => level = new TestLevel();
+    public void SetUp()
+    {
+        // The shake can be switched off in the settings, and the saved choice of the machine must not change these checks.
+        GameSettings.Store = new MemorySettingsStore();
+        level = new TestLevel();
+    }
 
     [TearDown]
     public void TearDown()
@@ -23,6 +28,7 @@ public class BlockedSwitchTests
         if (refuse != null) DimensionManager.Validators.Remove(refuse);
         if (cameraObject != null) UnityEngine.Object.DestroyImmediate(cameraObject);
         level.Destroy();
+        GameSettings.Store = null;
     }
 
     DimensionCamera StartScene()

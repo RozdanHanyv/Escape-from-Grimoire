@@ -68,11 +68,14 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
+        // The settings screen opens on top of the pause menu, and the Escape that closes it must not also resume the level.
+        if (SettingsMenu.IsOpen || SettingsMenu.ClosedThisFrame) return;
         if (PausePressed()) Toggle();
         else if (IsPaused)
         {
             if (RestartPressed()) Restart();
             else if (MenuPressed()) GoToMenu();
+            else if (SettingsPressed()) SettingsMenu.OpenScreen();
         }
     }
 
@@ -138,6 +141,13 @@ public class PauseMenu : MonoBehaviour
 
     static bool RestartPressed() => Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame;
 
+    static bool SettingsPressed()
+    {
+        bool key = Keyboard.current != null && Keyboard.current.sKey.wasPressedThisFrame;
+        bool pad = Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame;
+        return key || pad;
+    }
+
     static bool MenuPressed() => Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame;
 
     void BuildOverlay()
@@ -151,6 +161,7 @@ public class PauseMenu : MonoBehaviour
         UiBuilder.MakeText(overlay.transform, "Restart", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f)).text = "R to restart the level";
         menuText = UiBuilder.MakeText(overlay.transform, "Menu", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -120f));
         menuText.text = "M for the main menu";
+        UiBuilder.MakeText(overlay.transform, "Settings", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -180f)).text = "S or the North button (Y or Triangle) for the settings";
         overlay.SetActive(false);
     }
 }
