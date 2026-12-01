@@ -9,6 +9,7 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 | `Level1` | The first real level, about 140 blocks long on 13 lanes, made by FhmiSddq. |
 | `Level2` | "Gate Hall", about 100 blocks long on 5 lanes, with 5 pages. It teaches the lane wall, the 2D bridge, the 3D pedestal, the stair that exists only in 2D and the spike field. |
 | `Level3` | About 110 blocks long on 5 lanes, with 5 pages and 5 checkpoints. It teaches the moving platform over a pit and over a spike field, two lifts that carry the player up a tower, a 2D bridge between two towers, a hazard run and a 3D pedestal. |
+| `Level4` | "Timing Hall", about 100 blocks long on 5 lanes, with 5 pages and 6 checkpoints. Its ferries and its lift run in lane 4, four lanes away from the ledge the player stands on, so they can only be boarded in 2D. It teaches boarding a ferry at the dock, riding a lift to a tower top, switching back to 3D to go through the door of a lane wall, jumping a patrolling spike on a 2D bridge at the right moment, and an end run with two patrolling spikes. |
 
 ## Limits of the player
 
