@@ -50,6 +50,25 @@ public class PauseMenuTests
         Assert.IsNotNull(PauseMenu.Instance, "No PauseMenu exists after the scene loaded.");
     }
 
+    // The pop up follows the look of the main menu: the Annie Use Your Telescope font, a black panel and white choices.
+    [Test]
+    public void ThePopUpHasTheLookOfTheMainMenu()
+    {
+        var menu = PauseMenu.Instance;
+        Assert.IsNotNull(menu.MenuFont);
+        StringAssert.Contains("Annie", menu.MenuFont.name, "The font in Resources was not found, so the pop up fell back to the built in font.");
+        var canvas = menu.transform.Find("PauseCanvas");
+        foreach (var text in canvas.GetComponentsInChildren<UnityEngine.UI.Text>(true))
+            Assert.AreSame(menu.MenuFont, text.font, text.name + " uses another font.");
+        var panel = canvas.Find("Panel").GetComponent<UnityEngine.UI.Image>().color;
+        Assert.AreEqual(Color.black, new Color(panel.r, panel.g, panel.b), "The panel is not plain black.");
+        foreach (var name in new[] { "Return", "MainMenu", "Exit" })
+        {
+            var choice = menu.Options.TextAt(System.Array.IndexOf(new[] { "Return", "MainMenu", "Exit" }, name));
+            Assert.AreEqual(Color.white, choice.color, name + " is not white.");
+        }
+    }
+
     [UnityTest]
     public IEnumerator ToggleStopsTheClockAndShowsTheMenuAndTogglingAgainResumes()
     {

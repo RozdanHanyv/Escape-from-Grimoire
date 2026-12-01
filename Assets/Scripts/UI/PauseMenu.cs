@@ -15,7 +15,11 @@ public class PauseMenu : MonoBehaviour
     /// <summary>The positions of the choices in Options.</summary>
     public const int ReturnChoice = 0, MainMenuChoice = 1, ExitChoice = 2;
 
-    static readonly Color PanelColor = new Color(0.08f, 0.07f, 0.14f, 0.95f);
+    // Plain black like the title of the main menu, a little see through so the paused level still shows at the edge of the pop up.
+    static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.95f);
+
+    /// <summary>The font of the pop up, the same Annie Use Your Telescope as the main menu. The built in font stands in when it is missing.</summary>
+    public Font MenuFont { get; private set; }
 
     public static PauseMenu Instance { get; private set; }
 
@@ -144,12 +148,21 @@ public class PauseMenu : MonoBehaviour
         // The pop up is a dark box in the middle, so the paused level stays visible around it.
         var panel = UiBuilder.MakePanel(overlay.transform, "Panel", new Vector2(640f, 540f), PanelColor).transform;
         var center = new Vector2(0.5f, 0.5f);
-        UiBuilder.MakeText(panel, "Title", 80, TextAnchor.MiddleCenter, center, new Vector2(0f, 180f)).text = "Paused";
+        MenuFont = Resources.Load<Font>(MainMenu.FontResource);
+        if (MenuFont == null)
+        {
+            Debug.LogWarning($"PauseMenu: no font at Resources/{MainMenu.FontResource}, so the pop up uses the built in font.", this);
+            MenuFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+        var title = UiBuilder.MakeText(panel, "Title", 96, TextAnchor.MiddleCenter, center, new Vector2(0f, 180f));
+        title.font = MenuFont;
+        title.text = "Paused";
 
-        Options = new OptionList();
-        Options.Add(panel, "Return", "Return", 56, center, new Vector2(0f, 40f), Resume);
-        Options.Add(panel, "MainMenu", "Main Menu", 56, center, new Vector2(0f, -60f), GoToMenu);
-        Options.Add(panel, "Exit", "Exit", 56, center, new Vector2(0f, -160f), Quit);
+        // The choices are white like the ones of the main menu, so the highlight is the bold face and the "> " in front.
+        Options = new OptionList { Font = MenuFont, Idle = Color.white };
+        Options.Add(panel, "Return", "Return", 64, center, new Vector2(0f, 40f), Resume);
+        Options.Add(panel, "MainMenu", "Main Menu", 64, center, new Vector2(0f, -60f), GoToMenu);
+        Options.Add(panel, "Exit", "Exit", 64, center, new Vector2(0f, -160f), Quit);
         overlay.SetActive(false);
     }
 }
