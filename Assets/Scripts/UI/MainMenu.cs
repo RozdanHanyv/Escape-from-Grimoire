@@ -19,7 +19,7 @@ public class MainMenu : MonoBehaviour
     public const string FontResource = "Fonts/AnnieUseYourTelescope-Regular";
 
     /// <summary>The name of the game as the title shows it.</summary>
-    public const string GameTitle = "Lost in Grimoire";
+    public const string GameTitle = "Escape from Grimoire";
 
     // The places of the design, as fractions of the screen from the bottom left, measured on the 1920 by 1080 frame of the design.
     // The choices line up on their right edge, like in the design.
