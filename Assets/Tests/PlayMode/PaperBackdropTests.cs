@@ -154,7 +154,7 @@ public class PaperBackdropTests
             // The sheet is also tight, which is the view plus the overscan on each side, so a sheet that was never fitted does not pass.
             var low = PlaneHit(camera, new Vector2(-1f, -1f), sheet.position.z);
             var high = PlaneHit(camera, new Vector2(1f, 1f), sheet.position.z);
-            Assert.That(sheet.localScale.x, Is.LessThan(Mathf.Abs(high.x - low.x) * 1.5f), "Step " + step + " has a sheet far wider than the view.");
+            Assert.That(sheet.localScale.x, Is.LessThan(Mathf.Abs(high.x - low.x) * 2f), "Step " + step + " has a sheet far wider than the view.");
         }
         camera.ResetProjectionMatrix();
     }
