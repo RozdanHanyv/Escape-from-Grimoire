@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// What the player achieved in each level, saved in the same store as the settings. A level is "cleared" once the player reached the exit with every page.
+// What the player achieved in each level, saved in the same store as the settings. A level is "cleared" once the player completed it at the exit. A level whose exit does not need every page, such as Level1, clears with some pages missing.
 // The best time is the shortest time of a cleared run, and the pages are the most that a run collected, so a half played run is kept.
 // Only a scene with a title in LevelCatalog is tracked, so LevelTest and the scene of a test never write here.
 public static class GameProgress
@@ -69,6 +69,7 @@ public static class GameProgress
     /// <summary>
     /// True when the player may start the level at this place of the list. The first level is always open, and every other level opens when the level before it is cleared.
     /// A null scene name is never locked, which is what a list of test names uses.
+    /// The record is kept under the name of the scene, so a renamed scene starts with no record and locks the level after it again.
     /// </summary>
     public static bool IsUnlocked(IReadOnlyList<string> scenesInOrder, int index)
     {

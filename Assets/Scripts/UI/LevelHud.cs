@@ -14,6 +14,7 @@ public class LevelHud : MonoBehaviour
     [SerializeField] float hintSeconds = 2.5f;
 
     Text pageText, titleText, timerText, centerText;
+    int shownTenth = -1;
     Image endDim, endPanel;
     Font font;
     GameObject endMenu;
@@ -59,7 +60,16 @@ public class LevelHud : MonoBehaviour
 
     void Update()
     {
-        if (showsTimer && LevelProgress.Instance != null) timerText.text = GameProgress.FormatTime(LevelProgress.Instance.Elapsed);
+        if (showsTimer && LevelProgress.Instance != null)
+        {
+            // The text changes ten times a second at most, so build the string only when the tenth changes.
+            int tenth = Mathf.FloorToInt(Mathf.Max(0f, LevelProgress.Instance.Elapsed) * 10f);
+            if (tenth != shownTenth)
+            {
+                shownTenth = tenth;
+                timerText.text = GameProgress.FormatTime(LevelProgress.Instance.Elapsed);
+            }
+        }
         // The hint is timed with unscaled time, because the clock stops when the level ends.
         if (centerText.text.Length > 0 && !endMenu.activeSelf && Time.unscaledTime > hintUntil) centerText.text = string.Empty;
     }
