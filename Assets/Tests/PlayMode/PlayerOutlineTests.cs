@@ -18,10 +18,15 @@ public class PlayerOutlineTests
         if (blockMaterial != null) Object.DestroyImmediate(blockMaterial);
         if (cameraObject != null) cameraObject.GetComponent<Camera>().targetTexture = null;
         if (target != null) { target.Release(); Object.DestroyImmediate(target); }
-        if (PaperBackdrop.Instance != null) PaperBackdrop.Instance.enabled = true;
         if (cameraObject != null) Object.DestroyImmediate(cameraObject);
         if (level != null) level.Destroy();
         level = null;
+        // The backdrop comes back after the camera is gone, so its Bind finds no camera and leaves the sheet off.
+        if (PaperBackdrop.Instance != null)
+        {
+            PaperBackdrop.Instance.enabled = true;
+            PaperBackdrop.Instance.Bind();
+        }
         if (PlayerOutline.Instance != null) PlayerOutline.Instance.Bind();
     }
 
@@ -181,8 +186,9 @@ public class PlayerOutlineTests
         Vector3 edge = camera.WorldToScreenPoint(new Vector3(body.min.x, body.center.y, body.center.z));
         int y = Mathf.RoundToInt(edge.y);
         int count = 0;
-        // The ring is 8 pixels thick on a 1080 pixel screen, so a strip 12 pixels wide holds all of it on any screen. The body is gray and the strip ends at its edge, so only the ring can be white.
-        for (int x = Mathf.FloorToInt(edge.x) - 12; x < Mathf.FloorToInt(edge.x) + 1; x++)
+        // The ring is 8 pixels thick on a 1080 pixel screen and grows with the height. The body is gray and the strip ends at its edge, so only the ring can be white.
+        int strip = Mathf.CeilToInt(8f * texture.height / 1080f) + 4;
+        for (int x = Mathf.FloorToInt(edge.x) - strip; x < Mathf.FloorToInt(edge.x) + 1; x++)
         {
             if (x < 0 || x >= texture.width) continue;
             var pixel = read.GetPixel(x, y);
@@ -217,17 +223,20 @@ public class PlayerOutlineTests
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = Color.black;
         // The silhouette texture has the size of the screen, so the level camera draws into a texture of that size and the two line up.
-        target = new RenderTexture(Screen.width, Screen.height, 24, RenderTextureFormat.ARGB32);
+        target = new RenderTexture(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height), 24, RenderTextureFormat.ARGB32);
         camera.targetTexture = target;
 
         yield return null;
         yield return null;
         yield return new WaitForEndOfFrame();
         int withoutBlock = CountWhiteLeftOfTheBody(target, camera, body.bounds);
-        Assert.Greater(withoutBlock, 0, "The ring is not drawn left of the body, so the test has nothing to hide. ");
+        Assert.Greater(withoutBlock, 0, "The ring is not drawn into the texture of the level camera, so the test has nothing to hide (a screen overlay is not drawn there either).");
 
-        var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-        blockMaterial = new Material(shader) { color = Color.red };
+        // An opaque shader that writes depth, so the cube hides the ring by depth and not by the order of drawing.
+        var shader = Shader.Find("Universal Render Pipeline/Unlit");
+        Assert.IsNotNull(shader, "The URP Unlit shader is missing.");
+        blockMaterial = new Material(shader);
+        blockMaterial.SetColor("_BaseColor", Color.red);
         blockObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
         Object.DestroyImmediate(blockObject.GetComponent<Collider>());
         blockObject.GetComponent<Renderer>().sharedMaterial = blockMaterial;
@@ -239,6 +248,13 @@ public class PlayerOutlineTests
         yield return new WaitForEndOfFrame();
         int withBlock = CountWhiteLeftOfTheBody(target, camera, body.bounds);
         Assert.AreEqual(0, withBlock, "The ring shows over a block that stands in front of the player.");
+
+        // The same cube one lane behind the player hides nothing, so the ring was hidden by the depth of the cube and not by its presence.
+        blockObject.transform.position += new Vector3(0f, 0f, 3f);
+        yield return null;
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        Assert.Greater(CountWhiteLeftOfTheBody(target, camera, body.bounds), 0, "The ring is gone when the block stands behind the player, so the block did not hide it by depth.");
     }
 
     // Runs the outline material over a 64 by 64 texture with an opaque 16 by 16 square in the middle and reads the row through its centre.
