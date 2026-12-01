@@ -34,7 +34,7 @@ public class AudioFeedback : MonoBehaviour
         { AudioCue.Jump, "Audio/cloth2" },
         { AudioCue.Land, "Audio/impactSoft_medium_000" },
         { AudioCue.Death, "Audio/impactPunch_medium_000" },
-        { AudioCue.Checkpoint, "Audio/handleCoins" },
+        { AudioCue.Checkpoint, "Audio/level_up_01" },
     };
 
     // A footstep rotates through these clips, so a run of steps does not repeat one sound.
