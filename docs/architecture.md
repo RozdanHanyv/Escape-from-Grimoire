@@ -23,6 +23,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a death, a respawn, a jump, a landing, a footstep, a page, a refused exit and the end of a level. |
 | `PlayerOutline` | Creates itself when play starts | Draws a white outline around the whole silhouette of the player, like a paper cut out. |
 | `PaperBackdrop` | Creates itself when play starts | Puts a sheet of graph paper behind the level in place of the sky. |
+| `PlayerShadow` | Creates itself when play starts | Draws a soft shadow on the ground under the feet of the player. |
 | `MusicPlayer` | Creates itself when play starts | Loops one music track in every scene, with a short fade-in. |
 | `SettingsMenu` | Creates itself when play starts | Shows the settings screen. No menu opens it for now. It sets the music volume, the effects volume, fullscreen and the camera shake. |
 
@@ -115,6 +116,16 @@ The offsets, the pitch, the field of view, the orthographic size and the shake v
 - The quad is on the Default layer, so the level camera draws it and the silhouette camera, which sees only the `Player` layer, does not. It has no collider and casts no shadow, and its material is in the transparent queue, so it draws after the blocks and the plants.
 - It shows only in a scene with a `DimensionCamera` and a `PlayerController`, so the main menu has none. It looks again after every scene load and unload, and it turns off when the level camera or the player is gone.
 - The texture follows the size of the screen and is made again when the window changes size.
+
+## The player shadow
+
+`PlayerShadow` draws a soft dark ellipse on the ground under the feet of the player, so the sprite does not float over the blocks. It is not a real shadow and no light makes it.
+
+- The shadow is a quad that faces the level camera, with the `EscapeFromGrimoire/PlayerShadow` shader (`Assets/Shaders`), which draws the ellipse without a texture. The material is `Assets/Shaders/Resources/PlayerShadow.mat`, and the runtime uses a copy of it.
+- Right before the level camera renders, a ray from the feet of the player looks down for the ground, up to 30 blocks. In the 3D view it looks only at the `World3D` colliders, and in the 2D view only at the flattened `Flat2D` colliders, so the shadow lies on the ground that the player really stands over. The quad is put at that height, under the player. With no ground below, the shadow is hidden.
+- The shadow is 1 block wide next to the ground and shrinks to 0.45 blocks, and fades from an alpha of 0.5 to 0.1, as the player rises to 8 blocks over the ground. Its height is 0.35 of its width.
+- The quad stands half a block in front of the lane of the player, which is the front face of the blocks of that lane. The depth test then hides it behind a block of a lane in front of it. It is drawn just before the transparent sprites, so the sprites of the player are over it.
+- The quad is on the Default layer with no collider and no shadow of its own. The silhouette camera of the outline sees only the `Player` layer, so it does not draw it. It shows only in a scene with a `DimensionCamera` and a player.
 
 ## The paper backdrop
 
