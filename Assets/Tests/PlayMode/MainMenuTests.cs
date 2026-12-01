@@ -11,22 +11,12 @@ using UnityEngine.UI;
 public class MainMenuTests
 {
     GameObject menuObject;
-    ISettingsStore previousStore;
-
-    // The list of the levels reads the saved progress, so each test starts with an empty store and puts the old one back.
-    [SetUp]
-    public void SetUp()
-    {
-        previousStore = GameSettings.Store;
-        GameSettings.Store = new MemorySettingsStore();
-    }
 
     [TearDown]
     public void TearDown()
     {
         if (menuObject != null) Object.DestroyImmediate(menuObject);
         Time.timeScale = 1f;
-        GameSettings.Store = previousStore;
     }
 
     MainMenu MakeMenu()
@@ -300,143 +290,13 @@ public class MainMenuTests
         }
     }
 
-    // Enter opens the list of the levels, and the list is made from the build list, so Level1 has to be in it.
+    // Enter has no level list behind it. It loads the first level straight away, which has to be a scene of the build list.
     [Test]
-    public void EnterOpensTheListAndLevel1IsInTheBuildList()
+    public void EnterLoadsLevel1AndLevel1IsInTheBuildList()
     {
         var menu = MakeMenu();
-        Assert.IsFalse(menu.IsLevelsOpen, "The list was open before Enter.");
-        menu.TitleOptions.Pick(MainMenu.EnterChoice);
-        Assert.IsTrue(menu.IsLevelsOpen, "Enter did not open the list of the levels.");
-        Assert.IsFalse(Child(menu, "TitleScreen").gameObject.activeSelf, "The title stayed on screen behind the list.");
-        Assert.AreEqual("Level1", menu.LevelScenes[0]);
-        Assert.IsTrue(Application.CanStreamedLevelBeLoaded("Level1"), "Level1 is not in the build list, so the first row would do nothing.");
-    }
-
-    [Test]
-    public void TheListHasARowForEachLevelOfTheBuildListAndThenBack()
-    {
-        var menu = MakeMenu();
-        menu.OpenLevels();
-        CollectionAssert.AreEqual(LevelCatalog.Scenes(), menu.LevelScenes);
-        Assert.AreEqual(menu.LevelScenes.Count + 1, menu.LevelOptions.Count);
-        Assert.AreEqual("Back", menu.LevelOptions.Labels[menu.LevelOptions.Count - 1]);
-        for (int i = 0; i < menu.LevelScenes.Count; i++)
-            StringAssert.Contains(LevelCatalog.ListName(menu.LevelScenes[i]), menu.LevelOptions.Labels[i]);
-    }
-
-    [Test]
-    public void OnlyTheFirstLevelIsOpenBeforeAnythingIsCleared()
-    {
-        var menu = MakeMenu();
-        menu.OpenLevels();
-        Assert.IsTrue(menu.LevelOptions.IsEnabled(0), "Level 1 is locked.");
-        StringAssert.DoesNotContain("Locked", menu.LevelOptions.Labels[0]);
-        for (int i = 1; i < menu.LevelScenes.Count; i++)
-        {
-            Assert.IsFalse(menu.LevelOptions.IsEnabled(i), menu.LevelScenes[i] + " is open before the level before it is cleared.");
-            StringAssert.Contains("Locked", menu.LevelOptions.Labels[i]);
-        }
-        Assert.IsTrue(menu.LevelOptions.IsEnabled(menu.LevelOptions.Count - 1), "Back is greyed out.");
-    }
-
-    [Test]
-    public void ClearingALevelOpensTheNextOneAndTheListShowsTheResult()
-    {
-        var menu = MakeMenu();
-        menu.OpenLevels();
-        Assert.IsFalse(menu.LevelOptions.IsEnabled(1));
-        GameProgress.RecordCompletion("Level1", 65.3f, 3, 5);
-        menu.CloseLevels();
-        menu.OpenLevels();
-        Assert.IsTrue(menu.LevelOptions.IsEnabled(1), "Clearing Level 1 did not open Level 2.");
-        Assert.IsFalse(menu.LevelOptions.IsEnabled(2), "Clearing Level 1 also opened Level 3.");
-        StringAssert.Contains("Cleared 3/5 pages", menu.LevelOptions.Labels[0]);
-        StringAssert.Contains("1:05.3", menu.LevelOptions.Labels[0]);
-    }
-
-    [Test]
-    public void OpeningTheListAgainDoesNotStackRows()
-    {
-        var menu = MakeMenu();
-        menu.OpenLevels();
-        int count = menu.LevelOptions.Count;
-        menu.CloseLevels();
-        menu.OpenLevels();
-        Assert.AreEqual(count, menu.LevelOptions.Count);
-        int live = 0;
-        foreach (var text in menu.GetComponentsInChildren<Text>(false))
-            if (text.name == "Back" && text.transform.IsChildOf(Child(menu, "LevelsScreen"))) live++;
-        Assert.AreEqual(1, live, "An old row stayed active under the new ones.");
-    }
-
-    [Test]
-    public void ALockedLevelDoesNotLoadAndBackReturnsToTheTitle()
-    {
-        var menu = MakeMenu();
-        menu.OpenLevels();
-        string before = SceneManager.GetActiveScene().name;
-        Assert.IsFalse(menu.LoadLevel("Level2"), "A locked level started to load.");
-        Assert.IsFalse(menu.LoadLevel("MainMenu"), "A scene that is not in the list started to load.");
-        menu.LevelOptions.Pick(1);
-        Assert.AreEqual(before, SceneManager.GetActiveScene().name, "A locked level was loaded.");
-        menu.LevelOptions.Pick(menu.LevelOptions.Count - 1);
-        Assert.IsFalse(menu.IsLevelsOpen, "Back did not leave the list.");
-        Assert.IsTrue(Child(menu, "TitleScreen").gameObject.activeSelf, "Back did not show the title.");
-    }
-
-    [UnityTest]
-    public IEnumerator TheRowsIgnoreAClickRightAfterTheListOpens()
-    {
-        var menu = MakeMenu();
-        menu.OpenLevels();
-        Assert.IsFalse(menu.LevelRowsAcceptClicks, "The rows take a click on the frame that the list opens.");
-        yield return new WaitForSecondsRealtime(0.3f);
-        Assert.IsTrue(menu.LevelRowsAcceptClicks, "The rows never take a click.");
-    }
-
-    // The rows start under the name, stay apart and stay above Back, whatever the width. A ninth level that does not fit makes this fail.
-    [Test]
-    public void TheRowsSitUnderTheNameAndAboveBack()
-    {
-        var menu = MakeMenu();
-        menu.OpenLevels();
-        float screen = 1080f;
-        float nameBottom = (menu.Title.rectTransform.anchorMin.y * screen) - menu.Title.fontSize * 0.55f;
-        int back = menu.LevelOptions.Count - 1;
-        for (int i = 0; i < back; i++)
-        {
-            var row = menu.LevelOptions.TextAt(i);
-            float top = row.rectTransform.anchorMin.y * screen + row.fontSize * 0.6f;
-            float bottom = row.rectTransform.anchorMin.y * screen - row.fontSize * 0.6f;
-            Assert.Less(top, nameBottom, row.name + " reaches the name of the list.");
-            var below = menu.LevelOptions.TextAt(i + 1);
-            float belowTop = below.rectTransform.anchorMin.y * screen + below.fontSize * 0.6f;
-            Assert.Greater(bottom, belowTop, row.name + " touches the row under it.");
-        }
-        Assert.Greater(menu.LevelOptions.TextAt(back).rectTransform.anchorMin.y, 0.03f, "Back is off the bottom of the screen.");
-    }
-
-    // The list wears the look of the title: a black screen, the name at the top left in the same size, and white choices on the right edge.
-    [Test]
-    public void TheListHasTheLookOfTheTitle()
-    {
-        var menu = MakeMenu();
-        menu.OpenLevels();
-        Assert.AreEqual(Color.black, Child(menu, "LevelsScreen/Dim").GetComponent<Image>().color);
-        var header = Child(menu, "LevelsScreen/Title").GetComponent<Text>();
-        Assert.AreEqual("Levels", header.text);
-        Assert.AreEqual(menu.Title.fontSize, header.fontSize);
-        Assert.AreEqual(menu.Title.rectTransform.anchorMin, header.rectTransform.anchorMin, "The name is not at the place of the title.");
-        for (int i = 0; i < menu.LevelOptions.Count; i++)
-        {
-            var text = menu.LevelOptions.TextAt(i);
-            Assert.AreSame(menu.MenuFont, text.font, text.name + " uses another font.");
-            Assert.AreEqual(TextAnchor.MiddleRight, text.alignment, text.name + " is not right aligned.");
-            Assert.AreEqual(menu.TitleOptions.TextAt(0).rectTransform.anchorMin.x, text.rectTransform.anchorMin.x, 0.0001f, text.name + " is off the right edge of the choices.");
-        }
-        for (int i = 1; i < menu.LevelOptions.Count; i++)
-            Assert.Less(menu.LevelOptions.TextAt(i).rectTransform.anchorMin.y, menu.LevelOptions.TextAt(i - 1).rectTransform.anchorMin.y, "The rows are not in order from the top.");
+        Assert.AreEqual("Level1", menu.FirstLevel);
+        Assert.IsTrue(Application.CanStreamedLevelBeLoaded(menu.FirstLevel), "Level1 is not in the build list, so Enter would do nothing.");
     }
 
     [Test]

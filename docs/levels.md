@@ -1,10 +1,10 @@
 # Levels
 
-This page lists the level scenes and the limits to design them by. The scenes are in `Assets/Scenes` and are in the build list of `ProjectSettings/EditorBuildSettings.asset`. Enter on the main menu opens the list of the levels. The list shows the scenes that have a title in `LevelCatalog`, in the order of the build list. Level 1 is always open, and every other level opens when the level before it is cleared.
+This page lists the level scenes and the limits to design them by. The scenes are in `Assets/Scenes` and are in the build list of `ProjectSettings/EditorBuildSettings.asset`. Enter on the main menu loads Level1. There is no level list, so the other levels are reached only through Next level on the end screen of the level before them, or from the editor.
 
 | Scene | What it is |
 | --- | --- |
-| `MainMenu` | The title screen. Enter opens the list of the levels, and a level of the list loads when the level before it is cleared. The end screen of a level offers Next level, which loads the level after it in the list. |
+| `MainMenu` | The title screen. Enter loads `Level1`. The end screen of a level offers Next level, which loads the level after it in the list. |
 | `LevelTest` | A small test level with one of each object. The play mode tests of the scene use it. |
 | `Level1` | The first real level, about 140 blocks long on 13 lanes, made by FhmiSddq. Its maze and its start and checkpoint platforms reach down to y -3, see the section on blocks. |
 | `Level2` | "Gate Hall", about 100 blocks long on 5 lanes, with 5 pages. It teaches the lane wall, the 2D bridge, the 3D pedestal, the stair that exists only in 2D and the spike field. |
