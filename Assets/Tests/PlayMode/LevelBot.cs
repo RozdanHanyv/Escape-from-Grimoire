@@ -116,12 +116,29 @@ sealed class LevelBot
     }
 
     /// <summary>Climbs onto a 3D pedestal one block high and jumps from its top. It starts from the floor in front of the pedestal.</summary>
-    public IEnumerator UsePedestal(float pedestalCenterX, float laneZ)
+    public IEnumerator UsePedestal(float pedestalCenterX, float laneZ, int pagesAfter = 1)
     {
         float toLane = Position.z > laneZ ? -1f : 1f;
         yield return Walk(new Vector2(0f, toLane), 3f, () => Mathf.Abs(Position.z - laneZ) <= 0.1f || (toLane < 0f ? Position.z <= laneZ : Position.z >= laneZ));
         yield return Walk(Vector2.right, 6f, () => Position.x >= pedestalCenterX - 1.1f);
         yield return Walk(Vector2.right, 2f, () => Position.x >= pedestalCenterX - 0.1f, 0.6f);
-        yield return Walk(Vector2.zero, 3f, () => Progress.Collected >= 1, 0.6f);
+        yield return Walk(Vector2.zero, 3f, () => Progress.Collected >= pagesAfter, 0.6f);
+    }
+
+    /// <summary>Walks right until x, then checks that the player got there and did not fall or touch a hazard. A Walk that runs out of time is silent,
+    /// so without this check a stalled player would only fail later at an unrelated page.</summary>
+    public IEnumerator ReachX(float x, string where, float seconds)
+    {
+        yield return Walk(Vector2.right, seconds, () => Position.x >= x || Respawns > 0);
+        NUnit.Framework.Assert.AreEqual(0, Respawns, "The player fell or was hit on the way to the " + where + ".");
+        NUnit.Framework.Assert.That(Position.x, NUnit.Framework.Is.GreaterThanOrEqualTo(x - 0.05f), "The player stopped at x " + Position.x + " before the " + where + ".");
+    }
+
+    /// <summary>Walks sideways in Z to a lane and stops within 0.1 of its middle. A weave field leaves a gap of only 0.2 between the capsule and the next lane.</summary>
+    public IEnumerator ToLane(float laneZ)
+    {
+        float direction = Position.z > laneZ ? -1f : 1f;
+        yield return Walk(new Vector2(0f, direction), 3f, () => direction < 0f ? Position.z <= laneZ + 0.1f : Position.z >= laneZ - 0.1f);
+        NUnit.Framework.Assert.That(Position.z, NUnit.Framework.Is.EqualTo(laneZ).Within(0.15f), "The player did not stop in lane " + laneZ + ".");
     }
 }
