@@ -75,6 +75,7 @@ public class MainMenu : MonoBehaviour
     {
         "Made by the " + GameTitle + " team",
         "Dafid Rosydan Hanif - 245150200111029",
+        "Muhammad Rasya Adi Respati - 245150207111026",
         "Syafa Hadyan Rasendriya - 245150207111047",
         "Muhammad Fahmi Siddiq Aqsha - 245150200111030",
         "",
