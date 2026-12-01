@@ -73,7 +73,9 @@ public class SkyboxTests
         // The menu has no player, so it loads on its own and not through LevelBot.
         var load = SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
         while (!load.isDone) yield return null;
-        var menu = SceneManager.GetSceneByName("MainMenu");
+        // The scene just loaded is the last one. A name lookup would find an earlier MainMenu that another test left loaded, such as the pause menu tests do.
+        var menu = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+        Assert.AreEqual("MainMenu", menu.name);
         var runner = SceneManager.GetActiveScene();
         SceneManager.SetActiveScene(menu);
         var skyName = RenderSettings.skybox != null ? RenderSettings.skybox.name : null;
