@@ -120,10 +120,11 @@ public class LevelTwoTests
     }
 
     [UnityTest]
-    public IEnumerator TheSpikeFieldCannotBeCrossedIn3D()
+    public IEnumerator TheSpikeFieldCannotBeCrossedIn3DInItsLane()
     {
         yield return bot.Load(Scene);
-        yield return bot.Place(new Vector3(62.5f, 1.05f, 2f), flat: false);
+        // The spikes stand in lane 0 and kill in 3D only there, so the player walks in that lane. Another lane walks past them, see HazardLaneTests.
+        yield return bot.Place(new Vector3(62.5f, 1.05f, 0f), flat: false);
         yield return bot.Walk(Vector2.right, 6f, () => bot.Respawns > 0 || bot.Position.x > 75f, 0.55f);
         Assert.Greater(bot.Respawns, 0, "The player crossed 7 spikes by jumping.");
     }

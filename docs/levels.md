@@ -29,6 +29,7 @@ These numbers come from the `Player` prefab (`jumpHeight` 1.2, `moveSpeed` 5, `g
 - A stair whose steps sit in lanes that are 4 apart is climbed in 2D, where every lane is flattened, and not in 3D, where the sideways jump between two steps is longer than the player can make.
 - A flat ledge in a lane 4 apart (a gap of 3 blocks across the lanes) can still be jumped in 3D, so a platform that must be reached only in 2D also needs its floor in the other lanes to end at least 4 blocks before it. Level4 does that for its ferries and its lift.
 - A field of hazards wider than the jump forces the player over a `Gate2D` bridge that sits above it.
+- A hazard kills in 3D only in the lane of its red block, so a player can step to another lane and walk past it. In 2D it kills at any depth. A field of hazards that must stay an obstacle in 3D needs a hazard in every lane that has a floor.
 - A trigger on the Default layer, such as a hazard, a checkpoint or the exit, works in both views. Its Z size has to cover all the lanes of the level. The default `Checkpoint` and `ExitPortal` cover 5 lanes from a root at Z 0, and the default `Hazard` trigger is 10 blocks deep, so a wider level needs them resized.
 
 ## Building a level
