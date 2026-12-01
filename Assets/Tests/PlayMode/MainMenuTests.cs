@@ -34,7 +34,68 @@ public class MainMenuTests
     public void TheMenuBuildsItsTitle()
     {
         var menu = MakeMenu();
-        Assert.AreEqual("Escape from Grimoire", menu.Title.text);
+        Assert.AreEqual("Lost in Grimoire", menu.Title.text);
+    }
+
+    [Test]
+    public void EveryTextOfTheMenuUsesTheAnnieUseYourTelescopeFont()
+    {
+        var menu = MakeMenu();
+        Assert.IsNotNull(menu.MenuFont);
+        StringAssert.Contains("Annie", menu.MenuFont.name, "The font in Resources was not found, so the menu fell back to the built in font.");
+        foreach (var text in menu.GetComponentsInChildren<Text>(true))
+            Assert.AreSame(menu.MenuFont, text.font, text.name + " uses another font.");
+    }
+
+    // The design: a black screen, the name at the top left above the picture, and the choices lined up on their right edge on the right.
+    [Test]
+    public void TheTitleFollowsTheDesign()
+    {
+        var menu = MakeMenu();
+        Assert.AreEqual(Color.black, Child(menu, "TitleScreen/Dim").GetComponent<Image>().color, "The title screen is not plain black.");
+
+        var title = menu.Title.rectTransform;
+        var art = (RectTransform)Child(menu, "TitleScreen/Art");
+        Assert.AreEqual(TextAnchor.MiddleLeft, menu.Title.alignment);
+        Assert.That(title.anchorMin.y, Is.GreaterThan(art.anchorMax.y), "The name is not above the picture.");
+        Assert.That(title.anchorMin.x, Is.LessThan(art.anchorMax.x), "The name does not start over the picture, at the left.");
+
+        float rightEdge = -1f;
+        float lastY = float.MaxValue;
+        foreach (var name in new[] { "Enter", "Credit", "Exit" })
+        {
+            var choice = Child(menu, "TitleScreen/" + name).GetComponent<Text>();
+            Assert.AreEqual(TextAnchor.MiddleRight, choice.alignment, name + " is not right aligned.");
+            Assert.AreEqual(1f, choice.rectTransform.pivot.x, name + " does not line up on its right edge.");
+            if (rightEdge < 0f) rightEdge = choice.rectTransform.anchorMin.x;
+            Assert.AreEqual(rightEdge, choice.rectTransform.anchorMin.x, 1e-4f, name + " is not in line with the other choices.");
+            Assert.Less(choice.rectTransform.anchorMin.y, lastY, name + " is not below the choice before it.");
+            lastY = choice.rectTransform.anchorMin.y;
+            Assert.AreEqual(Color.white, choice.color, name + " is not white like in the design.");
+        }
+    }
+
+    // The real scene holds the picture of the design in the titleArt field, so the placeholder does not show.
+    [UnityTest]
+    public IEnumerator TheMainMenuSceneShowsTheTitleArt()
+    {
+        var load = SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
+        while (!load.isDone) yield return null;
+        var scene = SceneManager.GetSceneByName("MainMenu");
+        MainMenu menu = null;
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            menu = root.GetComponentInChildren<MainMenu>();
+            if (menu != null) break;
+        }
+        var sprite = menu != null ? menu.Art.sprite : null;
+        bool placeholder = menu != null && Child(menu, "TitleScreen/Art/Placeholder").gameObject.activeSelf;
+        var unload = SceneManager.UnloadSceneAsync(scene);
+        while (!unload.isDone) yield return null;
+        Assert.IsNotNull(menu, "The MainMenu scene has no MainMenu component.");
+        Assert.IsNotNull(sprite, "The MainMenu scene has no title art.");
+        Assert.AreEqual("MainMenuArt", sprite.texture.name);
+        Assert.IsFalse(placeholder, "The placeholder shows over the title art.");
     }
 
     // The title text is light and the painted sky behind it is bright, so a tint sits between them.
@@ -153,7 +214,7 @@ public class MainMenuTests
         var menu = MakeMenu();
         var all = new System.Text.StringBuilder();
         foreach (var text in Child(menu, "CreditsScreen").GetComponentsInChildren<Text>(true)) all.AppendLine(text.text);
-        foreach (string needle in new[] { "FIVE DUCK GAMES", "Kenney", "Quantum Mana Studio", "MAKOOTO" })
+        foreach (string needle in new[] { "FIVE DUCK GAMES", "Kenney", "Quantum Mana Studio", "MAKOOTO", "CrayonCraft", "Kimberly Geswein" })
             StringAssert.Contains(needle, all.ToString(), "The credits do not name " + needle);
     }
 
