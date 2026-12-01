@@ -237,6 +237,7 @@ public class MainMenuTests
             Assert.IsNotNull(panel, "The credits have no dark panel behind the text.");
             var color = panel.GetComponent<Image>().color;
             Assert.Less(color.r + color.g + color.b, 0.6f, "The panel is not dark, so the white text loses contrast.");
+            Assert.GreaterOrEqual(color.a, 0.9f, "The panel is see through, so the paper lowers the contrast of the white text.");
             var size = ((RectTransform)panel).sizeDelta;
             Assert.Less(size.x, 1920f, "The panel covers the whole width, so no paper shows.");
             Assert.Less(size.y, 1080f, "The panel covers the whole height, so no paper shows.");
@@ -248,7 +249,7 @@ public class MainMenuTests
         {
             Object.DestroyImmediate(menuObject);
             Object.DestroyImmediate(cameraObject);
-            PaperBackdrop.Instance.Bind();
+            if (PaperBackdrop.Instance != null) PaperBackdrop.Instance.Bind();
         }
     }
 
