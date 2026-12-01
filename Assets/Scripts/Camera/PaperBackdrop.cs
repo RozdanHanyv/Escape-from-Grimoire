@@ -107,20 +107,26 @@ public class PaperBackdrop : MonoBehaviour
     }
 
     /// <summary>
-    /// Moves and sizes the sheet to cover what the level camera sees at Depth, with Overscan on each side. It casts the rays of the four corners
-    /// of the view through the projection of the camera, so it also fits the blended projection of the switch between 2D and 3D. A test calls it directly.
+    /// Moves and sizes the sheet to cover what the level camera sees at Depth, with Overscan on each side. For each corner of the view it solves
+    /// which point of the plane at Depth the projection of the camera puts on that corner. This uses the matrices of the camera and no ray, so it is exact
+    /// for the blended projection of the switch between 2D and 3D, where the view rays no longer start from one point. A test calls it directly.
     /// </summary>
     public void Fit()
     {
         if (ViewCamera == null) return;
+        var viewProjection = ViewCamera.projectionMatrix * ViewCamera.worldToCameraMatrix;
+        Vector4 row0 = viewProjection.GetRow(0), row1 = viewProjection.GetRow(1), row3 = viewProjection.GetRow(3);
         var min = new Vector2(float.MaxValue, float.MaxValue);
         var max = new Vector2(float.MinValue, float.MinValue);
-        foreach (var corner in new[] { new Vector3(0f, 0f), new Vector3(1f, 0f), new Vector3(0f, 1f), new Vector3(1f, 1f) })
+        foreach (var corner in new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(-1f, 1f), new Vector2(1f, 1f) })
         {
-            var ray = ViewCamera.ViewportPointToRay(corner);
-            // The camera looks along +Z and never yaws, so every ray of the view reaches the sheet. A ray that does not would leave the sheet as it was.
-            if (ray.direction.z <= 1e-4f) return;
-            var hit = ray.GetPoint((Depth - ray.origin.z) / ray.direction.z);
+            // A point (X, Y, Depth) lands on the corner (cx, cy) when clip.x = cx * clip.w and clip.y = cy * clip.w. That is two linear equations in X and Y.
+            Vector4 a = row0 - corner.x * row3, b = row1 - corner.y * row3;
+            float determinant = a.x * b.y - a.y * b.x;
+            // A zero determinant means the plane is edge on to the view, which a level camera never is. The sheet then stays as it was.
+            if (Mathf.Abs(determinant) < 1e-6f) return;
+            float ra = -(a.z * Depth + a.w), rb = -(b.z * Depth + b.w);
+            var hit = new Vector2((ra * b.y - a.y * rb) / determinant, (a.x * rb - ra * b.x) / determinant);
             min = Vector2.Min(min, hit);
             max = Vector2.Max(max, hit);
         }
