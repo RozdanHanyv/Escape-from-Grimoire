@@ -102,15 +102,18 @@ public class DimensionGate : MonoBehaviour
         Vector3 min = bounds.min - Vector3.one * OutlineInflate, max = bounds.max + Vector3.one * OutlineInflate;
         min.y = bounds.min.y + OutlineInflate;
         Vector3 C(int x, int y, int z) => new Vector3(x == 0 ? min.x : max.x, y == 0 ? min.y : max.y, z == 0 ? min.z : max.z);
-        // A cube has eight corners where an odd number of edges meet, so one stroke cannot cover it. Four strokes with no turn back on
-        // themselves do, and a line that turns back leaves a spike at the corner. The first stroke goes round the bottom, up one
-        // upright and round the top, and the other three uprights are single segments.
+        // The 2D camera looks straight along Z, so an edge along Z is a point on the screen, and a stroke that joins it to another edge would
+        // turn back on itself there and leave a spike. So the front and the back are two closed loops and the four edges along Z are single segments.
+        var front = new[] { C(0,0,0), C(1,0,0), C(1,1,0), C(0,1,0) };
+        var back = new[] { C(0,0,1), C(1,0,1), C(1,1,1), C(0,1,1) };
         var strokes = new[]
         {
-            new[] { C(0,0,0), C(1,0,0), C(1,0,1), C(0,0,1), C(0,0,0), C(0,1,0), C(1,1,0), C(1,1,1), C(0,1,1), C(0,1,0) },
-            new[] { C(1,0,0), C(1,1,0) },
-            new[] { C(1,0,1), C(1,1,1) },
-            new[] { C(0,0,1), C(0,1,1) },
+            front,
+            back,
+            new[] { C(0,0,0), C(0,0,1) },
+            new[] { C(1,0,0), C(1,0,1) },
+            new[] { C(1,1,0), C(1,1,1) },
+            new[] { C(0,1,0), C(0,1,1) },
         };
         outline = new LineRenderer[strokes.Length];
         for (int i = 0; i < strokes.Length; i++)
@@ -119,6 +122,7 @@ public class DimensionGate : MonoBehaviour
             part.transform.SetParent(holder.transform, false);
             var line = part.AddComponent<LineRenderer>();
             line.useWorldSpace = true;
+            line.loop = i < 2;
             line.widthMultiplier = OutlineWidth;
             line.numCornerVertices = 2;
             line.numCapVertices = 2;
