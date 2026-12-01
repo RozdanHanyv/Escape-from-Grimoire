@@ -297,6 +297,9 @@ public class MainMenuTests
         var menu = MakeMenu();
         Assert.AreEqual("Level1", menu.FirstLevel);
         Assert.IsTrue(Application.CanStreamedLevelBeLoaded(menu.FirstLevel), "Level1 is not in the build list, so Enter would do nothing.");
+        // The game plays Level 1 only, so the menu has the three choices and no screen that lists levels.
+        Assert.AreEqual(3, menu.TitleOptions.Count);
+        Assert.IsNull(Child(menu, "LevelsScreen"), "The menu has a level list again.");
     }
 
     [Test]

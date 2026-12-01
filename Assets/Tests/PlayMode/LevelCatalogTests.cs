@@ -35,7 +35,7 @@ public class LevelCatalogTests
         Assert.AreEqual("Level 99", LevelCatalog.ListName("Level99"));
     }
 
-    // A new level in the build list must get a title in LevelCatalog, so the list never shows a bare number by mistake.
+    // A new level in the build list must get a title in LevelCatalog, so the corner of the level never shows a bare number by mistake.
     [Test]
     public void EveryLevelOfTheBuildListHasATitle()
     {
