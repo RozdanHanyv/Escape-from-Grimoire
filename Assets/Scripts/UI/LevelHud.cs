@@ -11,15 +11,23 @@ public class LevelHud : MonoBehaviour
     [SerializeField] float hintSeconds = 2.5f;
 
     Text pageText, centerText, restartText;
+    Image endDim;
+    float completedAt = float.PositiveInfinity;
     float hintUntil = float.NegativeInfinity;
 
     const int UseActiveScene = -2;
+
+    // Keys are ignored for this long after the level ends, so a key that was held at the exit (the jump button of a gamepad is the same as the next level button) does not skip the end screen.
+    const float InputDelay = 0.4f;
 
     /// <summary>The build index of the level that this HUD belongs to. It is the active scene unless it is set before the level ends. A test sets it.</summary>
     public int CurrentBuildIndex { get; set; } = UseActiveScene;
 
     /// <summary>The build index that Enter loads on the end screen, or -1 when this is the last level.</summary>
     public int NextLevelBuildIndex { get; private set; } = -1;
+
+    /// <summary>True when the dark tint behind the end screen shows.</summary>
+    public bool EndDimShows => endDim.enabled;
 
     /// <summary>The text of the end screen under the message, empty before the level ends.</summary>
     public string EndScreenText => restartText.text;
@@ -46,6 +54,7 @@ public class LevelHud : MonoBehaviour
         if (centerText.text.Length > 0 && !restartText.enabled && Time.unscaledTime > hintUntil) centerText.text = string.Empty;
 
         if (LevelProgress.Instance == null || !LevelProgress.Instance.IsComplete) return;
+        if (Time.unscaledTime - completedAt < InputDelay) return;
         if (RestartPressed()) Restart();
         else if (NextLevelBuildIndex >= 0 && NextPressed()) Load(NextLevelBuildIndex);
         else if (MenuAvailable && MenuPressed()) Load(PauseMenu.MenuScene);
@@ -65,6 +74,8 @@ public class LevelHud : MonoBehaviour
     void OnCompleted()
     {
         centerText.text = "You escaped";
+        completedAt = Time.unscaledTime;
+        endDim.enabled = true;
         int current = CurrentBuildIndex == UseActiveScene ? SceneManager.GetActiveScene().buildIndex : CurrentBuildIndex;
         NextLevelBuildIndex = MainMenu.FindNextLevel(current);
         var lines = new System.Collections.Generic.List<string> { "R or Start to play again" };
@@ -118,6 +129,9 @@ public class LevelHud : MonoBehaviour
     {
         var canvas = UiBuilder.MakeCanvas(transform, "LevelHudCanvas");
         var canvasObject = canvas.gameObject;
+        // A dark tint behind the end screen, so the white text reads over any level background. It is the first child, so the texts draw above it.
+        endDim = UiBuilder.MakeDim(canvasObject.transform, "EndDim", new Color(0f, 0f, 0f, 0.6f));
+        endDim.enabled = false;
         pageText = UiBuilder.MakeText(canvasObject.transform, "PageCount", 40, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -30f));
         pageText.text = string.Empty;
         centerText = UiBuilder.MakeText(canvasObject.transform, "Message", 72, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f));

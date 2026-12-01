@@ -234,13 +234,15 @@ public class PageAndExitTests
         Assert.AreEqual(-1, hud.NextLevelBuildIndex);
         StringAssert.DoesNotContain("next level", hud.EndScreenText);
         StringAssert.Contains("R or Start to play again", hud.EndScreenText);
+        StringAssert.Contains("M or the East button for the main menu", hud.EndScreenText);
     }
 
+    [TestCase(-1, -1)]
     [TestCase(0, 2)]
     [TestCase(1, 2)]
     [TestCase(2, 3)]
     [TestCase(3, 4)]
-    public void TheNextLevelSkipsTheMenuAndTheTestScene(int from, int expected)
+    public void TheNextLevelSkipsTheTestSceneAndAScenePastTheListHasNone(int from, int expected)
     {
         Assert.AreEqual("MainMenu", System.IO.Path.GetFileNameWithoutExtension(UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(0)));
         Assert.AreEqual("LevelTest", System.IO.Path.GetFileNameWithoutExtension(UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(1)));
@@ -251,5 +253,29 @@ public class PageAndExitTests
     public void ThereIsNoLevelAfterTheLastScene()
     {
         Assert.AreEqual(-1, MainMenu.FindNextLevel(UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings));
+    }
+
+    [UnityTest]
+    public IEnumerator AKeyHeldAtTheExitDoesNotSkipTheEndScreen()
+    {
+        var keyboard = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        try
+        {
+            yield return EndLevelAt(2);
+            Assert.AreEqual(3, hud.NextLevelBuildIndex);
+            int sceneBefore = UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex;
+            Assert.IsTrue(hud.EndDimShows, "The end screen has no dark tint behind its text.");
+            // Enter pressed in the frames right after the level ended must not load the next level.
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Enter));
+            yield return null;
+            yield return null;
+            Assert.AreEqual(sceneBefore, UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex, "A key held at the exit loaded the next level.");
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return null;
+        }
+        finally
+        {
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(keyboard);
+        }
     }
 }
