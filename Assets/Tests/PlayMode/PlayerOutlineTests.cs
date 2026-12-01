@@ -7,10 +7,18 @@ public class PlayerOutlineTests
 {
     GameObject cameraObject;
     TestLevel level;
+    RenderTexture target;
+    GameObject blockObject;
+    Material blockMaterial;
 
     [TearDown]
     public void TearDown()
     {
+        if (blockObject != null) Object.DestroyImmediate(blockObject);
+        if (blockMaterial != null) Object.DestroyImmediate(blockMaterial);
+        if (cameraObject != null) cameraObject.GetComponent<Camera>().targetTexture = null;
+        if (target != null) { target.Release(); Object.DestroyImmediate(target); }
+        if (PaperBackdrop.Instance != null) PaperBackdrop.Instance.enabled = true;
         if (cameraObject != null) Object.DestroyImmediate(cameraObject);
         if (level != null) level.Destroy();
         level = null;
@@ -158,6 +166,79 @@ public class PlayerOutlineTests
         Assert.That(Quaternion.Angle(camera.transform.rotation, copy.transform.rotation), Is.LessThan(0.01f));
         for (int i = 0; i < 16; i++)
             Assert.AreEqual(blended[i], copy.projectionMatrix[i], 1e-5f, "The projection differs at element " + i);
+    }
+
+    // Counts the pixels that are plain white in a strip just left of the body, on the row through the middle of the body.
+    // The background is black and the block is red, so only the ring can be white there.
+    static int CountWhiteLeftOfTheBody(RenderTexture texture, Camera camera, Bounds body)
+    {
+        var read = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false);
+        var previous = RenderTexture.active;
+        RenderTexture.active = texture;
+        read.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
+        read.Apply();
+        RenderTexture.active = previous;
+        Vector3 edge = camera.WorldToScreenPoint(new Vector3(body.min.x, body.center.y, body.center.z));
+        int y = Mathf.RoundToInt(edge.y);
+        int count = 0;
+        // The ring is 8 pixels thick on a 1080 pixel screen, so a strip 12 pixels wide holds all of it on any screen. The body is gray and the strip ends at its edge, so only the ring can be white.
+        for (int x = Mathf.FloorToInt(edge.x) - 12; x < Mathf.FloorToInt(edge.x) + 1; x++)
+        {
+            if (x < 0 || x >= texture.width) continue;
+            var pixel = read.GetPixel(x, y);
+            if (pixel.r > 0.9f && pixel.g > 0.9f && pixel.b > 0.9f) count++;
+        }
+        Object.DestroyImmediate(read);
+        return count;
+    }
+
+    // A block in front of the player hides the ring behind it, because the ring is a quad in the world and not an overlay on the screen.
+    // The same view without the block shows the ring, so the test cannot pass because the ring was never drawn.
+    [UnityTest]
+    public IEnumerator ABlockInFrontOfThePlayerHidesTheRingBehindIt()
+    {
+        var camera = MakeLevelCamera();
+        var body = MakePlayer();
+        var outline = PlayerOutline.Instance;
+        outline.Bind();
+        yield return null;
+
+        // The paper sheet and the follow camera would change the colors and the view, so both stand still for this test.
+        if (PaperBackdrop.Instance != null)
+        {
+            PaperBackdrop.Instance.enabled = false;
+            PaperBackdrop.Instance.Sheet.enabled = false;
+        }
+        camera.GetComponent<DimensionCamera>().enabled = false;
+        camera.ResetProjectionMatrix();
+        camera.orthographic = true;
+        camera.orthographicSize = 4f;
+        camera.transform.SetPositionAndRotation(new Vector3(2.5f, 2f, -10f), Quaternion.identity);
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = Color.black;
+        // The silhouette texture has the size of the screen, so the level camera draws into a texture of that size and the two line up.
+        target = new RenderTexture(Screen.width, Screen.height, 24, RenderTextureFormat.ARGB32);
+        camera.targetTexture = target;
+
+        yield return null;
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        int withoutBlock = CountWhiteLeftOfTheBody(target, camera, body.bounds);
+        Assert.Greater(withoutBlock, 0, "The ring is not drawn left of the body, so the test has nothing to hide. ");
+
+        var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+        blockMaterial = new Material(shader) { color = Color.red };
+        blockObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(blockObject.GetComponent<Collider>());
+        blockObject.GetComponent<Renderer>().sharedMaterial = blockMaterial;
+        // One unit wide and one lane in front of the player, over the strip where the ring is.
+        blockObject.transform.position = new Vector3(body.bounds.min.x - 0.2f, body.bounds.center.y, body.bounds.center.z - 1.5f);
+
+        yield return null;
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        int withBlock = CountWhiteLeftOfTheBody(target, camera, body.bounds);
+        Assert.AreEqual(0, withBlock, "The ring shows over a block that stands in front of the player.");
     }
 
     // Runs the outline material over a 64 by 64 texture with an opaque 16 by 16 square in the middle and reads the row through its centre.
