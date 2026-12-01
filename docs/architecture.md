@@ -20,6 +20,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `MainMenu` | The `MainMenu` scene | Shows the title and a list of the levels, and loads the level that the player picks. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
 | `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a respawn, a page, a refused exit and the end of a level. |
+| `MusicPlayer` | Creates itself when play starts | Loops one music track in every scene, with a short fade-in. |
 
 The scripts talk through static members of `DimensionManager`, so there are almost no scene references between them. The camera has its target, and the manager and the player each have the input asset. The player also holds a camera transform for its 3D movement and falls back to `Camera.main` when it is empty.
 
@@ -156,7 +157,9 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 - A missing clip logs one warning at start and that cue stays silent. The cue still counts as played, so the event tests do not need the audio files.
 - The source plays one shot clips and ignores `Time.timeScale`, so the sound of the end of a level is heard while the game is stopped.
 - The first announcement of `PagesChanged` at the start of a level does not play a sound, because the count did not rise.
-- There is no music and no volume setting yet. The object exists only while the game runs, so the volume is the default of 0.6 in `AudioFeedback.cs` and changes in the code.
+- There is no volume setting yet. The object exists only while the game runs, so the volume is the default of 0.6 in `AudioFeedback.cs` and changes in the code. The music is a separate script, see `MusicPlayer` below.
+
+`MusicPlayer` creates itself the same way and keeps one instance across scene loads, so the track runs on through the menu, the levels and a restart without starting over. It puts one looping `AudioSource` on its own object, loads the track `Music/tanukichi_adventure` from a `Resources` folder (`Assets/ThirdParty/OpenTracksTanukichi`, see `docs/credits.md`), fades it in over 1.5 seconds with unscaled time and plays it at a volume of 0.3. The track is loud (its mean level is about -11 dB), so the volume is set low. A missing clip logs one warning and the game stays silent. Pausing pauses the audio, so the music stops while the game is paused and goes on afterwards. There is no volume setting yet.
 
 ## Pause and menus
 

@@ -1,0 +1,12 @@
+Tanukichi Adventure (original title: たぬきちの冒険) by MAKOOTO
+Source page: https://opentracks.com/en/bgm/detail/10423
+Platform: OpenTracks (formerly DOVA-SYNDROME), free background music.
+License: the OpenTracks sound source usage license, https://opentracks.com/en/help/articles/license/ (terms of use: https://opentracks.com/en/help/articles/terms/).
+
+The file in Resources/Music is the downloaded mp3 converted to Ogg Vorbis, with no other edit.
+
+Points of the license that matter for this project, as read on 2026-12-01. Read the license itself before a release, because it can change.
+- Free use as background music in a game, for profit or not, with no credit required in principle. A credit is still listed in docs/credits.md.
+- The game article of OpenTracks (https://opentracks.com/en/help/articles/game_trpg/) allows the track as data inside a game. It recommends encryption or conversion so that players cannot easily extract the file. A Unity build packs the clip into its data files, and the owner decides whether that is the conversion that the article recommends. If a build ever ships the loose file, the terms of the game must say that extracting the audio and using it outside the game is forbidden.
+- The audio file must not be distributed or published as a recording, and the license names closed releases on the internet too. This loose .ogg sits in the repository, so keep the repository private, share it only with the people who work on the game, and do not publish it or its CI artifacts.
+- The track must not be used for AI training.
