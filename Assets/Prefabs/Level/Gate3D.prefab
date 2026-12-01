@@ -160,3 +160,4 @@ MonoBehaviour:
   solidIn: 1
   world3DLayer: World3D
   flat2DLayer: Flat2D
+  outlineWidth: 0.16
