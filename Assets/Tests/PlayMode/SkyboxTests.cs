@@ -67,6 +67,9 @@ public class SkyboxTests
     [UnityTest]
     public IEnumerator TheMainMenuDrawsThePaintedSkyBehindItsText()
     {
+        // The paper sheet changes the clear of the camera of a scene that it binds to, so it is off while the scene asset is read.
+        var backdrop = PaperBackdrop.Instance;
+        if (backdrop != null) backdrop.enabled = false;
         // The menu has no player, so it loads on its own and not through LevelBot.
         var load = SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
         while (!load.isDone) yield return null;
@@ -84,6 +87,7 @@ public class SkyboxTests
         var clearFlags = camera != null ? camera.clearFlags : CameraClearFlags.Nothing;
         var unload = SceneManager.UnloadSceneAsync(menu);
         while (!unload.isDone) yield return null;
+        if (backdrop != null) backdrop.enabled = true;
         Assert.AreEqual("Sky0002_Day", skyName, "The menu does not use the painted day sky.");
         Assert.IsNotNull(camera, "The menu scene has no camera.");
         Assert.AreEqual(CameraClearFlags.Skybox, clearFlags, "The menu camera paints a flat color and not the sky.");

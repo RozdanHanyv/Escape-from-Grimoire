@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 // and grows to cover exactly what the camera sees at that depth, so it fills the screen in the 3D view, in the 2D view and during the
 // blend between them. The grid stays put in the world while the quad moves, so the sheet drifts a little behind the level in the 3D view,
 // and in the 2D view its lines run along the edges of the blocks.
-// The sky of the scene stays as it is, so the ambient light of the level does not change; the sheet only covers it.
+// While the sheet shows, the camera clears to the paper color and does not draw the sky. The sky stays in the scene settings, so the ambient light of
+// the level does not change.
 // It creates itself when play starts and keeps one instance across scene loads, like PlayerOutline. It shows in a scene with a DimensionCamera,
 // and in the main menu scene, where the credits screen sits on it and the black title screen covers it.
 public class PaperBackdrop : MonoBehaviour
@@ -33,6 +34,11 @@ public class PaperBackdrop : MonoBehaviour
 
     /// <summary>True while the sheet is drawn.</summary>
     public bool IsShowing => Sheet != null && Sheet.enabled;
+
+    // The camera that was set to clear to the paper color, and how it cleared before, so Bind can give it back.
+    Camera clearedCamera;
+    CameraClearFlags clearedFlags;
+    Color clearedColor;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Install()
@@ -74,6 +80,7 @@ public class PaperBackdrop : MonoBehaviour
 
     void OnDestroy()
     {
+        RestoreClear();
         if (Instance == this) Instance = null;
         if (PaperMaterial != null) Destroy(PaperMaterial);
     }
@@ -91,7 +98,36 @@ public class PaperBackdrop : MonoBehaviour
         // The main menu has no DimensionCamera. Its camera looks straight ahead like a level camera, so the sheet fits it the same way.
         if (ViewCamera == null && FindAnyObjectByType<MainMenu>() != null) ViewCamera = Camera.main;
         Sheet.enabled = ViewCamera != null && PaperMaterial != null;
-        if (IsShowing) Fit();
+        if (clearedCamera != ViewCamera || !IsShowing) RestoreClear();
+        if (IsShowing)
+        {
+            ClearToPaper();
+            Fit();
+        }
+    }
+
+    // The camera clears to the color of the paper and does not draw the sky. A pixel that the sheet misses for a frame, such as in the
+    // middle of the switch between 2D and 3D, then shows paper and not the sky. The sky still lights the level, because the ambient light
+    // reads the sky of the scene and not the clear of the camera.
+    void ClearToPaper()
+    {
+        if (clearedCamera == ViewCamera) return;
+        clearedCamera = ViewCamera;
+        clearedFlags = ViewCamera.clearFlags;
+        clearedColor = ViewCamera.backgroundColor;
+        ViewCamera.clearFlags = CameraClearFlags.SolidColor;
+        ViewCamera.backgroundColor = PaperMaterial.GetColor("_PaperColor");
+    }
+
+    void RestoreClear()
+    {
+        // The camera is gone when its scene unloaded, and then there is nothing to give back.
+        if (clearedCamera != null)
+        {
+            clearedCamera.clearFlags = clearedFlags;
+            clearedCamera.backgroundColor = clearedColor;
+        }
+        clearedCamera = null;
     }
 
     void LateUpdate()
