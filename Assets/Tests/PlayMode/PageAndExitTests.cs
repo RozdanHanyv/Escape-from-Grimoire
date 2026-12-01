@@ -229,6 +229,13 @@ public class PageAndExitTests
         Assert.IsTrue(hud.EndDimShows, "The end screen has no dark tint behind its text.");
         // The end screen looks like the pause pop up: the Annie font, a black panel and white choices.
         Assert.IsTrue(hud.EndPanelShows, "The end screen has no black panel.");
+        var canvasObject = GameObject.Find("LevelHudCanvas").transform;
+        var panel = canvasObject.Find("EndPanel");
+        var message = (RectTransform)canvasObject.Find("Message");
+        Assert.AreEqual(new Vector2(640f, 540f), ((RectTransform)panel).sizeDelta, "The panel is not the size of the pause pop up.");
+        Assert.Less(panel.GetSiblingIndex(), message.GetSiblingIndex(), "The panel is drawn over the message.");
+        Assert.AreEqual(new Vector2(0f, 180f), message.anchoredPosition, "The message is not at the head of the panel.");
+        Assert.AreEqual(96, message.GetComponent<Text>().fontSize);
         StringAssert.Contains("Annie", hud.HudFont.name, "The HUD fell back to the built in font.");
         foreach (var text in GameObject.Find("LevelHudCanvas").GetComponentsInChildren<Text>(true))
             Assert.AreSame(hud.HudFont, text.font, text.name + " uses another font.");

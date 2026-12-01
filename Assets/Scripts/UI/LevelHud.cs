@@ -134,6 +134,10 @@ public class LevelHud : MonoBehaviour
         }
         centerText = UiBuilder.MakeText(canvasObject.transform, "Message", 72, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f));
         centerText.text = string.Empty;
+        // The same black outline keeps the hint readable over the bright sky, because the thin font is lighter than the built in one.
+        var messageOutline = centerText.gameObject.AddComponent<Outline>();
+        messageOutline.effectColor = Color.black;
+        messageOutline.effectDistance = new Vector2(2f, -2f);
         foreach (var text in new[] { pageText, titleText, centerText }) text.font = font;
 
         // The choices live under one object that stays off until the level ends, so the mouse cannot pick them during play.
