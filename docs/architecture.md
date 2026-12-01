@@ -111,7 +111,7 @@ The builder assumes that the edges of the boxes sit on the integer grid, and it 
 
 `PlayerController` moves a `CharacterController` that is 2 blocks tall.
 
-- In 3D mode the input is relative to the camera on the ground plane, which works because the camera never yaws. In 2D mode only the horizontal input counts, and the Z position stays at the value it had when the switch happened, or at the starting value when the scene starts in 2D. The lock keeps the player in the plane that the 2D view shows.
+- In 3D mode the input is relative to the camera on the ground plane, which works because the camera never yaws. In 2D mode only the horizontal input counts, and the Z position stays at the value it had when the switch happened, or at the starting value when the scene starts in 2D. A player who is outside the Z range of the solid `World3D` colliders when the switch happens, for example one who jumped off the edge of the lanes, is moved to the edge of that range first, so a gate, which covers only the lanes, always stops that player. The lock keeps the player in the plane that the 2D view shows.
 - A jump sets the vertical speed from the jump height and the gravity, so the apex is about the serialized jump height. The height must stay above 1 to climb a 1-block ledge and below 2 to be stopped by a 2-block wall.
 - Coyote time and the jump buffer are 0.1 seconds each.
 - A hit on the head stops the upward speed.
