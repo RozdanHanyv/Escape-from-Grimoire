@@ -10,6 +10,7 @@ public class AudioFeedbackTests
     TestLevel level;
     GameObject progressObject;
     GameObject pageObject;
+    GameObject checkpointObject;
     System.Func<DimensionMode, bool> refuse;
 
     [SetUp]
@@ -22,6 +23,7 @@ public class AudioFeedbackTests
         if (refuse != null) DimensionManager.Validators.Remove(refuse);
         if (progressObject != null) Object.DestroyImmediate(progressObject);
         if (pageObject != null) Object.DestroyImmediate(pageObject);
+        if (checkpointObject != null) Object.DestroyImmediate(checkpointObject);
         level.Destroy();
         Time.timeScale = 1f;
     }
@@ -86,6 +88,24 @@ public class AudioFeedbackTests
         Assert.AreEqual(before + 2, AudioFeedback.Instance.PlayCount, "The respawn did not play the death and the respawn sound.");
         Assert.AreEqual(deaths + 1, AudioFeedback.Instance.CountOf(AudioCue.Death), "The respawn played no death sound.");
         Assert.AreEqual(AudioCue.Respawn, AudioFeedback.Instance.LastCue);
+    }
+
+    // A new checkpoint plays its own sound once. Walking back onto the checkpoint that is already the respawn point plays nothing.
+    [UnityTest]
+    public IEnumerator ANewCheckpointPlaysItsSoundOnceAndTheSameOneAgainPlaysNothing()
+    {
+        yield return StartLevel();
+        var respawn = level.Player.gameObject.AddComponent<PlayerRespawn>();
+        checkpointObject = new GameObject("TestCheckpoint", typeof(BoxCollider));
+        checkpointObject.transform.position = new Vector3(10f, 1f, 0.5f);
+        var checkpoint = checkpointObject.AddComponent<Checkpoint>();
+        int before = AudioFeedback.Instance.CountOf(AudioCue.Checkpoint);
+        checkpoint.Touch(respawn);
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.CountOf(AudioCue.Checkpoint), "A new checkpoint played no sound.");
+        Assert.AreEqual(AudioCue.Checkpoint, AudioFeedback.Instance.LastCue);
+        checkpoint.Touch(respawn);
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.CountOf(AudioCue.Checkpoint), "The same checkpoint played its sound again.");
+        Assert.AreEqual(checkpoint.SpawnPosition, respawn.RespawnPoint);
     }
 
     [UnityTest]

@@ -14,6 +14,7 @@ public enum AudioCue
     Land,
     Footstep,
     Death,
+    Checkpoint,
 }
 
 // Plays a short sound for each event of the game. It listens to the static events of the other scripts, so no scene needs to hold it.
@@ -33,6 +34,7 @@ public class AudioFeedback : MonoBehaviour
         { AudioCue.Jump, "Audio/cloth2" },
         { AudioCue.Land, "Audio/impactSoft_medium_000" },
         { AudioCue.Death, "Audio/impactPunch_medium_000" },
+        { AudioCue.Checkpoint, "Audio/handleCoins" },
     };
 
     // A footstep rotates through these clips, so a run of steps does not repeat one sound.
@@ -124,6 +126,7 @@ public class AudioFeedback : MonoBehaviour
         DimensionManager.ToggleBlocked += OnToggleBlocked;
         PlayerRespawn.Respawned += OnRespawned;
         PlayerRespawn.Died += OnDied;
+        Checkpoint.Reached += OnCheckpointReached;
         PlayerController.Jumped += OnJumped;
         PlayerController.Landed += OnLanded;
         PlayerController.Stepped += OnStepped;
@@ -138,6 +141,7 @@ public class AudioFeedback : MonoBehaviour
         DimensionManager.ToggleBlocked -= OnToggleBlocked;
         PlayerRespawn.Respawned -= OnRespawned;
         PlayerRespawn.Died -= OnDied;
+        Checkpoint.Reached -= OnCheckpointReached;
         PlayerController.Jumped -= OnJumped;
         PlayerController.Landed -= OnLanded;
         PlayerController.Stepped -= OnStepped;
@@ -158,6 +162,8 @@ public class AudioFeedback : MonoBehaviour
     void OnRespawned(PlayerRespawn _) => Play(AudioCue.Respawn);
 
     void OnDied(PlayerRespawn _) => Play(AudioCue.Death);
+
+    void OnCheckpointReached(Checkpoint _) => Play(AudioCue.Checkpoint);
 
     void OnJumped(PlayerController _) => Play(AudioCue.Jump);
 
