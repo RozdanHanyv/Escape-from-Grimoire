@@ -349,7 +349,7 @@ public class MainMenuTests
         menu.OpenLevels();
         Assert.IsTrue(menu.LevelOptions.IsEnabled(1), "Clearing Level 1 did not open Level 2.");
         Assert.IsFalse(menu.LevelOptions.IsEnabled(2), "Clearing Level 1 also opened Level 3.");
-        StringAssert.Contains("Cleared 3/5", menu.LevelOptions.Labels[0]);
+        StringAssert.Contains("Cleared 3/5 pages", menu.LevelOptions.Labels[0]);
         StringAssert.Contains("1:05.3", menu.LevelOptions.Labels[0]);
     }
 
@@ -374,12 +374,45 @@ public class MainMenuTests
         var menu = MakeMenu();
         menu.OpenLevels();
         string before = SceneManager.GetActiveScene().name;
+        Assert.IsFalse(menu.LoadLevel("Level2"), "A locked level started to load.");
+        Assert.IsFalse(menu.LoadLevel("MainMenu"), "A scene that is not in the list started to load.");
         menu.LevelOptions.Pick(1);
-        menu.LoadLevel("Level2");
         Assert.AreEqual(before, SceneManager.GetActiveScene().name, "A locked level was loaded.");
         menu.LevelOptions.Pick(menu.LevelOptions.Count - 1);
         Assert.IsFalse(menu.IsLevelsOpen, "Back did not leave the list.");
         Assert.IsTrue(Child(menu, "TitleScreen").gameObject.activeSelf, "Back did not show the title.");
+    }
+
+    [UnityTest]
+    public IEnumerator TheRowsIgnoreAClickRightAfterTheListOpens()
+    {
+        var menu = MakeMenu();
+        menu.OpenLevels();
+        Assert.IsFalse(menu.LevelRowsAcceptClicks, "The rows take a click on the frame that the list opens.");
+        yield return new WaitForSecondsRealtime(0.3f);
+        Assert.IsTrue(menu.LevelRowsAcceptClicks, "The rows never take a click.");
+    }
+
+    // The rows start under the name, stay apart and stay above Back, whatever the width. A ninth level that does not fit makes this fail.
+    [Test]
+    public void TheRowsSitUnderTheNameAndAboveBack()
+    {
+        var menu = MakeMenu();
+        menu.OpenLevels();
+        float screen = 1080f;
+        float nameBottom = (menu.Title.rectTransform.anchorMin.y * screen) - menu.Title.fontSize * 0.55f;
+        int back = menu.LevelOptions.Count - 1;
+        for (int i = 0; i < back; i++)
+        {
+            var row = menu.LevelOptions.TextAt(i);
+            float top = row.rectTransform.anchorMin.y * screen + row.fontSize * 0.6f;
+            float bottom = row.rectTransform.anchorMin.y * screen - row.fontSize * 0.6f;
+            Assert.Less(top, nameBottom, row.name + " reaches the name of the list.");
+            var below = menu.LevelOptions.TextAt(i + 1);
+            float belowTop = below.rectTransform.anchorMin.y * screen + below.fontSize * 0.6f;
+            Assert.Greater(bottom, belowTop, row.name + " touches the row under it.");
+        }
+        Assert.Greater(menu.LevelOptions.TextAt(back).rectTransform.anchorMin.y, 0.03f, "Back is off the bottom of the screen.");
     }
 
     // The list wears the look of the title: a black screen, the name at the top left in the same size, and white choices on the right edge.

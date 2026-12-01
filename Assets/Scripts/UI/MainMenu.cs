@@ -3,11 +3,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The title screen and the credits. It builds its own canvas, so the MainMenu scene only needs this component on one object.
+// The title screen, the list of the levels and the credits. It builds its own canvas, so the MainMenu scene only needs this component on one object.
 // The title follows the menu design: a black screen with the name of the game at the top left, the picture under it and three choices
 // on the right, Enter, Credit and Exit, in the Annie Use Your Telescope font. Until the picture is set in titleArt, a placeholder frame stands in for it.
 // The menu is for the mouse only. The choice under the pointer is highlighted and a left click picks it. No key and no gamepad button does anything here.
-// Enter loads the first level, Credit opens the credits and Exit quits. Back at the bottom of the credits goes back to the title.
+// Enter opens the list of the levels, Credit opens the credits and Exit quits. Back at the bottom of the list and of the credits goes back to the title.
+// The list has the look of the title. A level opens when the level before it is cleared, and a locked row is greyed out and cannot be picked.
 public class MainMenu : MonoBehaviour
 {
     // The credits stand on a dark panel, like the pause menu, so the white text keeps its contrast on the paper behind it.
@@ -34,7 +35,11 @@ public class MainMenu : MonoBehaviour
     const int TitleSize = 110;
     const int ChoiceSize = 72;
     const int LevelSize = 52, LevelStatusSize = 34;
-    const float LevelTop = 0.84f, LevelPitch = 0.085f;
+    // The first row sits under the name of the list and the rows are 0.07 apart, so eight rows and Back fit above the bottom edge.
+    // A wide row, such as one with the pages and the time, then never reaches the name, even on a screen narrower than 16:9.
+    const float LevelTop = 0.66f, LevelPitch = 0.07f, LevelBackSize = 56f;
+    // The first row lies where Enter was, so a second click of a double click on Enter must not pick it.
+    const float LevelClickDelay = 0.25f;
     const int CreditSize = 34;
     const float CreditTop = 262f, CreditPitch = 40f;
 
@@ -48,6 +53,7 @@ public class MainMenu : MonoBehaviour
     GameObject creditsScreen;
     GameObject levelsScreen;
     Transform levelRows;
+    float levelsOpenedAt;
     readonly List<string> levelScenes = new List<string>();
 
     /// <summary>The name of the game on the title, at the top left.</summary>
@@ -74,6 +80,9 @@ public class MainMenu : MonoBehaviour
     public bool IsCreditsOpen => creditsScreen.activeSelf;
 
     public bool IsLevelsOpen => levelsScreen.activeSelf;
+
+    /// <summary>False for a quarter of a second after the list opens, so the second click of a double click on Enter does not pick the row under it.</summary>
+    public bool LevelRowsAcceptClicks => Time.unscaledTime - levelsOpenedAt >= LevelClickDelay;
 
     /// <summary>
     /// The lines of the credits screen. The team is named with its student numbers, as on the cover of the project report.
@@ -114,22 +123,19 @@ public class MainMenu : MonoBehaviour
     public void OpenLevels()
     {
         RebuildLevelRows();
+        levelsOpenedAt = Time.unscaledTime;
         Show(levelsScreen);
     }
 
     public void CloseLevels() => Show(titleScreen);
 
-    /// <summary>Loads a level of the list. It does nothing for a locked level, and it logs a warning when the scene is not in the build list.</summary>
-    public void LoadLevel(string scene)
+    /// <summary>Loads a level of the list and returns true when the load started. It does nothing for a scene that is not in the list or is locked.</summary>
+    public bool LoadLevel(string scene)
     {
         int index = levelScenes.IndexOf(scene);
-        if (index < 0 || !GameProgress.IsUnlocked(levelScenes, index)) return;
-        if (!Application.CanStreamedLevelBeLoaded(scene))
-        {
-            Debug.LogWarning($"MainMenu: the scene '{scene}' is not in the build list, so nothing was loaded.", this);
-            return;
-        }
+        if (index < 0 || !GameProgress.IsUnlocked(levelScenes, index)) return false;
         SceneManager.LoadScene(scene);
+        return true;
     }
 
     void ShowCredits(bool open) => Show(open ? creditsScreen : titleScreen);
@@ -280,24 +286,25 @@ public class MainMenu : MonoBehaviour
             bool open = GameProgress.IsUnlocked(levelScenes, i);
             string status = StatusOf(scene, open);
             string label = LevelCatalog.ListName(scene) + (status.Length > 0 ? $"  <size={LevelStatusSize}>{status}</size>" : string.Empty);
-            LevelOptions.Add(levelRows, scene, label, LevelSize, new Vector2(ChoicesRightEdge, LevelTop - LevelPitch * i), Vector2.zero, () => LoadLevel(scene));
+            LevelOptions.Add(levelRows, scene, label, LevelSize, new Vector2(ChoicesRightEdge, LevelTop - LevelPitch * i), Vector2.zero, () => { if (LevelRowsAcceptClicks) LoadLevel(scene); });
             if (!open) LevelOptions.SetEnabled(i, false);
         }
         float backHeight = Mathf.Max(0.07f, LevelTop - LevelPitch * levelScenes.Count - 0.02f);
-        LevelOptions.Add(levelRows, "Back", "Back", ChoiceSize, new Vector2(ChoicesRightEdge, backHeight), Vector2.zero, CloseLevels);
+        LevelOptions.Add(levelRows, "Back", "Back", (int)LevelBackSize, new Vector2(ChoicesRightEdge, backHeight), Vector2.zero, CloseLevels);
     }
 
     // A locked level says so. A cleared one shows its pages and its best time, and a level with only some pages shows them.
     static string StatusOf(string scene, bool open)
     {
-        if (!open) return "Locked";
+        // The grey of a locked row is dark, so the word that says why gets a lighter grey of its own.
+        if (!open) return "<color=#9A9A9A>Locked</color>";
         int total = GameProgress.TotalPages(scene);
         if (GameProgress.IsCleared(scene))
         {
             string time = GameProgress.FormatTime(GameProgress.BestTime(scene));
-            return total > 0 ? $"Cleared {GameProgress.BestPages(scene)}/{total}  {time}" : $"Cleared  {time}";
+            return total > 0 ? $"Cleared {Mathf.Min(GameProgress.BestPages(scene), total)}/{total} pages  {time}" : $"Cleared  {time}";
         }
         int pages = GameProgress.BestPages(scene);
-        return pages > 0 ? $"{pages}/{total} pages" : string.Empty;
+        return pages > 0 ? $"{Mathf.Min(pages, total)}/{total} pages" : string.Empty;
     }
 }

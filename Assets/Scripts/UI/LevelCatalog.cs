@@ -24,7 +24,7 @@ public static class LevelCatalog
 
     /// <summary>
     /// The scenes of the levels in the order of the build list. A scene counts as a level when it has a title here, so the main menu and LevelTest are left out.
-    /// The levels open in this order, and the list of the main menu and the Next choice of the end screen use it.
+    /// The levels open in this order, and the list of the main menu uses it.
     /// </summary>
     public static List<string> Scenes()
     {
