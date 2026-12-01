@@ -124,7 +124,7 @@ The offsets, the pitch, the field of view, the orthographic size and the shake v
 - Right before the level camera renders, the quad moves and grows to cover what the camera sees at its depth, with a tenth more on each side (`Overscan`) for the shake. It casts the rays of the four corners of the view through the projection of the camera, so it fits the 3D view, the 2D view and the blended projection of the switch between them. The grid stays put in the world while the quad moves, so the sheet drifts a little behind the level in the 3D view.
 - It is unlit, so the paper keeps its color whatever the light. The sky of the scene stays as it is behind the sheet, so the ambient light of the level, which comes from the sky, does not change.
 - The quad is on the Default layer and has no collider and no shadow. The silhouette camera of the outline sees only the `Player` layer, so it does not draw the sheet.
-- It shows only in a scene with a `DimensionCamera`, so the main menu keeps its own look. It looks again after every scene load and unload.
+- It shows in a scene with a `DimensionCamera` and in the `MainMenu` scene, which it fits to the main camera. The title of the menu is plain black and covers it, and the credits sit on it in a dark panel. It looks again after every scene load and unload.
 
 ## Building the 2D collision
 

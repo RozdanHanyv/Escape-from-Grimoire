@@ -8,7 +8,8 @@ using UnityEngine.SceneManagement;
 // blend between them. The grid stays put in the world while the quad moves, so the sheet drifts a little behind the level in the 3D view,
 // and in the 2D view its lines run along the edges of the blocks.
 // The sky of the scene stays as it is, so the ambient light of the level does not change; the sheet only covers it.
-// It creates itself when play starts and keeps one instance across scene loads, like PlayerOutline. It shows only in a scene with a DimensionCamera.
+// It creates itself when play starts and keeps one instance across scene loads, like PlayerOutline. It shows in a scene with a DimensionCamera,
+// and in the main menu scene, where the credits screen sits on it and the black title screen covers it.
 public class PaperBackdrop : MonoBehaviour
 {
     const string MaterialResource = "PaperBackdrop";
@@ -21,7 +22,7 @@ public class PaperBackdrop : MonoBehaviour
 
     public static PaperBackdrop Instance { get; private set; }
 
-    /// <summary>The camera of the level, or null when the scene has no DimensionCamera.</summary>
+    /// <summary>The camera of the level or of the main menu, or null when the scene has neither.</summary>
     public Camera ViewCamera { get; private set; }
 
     /// <summary>The quad that draws the sheet.</summary>
@@ -81,12 +82,14 @@ public class PaperBackdrop : MonoBehaviour
 
     void OnSceneUnloaded(Scene scene) => Bind();
 
-    /// <summary>Looks for the camera of the level and shows the sheet when there is one. The scene events call it, and a test calls it after it builds its own camera.</summary>
+    /// <summary>Looks for the camera of the level or of the main menu and shows the sheet when there is one. The scene events call it, and a test calls it after it builds its own camera.</summary>
     public void Bind()
     {
         if (Sheet == null) return;
         var dimension = FindAnyObjectByType<DimensionCamera>();
         ViewCamera = dimension != null ? dimension.GetComponent<Camera>() : null;
+        // The main menu has no DimensionCamera. Its camera looks straight ahead like a level camera, so the sheet fits it the same way.
+        if (ViewCamera == null && FindAnyObjectByType<MainMenu>() != null) ViewCamera = Camera.main;
         Sheet.enabled = ViewCamera != null && PaperMaterial != null;
         if (IsShowing) Fit();
     }
