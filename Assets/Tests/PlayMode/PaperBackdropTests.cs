@@ -102,6 +102,85 @@ public class PaperBackdropTests
         camera.ResetProjectionMatrix();
     }
 
+    // The camera must not draw the sky behind the sheet, or a pixel that the sheet misses for a frame shows the sky.
+    [Test]
+    public void TheCameraClearsToThePaperColorWhileTheSheetShowsAndGetsItsSkyBackAfterwards()
+    {
+        var camera = MakeLevelCamera();
+        camera.clearFlags = CameraClearFlags.Skybox;
+        var before = new Color(0.2f, 0.3f, 0.5f, 0f);
+        camera.backgroundColor = before;
+        PaperBackdrop.Instance.Bind();
+        Assert.IsTrue(PaperBackdrop.Instance.IsShowing);
+        Assert.AreEqual(CameraClearFlags.SolidColor, camera.clearFlags, "The camera still draws the sky behind the paper.");
+        var paper = PaperBackdrop.Instance.PaperMaterial.GetColor("_PaperColor");
+        Assert.AreEqual(paper, camera.backgroundColor, "The camera does not clear to the paper color.");
+
+        // The level camera loses its DimensionCamera, so the sheet hides and the camera clears the way it did.
+        Object.DestroyImmediate(cameraObject.GetComponent<DimensionCamera>());
+        PaperBackdrop.Instance.Bind();
+        Assert.IsFalse(PaperBackdrop.Instance.IsShowing);
+        Assert.AreEqual(CameraClearFlags.Skybox, camera.clearFlags, "The camera did not get its sky back.");
+        Assert.AreEqual(before, camera.backgroundColor, "The camera did not get its background color back.");
+    }
+
+    // Where the view of the camera meets the plane at z, found from the inverse of its matrices and not from a ray, so a blended projection
+    // whose view rays do not start from one point is judged right too.
+    static Vector2 PlaneHit(Camera camera, Vector2 corner, float z)
+    {
+        var inverse = (camera.projectionMatrix * camera.worldToCameraMatrix).inverse;
+        Vector3 near = inverse.MultiplyPoint(new Vector3(corner.x, corner.y, -1f));
+        Vector3 far = inverse.MultiplyPoint(new Vector3(corner.x, corner.y, 1f));
+        var hit = near + (far - near) * ((z - near.z) / (far.z - near.z));
+        return new Vector2(hit.x, hit.y);
+    }
+
+    static Matrix4x4 Mix(Matrix4x4 a, Matrix4x4 b, float w)
+    {
+        var m = new Matrix4x4();
+        for (int i = 0; i < 16; i++) m[i] = Mathf.LerpUnclamped(a[i], b[i], w);
+        return m;
+    }
+
+    // The switch between 3D and 2D mixes the perspective matrix with the orthographic one while the camera moves and turns, like DimensionCamera does.
+    // At every step the four corners of the view have to land on the sheet.
+    [UnityTest]
+    public IEnumerator TheSheetCoversEveryStepOfTheBlendBetween3DAnd2D()
+    {
+        var camera = MakeLevelCamera();
+        PaperBackdrop.Instance.Bind();
+        yield return null;
+        var perspective = Matrix4x4.Perspective(40f, camera.aspect, 0.3f, 1000f);
+        const float size = 6f;
+        var ortho = Matrix4x4.Ortho(-size * camera.aspect, size * camera.aspect, -size, size, 0.3f, 1000f);
+        var focus = new Vector3(60f, 1f, 0f);
+        for (int step = 1; step < 10; step++)
+        {
+            float t = step / 10f;
+            var position = focus + Vector3.Lerp(new Vector3(0f, 5f, -10f), new Vector3(0f, 1.5f, -20f), t);
+            camera.transform.SetPositionAndRotation(position, Quaternion.Euler(Mathf.Lerp(20f, 0f, t), 0f, 0f));
+            float d = Mathf.Max(1f, Vector3.Dot(focus - position, camera.transform.forward));
+            float w = d * t / (d * t + (1f - t));
+            camera.orthographic = false;
+            camera.projectionMatrix = Mix(perspective, ortho, w);
+
+            PaperBackdrop.Instance.Fit();
+            var sheet = PaperBackdrop.Instance.Sheet.transform;
+            var half = new Vector2(sheet.localScale.x, sheet.localScale.y) * 0.5f;
+            foreach (var corner in new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(-1f, 1f), new Vector2(1f, 1f) })
+            {
+                var hit = PlaneHit(camera, corner, sheet.position.z);
+                Assert.That(Mathf.Abs(hit.x - sheet.position.x), Is.LessThan(half.x), "Step " + step + " reaches past the side of the sheet at corner " + corner);
+                Assert.That(Mathf.Abs(hit.y - sheet.position.y), Is.LessThan(half.y), "Step " + step + " reaches past the top or bottom of the sheet at corner " + corner);
+            }
+            // The sheet is also tight, which is the view plus the overscan on each side, so a sheet that was never fitted does not pass.
+            var low = PlaneHit(camera, new Vector2(-1f, -1f), sheet.position.z);
+            var high = PlaneHit(camera, new Vector2(1f, 1f), sheet.position.z);
+            Assert.That(sheet.localScale.x, Is.LessThan(Mathf.Abs(high.x - low.x) * 2f), "Step " + step + " has a sheet far wider than the view.");
+        }
+        camera.ResetProjectionMatrix();
+    }
+
     // Runs the paper material over a 64 by 64 texture. The blit draws a quad from 0 to 1, so with cells of 0.25 the lines fall at 0.25, 0.5 and 0.75.
     static Color[] PaperRow()
     {
