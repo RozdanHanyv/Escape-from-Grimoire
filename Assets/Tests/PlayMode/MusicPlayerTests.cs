@@ -29,7 +29,7 @@ public class MusicPlayerTests
     [Test]
     public void TheMusicVolumeIsLow()
     {
-        // The track is loud (its mean level is about -11 dB), so a high volume would cover the sound effects.
+        // The track is loud (its mean level is set to about -11 LUFS), so a high volume would cover the sound effects.
         Assert.That(MusicPlayer.Instance.TargetVolume, Is.GreaterThan(0f).And.LessThanOrEqualTo(0.4f));
     }
 
