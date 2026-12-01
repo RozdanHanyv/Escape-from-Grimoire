@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-// The three levels and the main menu share one painted day sky, the default procedural sky was replaced.
+// The levels and the main menu share one painted day sky, the default procedural sky was replaced.
 public class SkyboxTests
 {
     LevelBot bot;
@@ -48,6 +48,9 @@ public class SkyboxTests
 
     [UnityTest]
     public IEnumerator LevelThreeUsesThePaintedSky() { yield return CheckSky("Level3"); }
+
+    [UnityTest]
+    public IEnumerator LevelFourUsesThePaintedSky() { yield return CheckSky("Level4"); }
 
     [UnityTest]
     public IEnumerator TheMainMenuDrawsThePaintedSkyBehindItsText()

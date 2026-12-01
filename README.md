@@ -53,7 +53,7 @@ In the pause menu `R` restarts the level and `M` goes to the main menu. On the e
 - `Assets/Level` holds the level tools, which are the block material and texture, the brush, the palette and the editor menu. The scripts in `Assets/Level/Editor` build in their own editor only assembly, `EscapeFromGrimoire.LevelEditor`, so a change to a game script does not recompile them.
 - `Assets/Prefabs` holds the prefabs, with `Player.prefab` at the top and `Level/Block.prefab` for the level blocks.
 - `Assets/Input` holds the input actions asset.
-- `Assets/Scenes` holds `MainMenu`, `LevelTest`, `Level1`, `Level2` and `Level3`. The levels and the limits to design them by are in [docs/levels.md](docs/levels.md).
+- `Assets/Scenes` holds `MainMenu`, `LevelTest`, `Level1`, `Level2`, `Level3` and `Level4`. The levels and the limits to design them by are in [docs/levels.md](docs/levels.md).
 - `Assets/Settings` holds the Universal Render Pipeline assets and volume profiles.
 - `Assets/Tests` holds the play mode tests.
 - `Assets/ThirdParty` holds assets from other authors, so they stay apart from the code and assets of this project.
