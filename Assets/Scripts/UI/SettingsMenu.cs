@@ -11,8 +11,8 @@ public class SettingsMenu : MonoBehaviour
 {
     public enum Row { MusicVolume, EffectsVolume, Fullscreen, CameraShake, Back }
 
-    // Close to opaque, so the title or the pause menu below does not show through the rows as ghost text.
-    static readonly Color Dim = new Color(0f, 0f, 0f, 0.95f);
+    // Opaque, so the title or the pause menu below cannot show through the rows as ghost text.
+    static readonly Color Dim = Color.black;
 
     public static SettingsMenu Instance { get; private set; }
 
@@ -230,10 +230,10 @@ public class SettingsMenu : MonoBehaviour
     }
 
     // The labels and the values are two left aligned columns of fixed width, so the block stays still when the marker moves and the values line up.
-    const float LabelWidth = 560f;
+    const float LabelWidth = 480f;
     const float ValueWidth = 240f;
-    const float LabelCenterX = -125f;
-    const float ValueCenterX = 285f;
+    const float LabelCenterX = -60f;
+    const float ValueCenterX = 310f;
 
     Text MakeCell(string name, float centerX, float width, float y)
     {
@@ -258,7 +258,7 @@ public class SettingsMenu : MonoBehaviour
         UiBuilder.MakeText(overlay.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text =
             "Up and Down to choose, Left and Right to change, Enter to flip a switch";
         UiBuilder.MakeText(overlay.transform, "HintBack", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -450f)).text =
-            "Esc, Start or the East button (B or Circle) to go back. A gamepad uses the d-pad.";
+            "Esc, Start or the East button (B or Circle) to go back. D-pad on a gamepad.";
         Refresh();
         overlay.SetActive(false);
     }

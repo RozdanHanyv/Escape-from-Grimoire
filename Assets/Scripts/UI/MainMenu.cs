@@ -314,8 +314,8 @@ public class MainMenu : MonoBehaviour
         UiBuilder.MakeText(controlsScreen.transform, "SwitchHelp3D", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f)).text = "Switching to 3D lets you walk around walls.";
         UiBuilder.MakeText(controlsScreen.transform, "PauseHelp", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -300f)).text = "In the pause menu R restarts the level and M goes to the main menu.";
         UiBuilder.MakeText(controlsScreen.transform, "PauseNote", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -350f)).text = "Those two keys have no gamepad button.";
-        UiBuilder.MakeText(controlsScreen.transform, "PauseSettings", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = "S or the North button (Y or Triangle) opens the settings.";
-        UiBuilder.MakeText(controlsScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = "Esc or the East button to go back";
+        UiBuilder.MakeText(controlsScreen.transform, "PauseSettings", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = "In the pause menu S or the North button opens the settings.";
+        UiBuilder.MakeText(controlsScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -450f)).text = "Esc or the East button to go back";
     }
 
     void MakeCell(string name, string text, float centerX, float width, float y, Color color)
