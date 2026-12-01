@@ -18,6 +18,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `LevelHud` | The level scene | Shows the page count, the exit hint and the end screen. |
 | `PauseMenu` | Creates itself when play starts | Pauses a level with `Esc` or Start and offers a restart and the main menu. |
 | `MainMenu` | The `MainMenu` scene | Shows the title and a list of the levels, and loads the level that the player picks. |
+| `LevelCatalog` | A static class | Holds the title of each level for the level list and the corner of the level. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
 | `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a respawn, a page, a refused exit and the end of a level. |
 | `MusicPlayer` | Creates itself when play starts | Loops one music track in every scene, with a short fade-in. |

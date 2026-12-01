@@ -73,7 +73,7 @@ public class MainMenuTests
     static int FindBuildIndex(MainMenu menu, int row)
     {
         for (int i = 1; i < SceneManager.sceneCountInBuildSettings; i++)
-            if (MainMenu.DisplayName(SceneName(i)) == menu.LevelNames[row]) return i;
+            if (LevelCatalog.ListName(SceneName(i)) == menu.LevelNames[row]) return i;
         return -1;
     }
 
@@ -90,7 +90,7 @@ public class MainMenuTests
         Assert.AreEqual(expected.Count, menu.LevelNames.Count);
         Assert.AreEqual(expected[0], menu.SelectedBuildIndex);
         for (int i = 0; i < expected.Count; i++)
-            Assert.AreEqual(MainMenu.DisplayName(SceneName(expected[i])), menu.LevelNames[i]);
+            Assert.AreEqual(LevelCatalog.ListName(SceneName(expected[i])), menu.LevelNames[i]);
         CollectionAssert.DoesNotContain(menu.LevelNames, "Level Test");
         CollectionAssert.DoesNotContain(menu.LevelNames, "LevelTest");
     }

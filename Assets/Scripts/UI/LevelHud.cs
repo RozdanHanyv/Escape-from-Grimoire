@@ -11,7 +11,7 @@ public class LevelHud : MonoBehaviour
 {
     [SerializeField] float hintSeconds = 2.5f;
 
-    Text pageText, centerText, restartText;
+    Text pageText, titleText, centerText, restartText;
     Image endDim;
     Text inputHint;
     float inputHintUntil = float.NegativeInfinity;
@@ -46,6 +46,9 @@ public class LevelHud : MonoBehaviour
 
     /// <summary>The text of the end screen under the message, empty before the level ends.</summary>
     public string EndScreenText => restartText.text;
+
+    /// <summary>The level name in the corner, such as "Level 2: Gate Hall".</summary>
+    public string TitleText => titleText.text;
 
     void Awake() => BuildCanvas();
 
@@ -163,6 +166,9 @@ public class LevelHud : MonoBehaviour
         endDim.enabled = false;
         pageText = UiBuilder.MakeText(canvasObject.transform, "PageCount", 40, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -30f));
         pageText.text = string.Empty;
+        // The scene of the HUD and not the active scene, because a test loads a level on top of its own scene.
+        titleText = UiBuilder.MakeText(canvasObject.transform, "LevelTitle", 28, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -85f));
+        titleText.text = gameObject.scene.name == "LevelTest" ? string.Empty : LevelCatalog.ListName(gameObject.scene.name);
         centerText = UiBuilder.MakeText(canvasObject.transform, "Message", 72, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f));
         centerText.text = string.Empty;
         restartText = UiBuilder.MakeText(canvasObject.transform, "Restart", 36, TextAnchor.UpperCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -50f));

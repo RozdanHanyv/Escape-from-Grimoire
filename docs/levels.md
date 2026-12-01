@@ -12,6 +12,10 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 | `Level4` | "Timing Hall", about 100 blocks long on 5 lanes, with 5 pages and 6 checkpoints. Its ferries and its lift run in lane 4, four lanes away from the ledge the player stands on, so they can only be boarded in 2D. It teaches boarding a ferry at the dock, riding a lift to a tower top, switching back to 3D to go through the door of a lane wall, jumping a patrolling spike on a 2D bridge at the right moment, and an end run with two patrolling spikes. |
 | `Level5` | "Gate Maze", about 100 blocks long on 5 lanes, with 5 pages and 6 checkpoints. It has twelve gates and teaches switching views on the plain floor between them. It has three walls that are solid in only one view, a 2D bridge and a 3D bridge over two pits with an island to switch on, a stair that exists only in 2D that leads to a ledge with a wall that is passed in 3D, and three end walls in a row. |
 
+## Level names
+
+Each level has a title in `LevelCatalog` (`Assets/Scripts/UI/LevelCatalog.cs`). The level list shows it after the number, such as "Level 2: Gate Hall", and the level shows the same text in the top left corner under the page count. A level that is not in the table shows only its number, and a test fails when a level of the build list has no title. Add the title when you add the scene, and keep every title unique.
+
 ## Limits of the player
 
 These numbers come from the `Player` prefab (`jumpHeight` 1.2, `moveSpeed` 5, `gravity` 25, capsule 1.9 high and 0.7 wide). Design inside them, because a puzzle that needs more cannot be solved.
