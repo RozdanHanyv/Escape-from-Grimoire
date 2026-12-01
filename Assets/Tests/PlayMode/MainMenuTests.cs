@@ -120,7 +120,7 @@ public class MainMenuTests
         var menu = MakeMenu();
         menu.Move(1);
         int marked = 0;
-        for (int i = 0; i < menu.LevelNames.Count; i++)
+        for (int i = 0; i < System.Math.Min(menu.LevelNames.Count, 8); i++)
         {
             var row = Child(menu, "LevelList/Row" + i).GetComponent<UnityEngine.UI.Text>();
             bool hasSign = row.text.StartsWith("> ");
@@ -148,7 +148,7 @@ public class MainMenuTests
     public void AShortListShowsNoCounterAndKeepsTheNamesLeftAligned()
     {
         var menu = MakeMenu();
-        Assert.IsTrue(menu.LevelNames.Count <= 8, "This test needs a build list that fits in the rows.");
+        Assume.That(menu.LevelNames.Count, Is.LessThanOrEqualTo(8), "This test needs a build list that fits in the rows.");
         Assert.AreEqual(string.Empty, Child(menu, "LevelList/Counter").GetComponent<UnityEngine.UI.Text>().text);
         Assert.AreEqual(TextAnchor.MiddleLeft, Child(menu, "LevelList/Row0").GetComponent<UnityEngine.UI.Text>().alignment);
     }
@@ -159,6 +159,84 @@ public class MainMenuTests
         var menu = MakeMenu();
         var scaler = menu.transform.Find("MainMenuCanvas").GetComponent<UnityEngine.UI.CanvasScaler>();
         Assert.AreEqual(1f, scaler.matchWidthOrHeight);
+    }
+
+    static string[] Names(int count)
+    {
+        var names = new string[count];
+        for (int i = 0; i < count; i++) names[i] = "Name " + i;
+        return names;
+    }
+
+    static string RowText(MainMenu menu, int row) => Child(menu, "LevelList/Row" + row).GetComponent<UnityEngine.UI.Text>().text;
+
+    static bool RowShows(MainMenu menu, int row) => Child(menu, "LevelList/Row" + row).gameObject.activeSelf;
+
+    [Test]
+    public void ALongListShowsEightRowsAndACounterAndScrollsWithTheMarker()
+    {
+        var menu = MakeMenu();
+        menu.UseLevels(Names(12));
+        var counter = Child(menu, "LevelList/Counter").GetComponent<UnityEngine.UI.Text>();
+        for (int i = 0; i < 8; i++) Assert.IsTrue(RowShows(menu, i), "Row " + i + " is hidden.");
+        StringAssert.EndsWith("Name 0", RowText(menu, 0));
+        StringAssert.EndsWith("Name 7", RowText(menu, 7));
+        StringAssert.StartsWith("> ", RowText(menu, 0));
+        Assert.AreEqual("1 of 12", counter.text);
+
+        menu.Move(-1);
+        Assert.AreEqual(11, menu.Selected);
+        StringAssert.EndsWith("Name 4", RowText(menu, 0), "The window did not scroll to the end of the list.");
+        StringAssert.EndsWith("Name 11", RowText(menu, 7));
+        StringAssert.StartsWith("> ", RowText(menu, 7));
+        Assert.AreEqual("12 of 12", counter.text);
+
+        menu.Move(1);
+        Assert.AreEqual(0, menu.Selected, "Down from the last row did not wrap to the first.");
+        StringAssert.EndsWith("Name 0", RowText(menu, 0));
+
+        for (int i = 0; i < 6; i++) menu.Move(1);
+        Assert.AreEqual(6, menu.Selected);
+        StringAssert.EndsWith("Name 2", RowText(menu, 0));
+        StringAssert.StartsWith("> ", RowText(menu, 4));
+        Assert.AreEqual("7 of 12", counter.text);
+    }
+
+    [Test]
+    public void AShortListHidesTheRowsItDoesNotUseAndShowsNoCounter()
+    {
+        var menu = MakeMenu();
+        menu.UseLevels(Names(3));
+        for (int i = 0; i < 3; i++) Assert.IsTrue(RowShows(menu, i));
+        for (int i = 3; i < 8; i++) Assert.IsFalse(RowShows(menu, i), "Row " + i + " shows with no level.");
+        Assert.AreEqual(string.Empty, Child(menu, "LevelList/Counter").GetComponent<UnityEngine.UI.Text>().text);
+    }
+
+    [Test]
+    public void AnEmptyListShowsTheMessageAndNoRows()
+    {
+        var menu = MakeMenu();
+        menu.UseLevels(new string[0]);
+        Assert.IsTrue(Child(menu, "LevelList/Empty").gameObject.activeSelf);
+        for (int i = 0; i < 8; i++) Assert.IsFalse(RowShows(menu, i));
+        Assert.AreEqual(-1, menu.SelectedBuildIndex);
+        menu.Move(1);
+        Assert.AreEqual(0, menu.Selected);
+    }
+
+    [Test]
+    public void TheNamesStartAtTheSameXWhateverRowHasTheMarker()
+    {
+        var menu = MakeMenu();
+        menu.UseLevels(Names(3));
+        var row0 = Child(menu, "LevelList/Row0").GetComponent<UnityEngine.UI.Text>();
+        var row1 = Child(menu, "LevelList/Row1").GetComponent<UnityEngine.UI.Text>();
+        // A marked row and an unmarked row hold the same prefix glyphs, so the text before the name has the same width.
+        string marked = row0.text;
+        string unmarked = row1.text;
+        StringAssert.StartsWith("> ", marked);
+        StringAssert.StartsWith("<color=#00000000>> </color>", unmarked);
+        Assert.AreEqual(row0.rectTransform.sizeDelta.x, row1.rectTransform.sizeDelta.x, 0.01f, "The rows have different widths.");
     }
 
     [Test]
