@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Builds the plain canvases and texts of the runtime screens, so a scene needs no UI objects.
-// The text uses the built in font and the canvas scales with a 1920 by 1080 reference.
+// The text uses the built in font and the canvas scales with a 1920 by 1080 reference and matches the screen height.
 public static class UiBuilder
 {
     public static Canvas MakeCanvas(Transform parent, string name, int sortingOrder = 0)
@@ -15,6 +15,8 @@ public static class UiBuilder
         var scaler = canvasObject.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
+        // Match the height, so a wide screen shows the same vertical layout and only gains width.
+        scaler.matchWidthOrHeight = 1f;
         return canvas;
     }
 

@@ -130,6 +130,37 @@ public class MainMenuTests
         Assert.AreEqual(1, marked);
     }
 
+    [TestCase(0, 5, 8, 0)]
+    [TestCase(4, 5, 8, 0)]
+    [TestCase(0, 12, 8, 0)]
+    [TestCase(3, 12, 8, 0)]
+    [TestCase(5, 12, 8, 1)]
+    [TestCase(11, 12, 8, 4)]
+    [TestCase(8, 9, 8, 1)]
+    public void TheWindowKeepsTheMarkedRowOnScreen(int selected, int total, int rows, int expectedFirst)
+    {
+        int first = MainMenu.FirstVisible(selected, total, rows);
+        Assert.AreEqual(expectedFirst, first);
+        Assert.That(selected, Is.InRange(first, first + System.Math.Min(rows, total) - 1), "The marked row is outside the window.");
+    }
+
+    [Test]
+    public void AShortListShowsNoCounterAndKeepsTheNamesLeftAligned()
+    {
+        var menu = MakeMenu();
+        Assert.IsTrue(menu.LevelNames.Count <= 8, "This test needs a build list that fits in the rows.");
+        Assert.AreEqual(string.Empty, Child(menu, "LevelList/Counter").GetComponent<UnityEngine.UI.Text>().text);
+        Assert.AreEqual(TextAnchor.MiddleLeft, Child(menu, "LevelList/Row0").GetComponent<UnityEngine.UI.Text>().alignment);
+    }
+
+    [Test]
+    public void TheCanvasMatchesTheScreenHeightSoAWideScreenKeepsTheLayout()
+    {
+        var menu = MakeMenu();
+        var scaler = menu.transform.Find("MainMenuCanvas").GetComponent<UnityEngine.UI.CanvasScaler>();
+        Assert.AreEqual(1f, scaler.matchWidthOrHeight);
+    }
+
     [Test]
     public void ALevelThatIsNotInTheListIsNotLoaded()
     {

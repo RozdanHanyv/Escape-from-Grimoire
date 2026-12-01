@@ -18,11 +18,15 @@ public class MainMenu : MonoBehaviour
     static readonly string[] HiddenScenes = { "LevelTest" };
 
     static readonly Color Dim = new Color(0f, 0f, 0f, 0.85f);
+    // At most this many rows show at once. A longer list scrolls so the marked row stays on screen.
+    const int MaxRows = 8;
+
     static readonly Color RowColor = new Color(0.72f, 0.72f, 0.72f);
 
     GameObject titleScreen;
     GameObject listScreen;
     readonly List<Text> rows = new List<Text>();
+    Text counter;
     readonly List<int> levelIndexes = new List<int>();
     readonly List<string> levelNames = new List<string>();
 
@@ -90,8 +94,8 @@ public class MainMenu : MonoBehaviour
     /// <summary>Moves the marker by one row and wraps at the ends. It does nothing when the list is empty.</summary>
     public void Move(int step)
     {
-        if (rows.Count == 0) return;
-        Selected = ((Selected + step) % rows.Count + rows.Count) % rows.Count;
+        if (levelNames.Count == 0) return;
+        Selected = ((Selected + step) % levelNames.Count + levelNames.Count) % levelNames.Count;
         Refresh();
     }
 
@@ -176,11 +180,14 @@ public class MainMenu : MonoBehaviour
         {
             UiBuilder.MakeText(listScreen.transform, "Empty", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f)).text = "No levels in the build list.";
         }
-        for (int i = 0; i < levelNames.Count; i++)
+        // Rows are 64 px apart from the top and sit left aligned in a narrow box, so a longer marker does not move the names.
+        for (int i = 0; i < System.Math.Min(levelNames.Count, MaxRows); i++)
         {
-            // Rows are 64 px apart from the top, so about 9 levels fit above the hint line.
-            rows.Add(UiBuilder.MakeText(listScreen.transform, "Row" + i, 48, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 220f - 64f * i)));
+            var row = UiBuilder.MakeText(listScreen.transform, "Row" + i, 48, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0f, 220f - 64f * i));
+            row.rectTransform.sizeDelta = new Vector2(500f, 64f);
+            rows.Add(row);
         }
+        counter = UiBuilder.MakeText(listScreen.transform, "Counter", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 220f - 64f * MaxRows - 40f));
         string hint = levelNames.Count == 0 ? "Esc to go back" : "Up and Down to choose, Enter or Start to play, Esc to go back";
         UiBuilder.MakeText(listScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = hint;
         Refresh();
@@ -190,13 +197,23 @@ public class MainMenu : MonoBehaviour
     // The marked row also has a "> " in front, so the marker does not depend on color alone.
     void Refresh()
     {
+        int first = FirstVisible(Selected, levelNames.Count, rows.Count);
         for (int i = 0; i < rows.Count; i++)
         {
-            bool marked = i == Selected;
-            rows[i].text = (marked ? "> " : "  ") + levelNames[i];
+            bool marked = first + i == Selected;
+            rows[i].text = (marked ? "> " : "  ") + levelNames[first + i];
             rows[i].color = marked ? Color.white : RowColor;
             rows[i].fontStyle = marked ? FontStyle.Bold : FontStyle.Normal;
         }
+        // The counter shows only when the list is longer than the rows, and it says where the marker is in the whole list.
+        counter.text = levelNames.Count > rows.Count ? $"{Selected + 1} of {levelNames.Count}" : string.Empty;
+    }
+
+    /// <summary>The index of the first row that shows. The marked row sits in the middle of the rows where it can, and the window stays inside the list.</summary>
+    public static int FirstVisible(int selected, int total, int rows)
+    {
+        if (total <= rows) return 0;
+        return Mathf.Clamp(selected - rows / 2, 0, total - rows);
     }
 
     void Show()
