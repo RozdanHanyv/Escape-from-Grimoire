@@ -151,6 +151,10 @@ public class PaperBackdropTests
                 Assert.That(Mathf.Abs(hit.x - sheet.position.x), Is.LessThan(half.x), "Step " + step + " reaches past the side of the sheet at corner " + corner);
                 Assert.That(Mathf.Abs(hit.y - sheet.position.y), Is.LessThan(half.y), "Step " + step + " reaches past the top or bottom of the sheet at corner " + corner);
             }
+            // The sheet is also tight, which is the view plus the overscan on each side, so a sheet that was never fitted does not pass.
+            var low = PlaneHit(camera, new Vector2(-1f, -1f), sheet.position.z);
+            var high = PlaneHit(camera, new Vector2(1f, 1f), sheet.position.z);
+            Assert.That(sheet.localScale.x, Is.LessThan(Mathf.Abs(high.x - low.x) * 1.5f), "Step " + step + " has a sheet far wider than the view.");
         }
         camera.ResetProjectionMatrix();
     }
