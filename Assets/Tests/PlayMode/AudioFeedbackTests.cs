@@ -88,6 +88,25 @@ public class AudioFeedbackTests
         Assert.AreEqual(AudioCue.Respawn, AudioFeedback.Instance.LastCue);
     }
 
+    // A new checkpoint plays its own sound once. Walking back onto the checkpoint that is already the respawn point plays nothing.
+    [UnityTest]
+    public IEnumerator ANewCheckpointPlaysItsSoundOnceAndTheSameOneAgainPlaysNothing()
+    {
+        yield return StartLevel();
+        var respawn = level.Player.gameObject.AddComponent<PlayerRespawn>();
+        var flag = new GameObject("TestCheckpoint", typeof(BoxCollider));
+        flag.transform.position = new Vector3(10f, 1f, 0.5f);
+        var checkpoint = flag.AddComponent<Checkpoint>();
+        int before = AudioFeedback.Instance.CountOf(AudioCue.Checkpoint);
+        checkpoint.Touch(respawn);
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.CountOf(AudioCue.Checkpoint), "A new checkpoint played no sound.");
+        Assert.AreEqual(AudioCue.Checkpoint, AudioFeedback.Instance.LastCue);
+        checkpoint.Touch(respawn);
+        Assert.AreEqual(before + 1, AudioFeedback.Instance.CountOf(AudioCue.Checkpoint), "The same checkpoint played its sound again.");
+        Assert.AreEqual(checkpoint.SpawnPosition, respawn.RespawnPoint);
+        Object.DestroyImmediate(flag);
+    }
+
     [UnityTest]
     public IEnumerator AJumpPlaysTheJumpSoundOnceAndTheLandingPlaysTheLandSound()
     {

@@ -20,7 +20,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `MainMenu` | The `MainMenu` scene | Shows the title of the menu design, with the name of the game, the title art and Enter, Credit and Exit for the mouse, and the credits. Enter loads Level 1. |
 | `LevelCatalog` | A static class | Holds the title of each level for the corner of the level. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
-| `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a death, a respawn, a jump, a landing, a footstep, a page, a refused exit and the end of a level. |
+| `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a death, a respawn, a new checkpoint, a jump, a landing, a footstep, a page, a refused exit and the end of a level. |
 | `PlayerOutline` | Creates itself when play starts | Draws a white outline around the whole silhouette of the player, like a paper cut out. |
 | `PaperBackdrop` | Creates itself when play starts | Puts a sheet of graph paper behind the level in place of the sky. |
 | `MusicPlayer` | Creates itself when play starts | Loops one music track in every scene, with a short fade-in. |
@@ -179,6 +179,7 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 | `DimensionManager.ToggleBlocked` | `SwitchRefused` |
 | `PlayerRespawn.Died`, raised before the player is moved | `Death` |
 | `PlayerRespawn.Respawned` | `Respawn` |
+| `Checkpoint.Reached`, raised when the respawn point changes to a new checkpoint and not when the player touches the current one again | `Checkpoint` |
 | `PlayerController.Jumped` | `Jump` |
 | `PlayerController.Landed`, after at least 0.2 seconds in the air | `Land` |
 | `PlayerController.Stepped`, every 1.6 blocks that the player really moves on the ground, without the carry of a platform | `Footstep` |
