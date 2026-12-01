@@ -28,8 +28,8 @@ These numbers come from the `Player` prefab (`jumpHeight` 1.2, `moveSpeed` 5, `g
 - A `Gate2D` is solid only in 2D and a `Gate3D` only in 3D, see the section on gates in `architecture.md`. A pit with a `Gate2D` bridge forces 2D, and a pedestal made of a `Gate3D` forces 3D.
 - A stair whose steps sit in lanes that are 4 apart is climbed in 2D, where every lane is flattened, and not in 3D, where the sideways jump between two steps is longer than the player can make.
 - A flat ledge in a lane 4 apart (a gap of 3 blocks across the lanes) can still be jumped in 3D, so a platform that must be reached only in 2D also needs its floor in the other lanes to end at least 4 blocks before it. Level4 does that for its ferries and its lift.
-- A field of hazards wider than the jump forces the player over a `Gate2D` bridge that sits above it, but only in the lane of the hazards. In 3D a player can step to another lane and walk past, see the next point.
-- A hazard kills in 3D only in the lane of its red block, so a player can step to another lane and walk past it. In 2D it kills at any depth. A field of hazards that must stay an obstacle in 3D needs a hazard in every lane that has a floor.
+- A field of hazards wider than the jump forces the player over a `Gate2D` bridge or a moving platform that sits above it, when the field fills every lane, see the next point.
+- A hazard kills in 3D only in the lane of its red block, so a player can step to another lane and walk past it. In 2D it kills at any depth. A field of hazards that must stay an obstacle in 3D needs a hazard in every lane that has a floor. The 7 spike fields of `Level2` and `Level3` have one in each of the 5 lanes. The single hazards and the patrols of `Level4` stay in lane 0, so they can be sidestepped on purpose.
 - A trigger on the Default layer, such as a hazard, a checkpoint or the exit, works in both views. Its Z size has to cover all the lanes of the level. The default `Checkpoint` and `ExitPortal` cover 5 lanes from a root at Z 0, and the default `Hazard` trigger is 10 blocks deep, so a wider level needs them resized.
 
 ## Building a level

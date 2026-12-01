@@ -119,14 +119,30 @@ public class LevelTwoTests
         Assert.That(bot.Position.x, Is.GreaterThanOrEqualTo(76f));
     }
 
+    // The seven spikes stand in all five lanes, so a player cannot step to another lane and walk past them in 3D.
     [UnityTest]
-    public IEnumerator TheSpikeFieldCannotBeCrossedIn3DInItsLane()
+    public IEnumerator TheSpikeFieldFillsEveryLane()
     {
         yield return bot.Load(Scene);
-        // The spikes stand in lane 0 and kill in 3D only there, so the player walks in that lane. Another lane walks past them, see HazardLaneTests.
-        yield return bot.Place(new Vector3(62.5f, 1.05f, 0f), flat: false);
-        yield return bot.Walk(Vector2.right, 6f, () => bot.Respawns > 0 || bot.Position.x > 75f, 0.55f);
-        Assert.Greater(bot.Respawns, 0, "The player crossed 7 spikes by jumping.");
+        var count = new int[5];
+        foreach (var zone in Object.FindObjectsByType<DeathZone>(FindObjectsInactive.Exclude))
+        {
+            var p = zone.transform.position;
+            if (p.x > 66f && p.x < 73f && zone.GetComponent<BoxCollider>().size.y < 0.6f) count[Mathf.RoundToInt(p.z)]++;
+        }
+        for (int lane = 0; lane < 5; lane++) Assert.AreEqual(7, count[lane], "The spike field has the wrong number of spikes in lane " + lane + ".");
+    }
+
+    [UnityTest]
+    public IEnumerator TheSpikeFieldCannotBeCrossedIn3DInTheFirstAndTheLastLane()
+    {
+        yield return bot.Load(Scene);
+        foreach (float lane in new[] { 0f, 4f })
+        {
+            yield return bot.Place(new Vector3(62.5f, 1.05f, lane), flat: false);
+            yield return bot.Walk(Vector2.right, 6f, () => bot.Respawns > 0 || bot.Position.x > 75f, 0.55f);
+            Assert.Greater(bot.Respawns, 0, "The player crossed 7 spikes by jumping in lane " + lane + ".");
+        }
     }
 
     [UnityTest]

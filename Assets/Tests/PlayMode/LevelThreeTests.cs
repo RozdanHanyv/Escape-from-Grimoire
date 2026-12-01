@@ -165,16 +165,32 @@ public class LevelThreeTests
         Assert.That(bot.Position.x, Is.GreaterThanOrEqualTo(61f));
     }
 
+    // The seven spikes stand in all five lanes, so a player cannot step to another lane and walk past them in 3D.
     [UnityTest]
-    public IEnumerator TheSpikesCannotBeJumpedOverWithoutThePlatform()
+    public IEnumerator TheSpikeFieldFillsEveryLane()
+    {
+        yield return bot.Load(Scene);
+        var count = new int[5];
+        foreach (var zone in Object.FindObjectsByType<DeathZone>(FindObjectsInactive.Exclude))
+        {
+            var p = zone.transform.position;
+            if (p.x > 52f && p.x < 59f && zone.GetComponent<BoxCollider>().size.y < 0.6f) count[Mathf.RoundToInt(p.z)]++;
+        }
+        for (int lane = 0; lane < 5; lane++) Assert.AreEqual(7, count[lane], "The spike field has the wrong number of spikes in lane " + lane + ".");
+    }
+
+    [UnityTest]
+    public IEnumerator TheSpikesCannotBeJumpedOverWithoutThePlatformInTheFirstAndTheLastLane()
     {
         yield return bot.Load(Scene);
         var platform = Platform("Platform_Spikes");
-        // The spikes kill in 3D only in lane 0, so the player waits and walks in that lane. Another lane walks past them, see HazardLaneTests.
-        yield return bot.Place(new Vector3(49.6f, 1.05f, 0f), flat: false);
-        yield return bot.WaitFor(() => platform.transform.position.x >= 57.5f, 14f, "the spike platform at its right end");
-        yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x > 62f, 0.55f);
-        Assert.Greater(bot.Respawns, 0, "The player crossed the spike field on foot.");
+        foreach (float lane in new[] { 0f, 4f })
+        {
+            yield return bot.Place(new Vector3(49.6f, 1.05f, lane), flat: false);
+            yield return bot.WaitFor(() => platform.transform.position.x >= 57.5f, 14f, "the spike platform at its right end");
+            yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x > 62f, 0.55f);
+            Assert.Greater(bot.Respawns, 0, "The player crossed the spike field on foot in lane " + lane + ".");
+        }
     }
 
     IEnumerator ReachTowerA()
