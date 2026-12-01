@@ -274,6 +274,15 @@ public class LevelFourTests
         Assert.Greater(bot.Respawns, 0, "The player ran through the end run without meeting a spike.");
     }
 
+    // Walks right until x, then checks that the player got there and did not fall or touch a spike. A Walk that runs out of time is silent,
+    // so without this a stalled player would only fail later at an unrelated page.
+    IEnumerator ReachX(float x, string where, float seconds)
+    {
+        yield return bot.Walk(Vector2.right, seconds, () => bot.Position.x >= x || bot.Respawns > 0);
+        Assert.AreEqual(0, bot.Respawns, "The player fell or was hit on the way to the " + where + ".");
+        Assert.That(bot.Position.x, Is.GreaterThanOrEqualTo(x - 0.05f), "The player stopped at x " + bot.Position.x + " before the " + where + ".");
+    }
+
     // Plays the whole level from the start to the exit in one go, so a seam between two sections cannot be broken without a test failing.
     [UnityTest]
     public IEnumerator TheWholeLevelCanBePlayedFromTheStartToTheExit()
@@ -283,17 +292,17 @@ public class LevelFourTests
         yield return TestLevel.WaitForTransition();
         // Ferry A.
         var ferryA = Platform("Platform_FerryA");
-        yield return bot.Walk(Vector2.right, 10f, () => bot.Position.x >= 12.9f);
+        yield return ReachX(12.9f, "x 12.9", 10f);
         yield return bot.WaitFor(() => ferryA.transform.position.x <= 16.2f, 14f, "ferry A at the near dock");
-        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 15.2f);
+        yield return ReachX(15.2f, "x 15.2", 2f);
         yield return bot.Walk(Vector2.zero, 9f, () => ferryA.transform.position.x >= 19.9f);
-        yield return bot.Walk(Vector2.right, 4f, () => bot.Position.x >= 30f);
+        yield return ReachX(30f, "x 30", 4f);
         Assert.AreEqual(1, bot.Progress.Collected, "Page 1 was not collected on the ferry.");
         // The tower lift.
         var lift = Platform("Lift_Tower");
-        yield return bot.Walk(Vector2.right, 4f, () => bot.Position.x >= 32.9f);
+        yield return ReachX(32.9f, "x 32.9", 4f);
         yield return bot.WaitFor(() => lift.transform.position.y <= 1.0f, 20f, "the lift at the bottom");
-        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 34.6f);
+        yield return ReachX(34.6f, "x 34.6", 2f);
         yield return bot.Walk(Vector2.zero, 10f, () => lift.transform.position.y >= 5.6f);
         yield return bot.Walk(Vector2.right, 6f, () => bot.Progress.Collected >= 2);
         Assert.AreEqual(2, bot.Progress.Collected, "Page 2 was not collected on the tower.");
@@ -301,22 +310,24 @@ public class LevelFourTests
         // Ferry B, then the wall that is passed through the door in 3D.
         var ferryB = Platform("Platform_FerryB");
         yield return bot.WaitFor(() => ferryB.transform.position.x <= 56.2f, 14f, "ferry B at the near dock");
-        yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 55.2f);
+        yield return ReachX(55.2f, "x 55.2", 2f);
         yield return bot.Walk(Vector2.zero, 9f, () => ferryB.transform.position.x >= 59.9f);
-        yield return bot.Walk(Vector2.right, 4f, () => bot.Position.x >= 64.5f);
+        yield return ReachX(64.5f, "x 64.5", 4f);
         Assert.IsTrue(bot.Manager.Toggle(), "The switch to 3D was refused in front of the wall.");
         yield return TestLevel.WaitForTransition();
         yield return bot.Walk(new Vector2(0f, 1f), 3f, () => bot.Position.z >= 1.9f);
         yield return bot.Walk(Vector2.right, 5f, () => bot.Progress.Collected >= 3);
         Assert.AreEqual(3, bot.Progress.Collected, "Page 3 was not collected behind the door.");
         // The bridge with the spike that comes back, in 2D.
-        yield return bot.Walk(Vector2.right, 4f, () => bot.Position.x >= 72f);
+        yield return ReachX(72f, "x 72", 4f);
         Assert.IsTrue(bot.Manager.Toggle(), "The switch to 2D was refused in front of the bridge.");
         yield return TestLevel.WaitForTransition();
         yield return CrossPatrols(84.5f, Platform("Patrol_Bridge"));
+        Assert.AreEqual(0, bot.Respawns, "A spike hit the player on the bridge.");
         Assert.AreEqual(4, bot.Progress.Collected, "Page 4 was not collected over the bridge.");
         // The end run and the exit.
         yield return CrossPatrols(98.0f, Platform("Patrol_RunA"), Platform("Patrol_RunB"));
+        Assert.AreEqual(0, bot.Respawns, "A spike of the end run hit the player.");
         yield return bot.Walk(Vector2.right, 5f, () => bot.Progress.IsComplete);
         Assert.AreEqual(0, bot.Respawns, "The player fell or was hit during the run.");
         Assert.AreEqual(5, bot.Progress.Collected);
