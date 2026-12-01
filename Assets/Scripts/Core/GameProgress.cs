@@ -69,6 +69,7 @@ public static class GameProgress
     /// <summary>
     /// True when the player may start the level at this place of the list. The first level is always open, and every other level opens when the level before it is cleared.
     /// A null scene name is never locked, which is what a list of test names uses.
+    /// No menu uses it now, because the main menu has no level list and the game plays Level 1 only.
     /// The record is kept under the name of the scene, so a renamed scene starts with no record and locks the level after it again.
     /// </summary>
     public static bool IsUnlocked(IReadOnlyList<string> scenesInOrder, int index)

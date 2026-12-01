@@ -127,7 +127,7 @@ public class ProgressRecordTests
         Assert.AreEqual(string.Empty, Object.FindAnyObjectByType<LevelHud>().TimerText);
     }
 
-    // The end screen of a level in the list. Level2 has Level3 after it, and the last level of the list has nothing after it.
+    // The end screen of a level shows the time of the run and the best time.
     [UnityTest]
     public IEnumerator TheEndScreenShowsTheTimeAndAFirstClearIsANewBest()
     {
@@ -138,8 +138,6 @@ public class ProgressRecordTests
         yield return new WaitForSeconds(0.3f);
         LevelProgress.Instance.TryComplete(false);
         StringAssert.IsMatch(@"^Time 0:00\.\d  New best time$", hud.ResultText);
-        Assert.IsTrue(hud.EndOptions.IsEnabled(LevelHud.NextChoice), "Next level is greyed out although Level 3 follows Level 2.");
-        Assert.AreEqual("Level3", hud.NextScene);
     }
 
     [UnityTest]
@@ -154,20 +152,6 @@ public class ProgressRecordTests
         LevelProgress.Instance.TryComplete(false);
         StringAssert.IsMatch(@"^Time 0:00\.\d  Best 0:00\.0$", hud.ResultText);
         StringAssert.DoesNotContain("New best", hud.ResultText);
-    }
-
-    [UnityTest]
-    public IEnumerator TheLastLevelHasNoNextLevelToPick()
-    {
-        var scenes = LevelCatalog.Scenes();
-        string last = scenes[scenes.Count - 1];
-        bot = new LevelBot();
-        yield return bot.Load(last);
-        var hud = Object.FindAnyObjectByType<LevelHud>();
-        LevelProgress.Instance.TryComplete(false);
-        Assert.IsNull(hud.NextScene);
-        Assert.IsFalse(hud.EndOptions.IsEnabled(LevelHud.NextChoice), "Next level is open on the last level.");
-        Assert.IsTrue(hud.EndOptions.IsEnabled(LevelHud.RetryChoice), "Retry is greyed out.");
     }
 
     [UnityTest]

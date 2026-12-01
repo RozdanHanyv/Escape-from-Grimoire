@@ -1,14 +1,12 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The title screen, the list of the levels and the credits. It builds its own canvas, so the MainMenu scene only needs this component on one object.
+// The title screen and the credits. It builds its own canvas, so the MainMenu scene only needs this component on one object.
 // The title follows the menu design: a black screen with the name of the game at the top left, the picture under it and three choices
 // on the right, Enter, Credit and Exit, in the Annie Use Your Telescope font. Until the picture is set in titleArt, a placeholder frame stands in for it.
 // The menu is for the mouse only. The choice under the pointer is highlighted and a left click picks it. No key and no gamepad button does anything here.
-// Enter opens the list of the levels, Credit opens the credits and Exit quits. Back at the bottom of the list and of the credits goes back to the title.
-// The list has the look of the title. A level opens when the level before it is cleared, and a locked row is greyed out and cannot be picked.
+// Enter loads the first level, Credit opens the credits and Exit quits. Back at the bottom of the credits goes back to the title.
 public class MainMenu : MonoBehaviour
 {
     // The credits stand on a dark panel, like the pause menu, so the white text keeps its contrast on the paper behind it.
@@ -34,12 +32,6 @@ public class MainMenu : MonoBehaviour
     static readonly Vector2 ArtMax = new Vector2(0.595f, 0.624f);
     const int TitleSize = 110;
     const int ChoiceSize = 72;
-    const int LevelSize = 52, LevelStatusSize = 34;
-    // The first row sits under the name of the list and the rows are 0.07 apart, so eight rows and Back fit above the bottom edge.
-    // A wide row, such as one with the pages and the time, then never reaches the name, even on a screen narrower than 16:9.
-    const float LevelTop = 0.66f, LevelPitch = 0.07f, LevelBackSize = 56f;
-    // The first row lies where Enter was, so a second click of a double click on Enter must not pick it.
-    const float LevelClickDelay = 0.25f;
     const int CreditSize = 34;
     const float CreditTop = 262f, CreditPitch = 40f;
 
@@ -49,12 +41,11 @@ public class MainMenu : MonoBehaviour
     [SerializeField, Tooltip("The picture on the left of the title. While it is empty, a placeholder frame shows where it goes.")]
     Sprite titleArt;
 
+    [SerializeField, Tooltip("The scene that Enter loads. It has to be in the build list.")]
+    string firstLevel = "Level1";
+
     GameObject titleScreen;
     GameObject creditsScreen;
-    GameObject levelsScreen;
-    Transform levelRows;
-    float levelsOpenedAt;
-    readonly List<string> levelScenes = new List<string>();
 
     /// <summary>The name of the game on the title, at the top left.</summary>
     public Text Title { get; private set; }
@@ -68,21 +59,13 @@ public class MainMenu : MonoBehaviour
     /// <summary>The one choice of the credits, Back.</summary>
     public OptionList CreditOptions { get; private set; }
 
-    /// <summary>The levels of the list and Back after them. It is rebuilt each time the list opens, so it shows the progress that is saved.</summary>
-    public OptionList LevelOptions { get; private set; }
-
-    /// <summary>The scene of each level of the list, in the order of the rows of LevelOptions.</summary>
-    public IReadOnlyList<string> LevelScenes => levelScenes;
-
     /// <summary>The picture slot on the left of the title. It shows titleArt, or a faint frame with a label while titleArt is empty.</summary>
     public Image Art { get; private set; }
 
     public bool IsCreditsOpen => creditsScreen.activeSelf;
 
-    public bool IsLevelsOpen => levelsScreen.activeSelf;
-
-    /// <summary>False for a quarter of a second after the list opens, so the second click of a double click on Enter does not pick the row under it.</summary>
-    public bool LevelRowsAcceptClicks => Time.unscaledTime - levelsOpenedAt >= LevelClickDelay;
+    /// <summary>The scene that Enter loads.</summary>
+    public string FirstLevel => firstLevel;
 
     /// <summary>
     /// The lines of the credits screen. The team is named with its student numbers, as on the cover of the project report.
@@ -118,37 +101,24 @@ public class MainMenu : MonoBehaviour
     // Quit closes a build and does nothing in the editor.
     public void Quit() => Application.Quit();
 
-    /// <summary>Shows the list of the levels. A level opens when the level before it is cleared, and the first one is always open.</summary>
-    public void OpenLevels()
+    /// <summary>Loads the first level. It logs a warning and stays on the menu when that scene is not in the build list.</summary>
+    public void StartGame()
     {
-        RebuildLevelRows();
-        levelsOpenedAt = Time.unscaledTime;
-        Show(levelsScreen);
+        if (!Application.CanStreamedLevelBeLoaded(firstLevel))
+        {
+            Debug.LogWarning($"MainMenu: the scene '{firstLevel}' is not in the build list, so nothing was loaded.", this);
+            return;
+        }
+        SceneManager.LoadScene(firstLevel);
     }
 
-    public void CloseLevels() => Show(titleScreen);
-
-    /// <summary>Loads a level of the list and returns true when the load started. It does nothing for a scene that is not in the list or is locked.</summary>
-    public bool LoadLevel(string scene)
+    void ShowCredits(bool open)
     {
-        int index = levelScenes.IndexOf(scene);
-        if (index < 0 || !GameProgress.IsUnlocked(levelScenes, index)) return false;
-        SceneManager.LoadScene(scene);
-        return true;
-    }
-
-    void ShowCredits(bool open) => Show(open ? creditsScreen : titleScreen);
-
-    // One screen shows at a time.
-    void Show(GameObject screen)
-    {
-        titleScreen.SetActive(screen == titleScreen);
-        creditsScreen.SetActive(screen == creditsScreen);
-        levelsScreen.SetActive(screen == levelsScreen);
-        // A pointer that leaves a text of a screen that is being hidden sends no exit event, so clear every highlight by hand.
+        titleScreen.SetActive(!open);
+        creditsScreen.SetActive(open);
+        // A pointer that leaves a text of a screen that is being hidden sends no exit event, so clear both highlights by hand.
         TitleOptions.Highlight(-1);
         CreditOptions.Highlight(-1);
-        LevelOptions?.Highlight(-1);
     }
 
     static GameObject MakeScreen(Transform canvas, string name)
@@ -174,8 +144,7 @@ public class MainMenu : MonoBehaviour
         UiBuilder.EnablePointer(canvas);
         BuildTitleScreen(canvas.transform);
         BuildCreditsScreen(canvas.transform);
-        BuildLevelsScreen(canvas.transform);
-        Show(titleScreen);
+        ShowCredits(false);
     }
 
     void BuildTitleScreen(Transform canvas)
@@ -193,7 +162,7 @@ public class MainMenu : MonoBehaviour
 
         // In the design every choice is white, so the highlight is the bold face and the "> " in front of it.
         TitleOptions = new OptionList { Font = MenuFont, Alignment = TextAnchor.MiddleRight, Idle = Color.white };
-        TitleOptions.Add(titleScreen.transform, "Enter", "Enter", ChoiceSize, new Vector2(ChoicesRightEdge, ChoiceHeights[0]), Vector2.zero, OpenLevels);
+        TitleOptions.Add(titleScreen.transform, "Enter", "Enter", ChoiceSize, new Vector2(ChoicesRightEdge, ChoiceHeights[0]), Vector2.zero, StartGame);
         TitleOptions.Add(titleScreen.transform, "Credit", "Credit", ChoiceSize, new Vector2(ChoicesRightEdge, ChoiceHeights[1]), Vector2.zero, OpenCredits);
         TitleOptions.Add(titleScreen.transform, "Exit", "Exit", ChoiceSize, new Vector2(ChoicesRightEdge, ChoiceHeights[2]), Vector2.zero, Quit);
     }
@@ -245,65 +214,5 @@ public class MainMenu : MonoBehaviour
         // Back is a list of one, so it lights up under the pointer like the choices of the title.
         CreditOptions = new OptionList { Font = MenuFont, Idle = Color.white };
         CreditOptions.Add(creditsScreen.transform, "Back", "Back", 56, new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), CloseCredits);
-    }
-
-    // The list of the levels has the look of the title: the same black screen, the name at the top left, and white choices that line up on the right.
-    void BuildLevelsScreen(Transform canvas)
-    {
-        levelsScreen = MakeScreen(canvas, "LevelsScreen");
-        UiBuilder.MakeDim(levelsScreen.transform, "Dim", TitleBackground);
-        var header = UiBuilder.MakeText(levelsScreen.transform, "Title", TitleSize, TextAnchor.MiddleLeft, TitleAnchor, Vector2.zero);
-        header.rectTransform.pivot = new Vector2(0f, 0.5f);
-        header.font = MenuFont;
-        header.text = "Levels";
-    }
-
-    // The rows are made again each time the list opens, because the saved progress can change between two visits.
-    void RebuildLevelRows()
-    {
-        if (levelRows != null)
-        {
-            // Renamed and hidden at once, because Destroy waits for the end of the frame and the names would clash with the new rows.
-            levelRows.name = "OldRows";
-            levelRows.gameObject.SetActive(false);
-            Destroy(levelRows.gameObject);
-        }
-        var rowsObject = new GameObject("Rows", typeof(RectTransform));
-        rowsObject.transform.SetParent(levelsScreen.transform, false);
-        var rect = (RectTransform)rowsObject.transform;
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        levelRows = rowsObject.transform;
-
-        levelScenes.Clear();
-        levelScenes.AddRange(LevelCatalog.Scenes());
-        LevelOptions = new OptionList { Font = MenuFont, Alignment = TextAnchor.MiddleRight, Idle = Color.white };
-        for (int i = 0; i < levelScenes.Count; i++)
-        {
-            string scene = levelScenes[i];
-            bool open = GameProgress.IsUnlocked(levelScenes, i);
-            string status = StatusOf(scene, open);
-            string label = LevelCatalog.ListName(scene) + (status.Length > 0 ? $"  <size={LevelStatusSize}>{status}</size>" : string.Empty);
-            LevelOptions.Add(levelRows, scene, label, LevelSize, new Vector2(ChoicesRightEdge, LevelTop - LevelPitch * i), Vector2.zero, () => { if (LevelRowsAcceptClicks) LoadLevel(scene); });
-            if (!open) LevelOptions.SetEnabled(i, false);
-        }
-        float backHeight = Mathf.Max(0.07f, LevelTop - LevelPitch * levelScenes.Count - 0.02f);
-        LevelOptions.Add(levelRows, "Back", "Back", (int)LevelBackSize, new Vector2(ChoicesRightEdge, backHeight), Vector2.zero, CloseLevels);
-    }
-
-    // A locked level says so. A cleared one shows its pages and its best time, and a level with only some pages shows them.
-    static string StatusOf(string scene, bool open)
-    {
-        // The grey of a locked row is dark, so the word that says why gets a lighter grey of its own.
-        if (!open) return "<color=#9A9A9A>Locked</color>";
-        int total = GameProgress.TotalPages(scene);
-        if (GameProgress.IsCleared(scene))
-        {
-            string time = GameProgress.FormatTime(GameProgress.BestTime(scene));
-            return total > 0 ? $"Cleared {Mathf.Min(GameProgress.BestPages(scene), total)}/{total} pages  {time}" : $"Cleared  {time}";
-        }
-        int pages = GameProgress.BestPages(scene);
-        return pages > 0 ? $"{Mathf.Min(pages, total)}/{total} pages" : string.Empty;
     }
 }

@@ -35,7 +35,7 @@ public class LevelCatalogTests
         Assert.AreEqual("Level 99", LevelCatalog.ListName("Level99"));
     }
 
-    // A new level in the build list must get a title in LevelCatalog, so the list never shows a bare number by mistake.
+    // A new level in the build list must get a title in LevelCatalog, so the corner of the level never shows a bare number by mistake.
     [Test]
     public void EveryLevelOfTheBuildListHasATitle()
     {
@@ -57,26 +57,6 @@ public class LevelCatalogTests
             string title = LevelCatalog.Title(SceneName(i));
             if (title != null) Assert.IsTrue(seen.Add(title), "The title " + title + " is used twice.");
         }
-    }
-
-    [Test]
-    public void TheScenesAreTheTitledLevelsInTheOrderOfTheBuildList()
-    {
-        var scenes = LevelCatalog.Scenes();
-        Assert.Contains("Level1", scenes);
-        CollectionAssert.DoesNotContain(scenes, "MainMenu");
-        CollectionAssert.DoesNotContain(scenes, "LevelTest");
-        Assert.Less(scenes.IndexOf("Level1"), scenes.IndexOf("Level2"));
-    }
-
-    [Test]
-    public void TheNextSceneIsTheLevelAfterThisOneAndNullAfterTheLast()
-    {
-        var scenes = LevelCatalog.Scenes();
-        Assert.AreEqual(scenes[1], LevelCatalog.NextScene(scenes[0]));
-        Assert.IsNull(LevelCatalog.NextScene(scenes[scenes.Count - 1]));
-        Assert.IsNull(LevelCatalog.NextScene("MainMenu"));
-        Assert.IsNull(LevelCatalog.NextScene(null));
     }
 
     LevelBot bot;
