@@ -62,11 +62,8 @@ public class PauseMenuTests
             Assert.AreSame(menu.MenuFont, text.font, text.name + " uses another font.");
         var panel = canvas.Find("Panel").GetComponent<UnityEngine.UI.Image>().color;
         Assert.AreEqual(Color.black, panel, "The panel is not plain black and opaque.");
-        foreach (var name in new[] { "Return", "MainMenu", "Exit" })
-        {
-            var choice = menu.Options.TextAt(System.Array.IndexOf(new[] { "Return", "MainMenu", "Exit" }, name));
-            Assert.AreEqual(Color.white, choice.color, name + " is not white.");
-        }
+        for (int i = 0; i < menu.Options.Count; i++)
+            Assert.AreEqual(Color.white, menu.Options.TextAt(i).color, menu.Options.Labels[i] + " is not white.");
     }
 
     [UnityTest]

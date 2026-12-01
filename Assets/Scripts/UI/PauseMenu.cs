@@ -145,7 +145,7 @@ public class PauseMenu : MonoBehaviour
         UiBuilder.EnablePointer(canvas);
         overlay = canvas.gameObject;
         UiBuilder.MakeDim(overlay.transform, "Dim", new Color(0f, 0f, 0f, 0.6f));
-        // The pop up is a dark box in the middle, so the paused level stays visible around it.
+        // The pop up is a black box in the middle, so the paused level stays visible around it.
         var panel = UiBuilder.MakePanel(overlay.transform, "Panel", new Vector2(640f, 540f), PanelColor).transform;
         var center = new Vector2(0.5f, 0.5f);
         MenuFont = Resources.Load<Font>(MainMenu.FontResource);
