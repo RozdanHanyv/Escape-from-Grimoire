@@ -4,7 +4,7 @@ The project uses the third-party files below. The sounds keep their license noti
 
 | Files | Author | License | Where |
 | --- | --- | --- | --- |
-| Cute 2D Girl - Wizard (Asset Store product 155796), the player visual | FIVE DUCK GAMES on the Unity Asset Store, and the `ReadMe.pdf` of the pack is signed by Junhyuck Jang | Standard Unity Asset Store EULA (Extension Asset), the pack is free | `Assets/ThirdParty/Wizard2DCharacter` |
+| Cute 2D Girl - Wizard (Asset Store product 155796, also named Wizard - 2D Character), the player visual | The publisher is FIVE DUCK GAMES. The `ReadMe.pdf` of the pack is written by Junhyuck Jang, who introduces himself as the 2D character artist | Standard Unity Asset Store EULA (Extension Asset), and the pack is free. The publisher, the license and the price are from its Asset Store page as seen on 2026-12-01, and the product id is from the `.meta` files of the folder | `Assets/ThirdParty/Wizard2DCharacter` |
 | Interface Sounds 1.0, seven of its clips (`maximize_003`, `minimize_003`, `error_004`, `error_002`, `pluck_001`, `drop_002` and `confirmation_004`) | Kenney (www.kenney.nl) | Creative Commons Zero (CC0) | `Assets/ThirdParty/KenneyInterfaceSounds` |
 | QMS - Cartoon Skybox Pack FREE, one sky (`Sky0002_Day`, its texture and its material) | Quantum Mana Studio | Standard Unity Asset Store EULA (Extension Asset) | `Assets/ThirdParty/QmsCartoonSkybox` |
 
