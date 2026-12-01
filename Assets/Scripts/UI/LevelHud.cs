@@ -1,9 +1,11 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The on screen text of a level. It builds its own canvas, so a scene only needs this component on any object.
-// It shows the page count, the title of the level in the corner (when LevelCatalog has one), a hint when the exit is closed, and the end screen.
+// It shows the page count, the title of the level in the corner (when LevelCatalog has one), a hint when the exit is closed, the line of the
+// current TutorialHint at the bottom, the list of controls in the top left, and the end screen.
 // The end screen offers three choices for the mouse, Retry, Main Menu and Exit. The choice under the pointer is highlighted and a left click picks it.
 // No key and no gamepad button does anything on the end screen.
 public class LevelHud : MonoBehaviour
@@ -13,7 +15,14 @@ public class LevelHud : MonoBehaviour
 
     [SerializeField] float hintSeconds = 2.5f;
 
-    Text pageText, titleText, centerText;
+    static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.55f);
+
+    [Tooltip("Shows the list of controls in the top left corner while the level runs.")]
+    [SerializeField] bool showControls = true;
+
+    Text pageText, titleText, centerText, tutorialText, controlsText;
+    Image tutorialPanel, controlsPanel;
+    bool usingGamepad;
     Image endDim, endPanel;
     Font font;
     GameObject endMenu;
@@ -37,6 +46,12 @@ public class LevelHud : MonoBehaviour
     /// <summary>The level name in the corner, such as "Level 2: Gate Hall".</summary>
     public string TitleText => titleText.text;
 
+    /// <summary>The line of the current TutorialHint at the bottom of the screen, or an empty string.</summary>
+    public string TutorialText => tutorialText.text;
+
+    /// <summary>The list of controls in the top left corner, with its color tags, or an empty string when it is off.</summary>
+    public string ControlsText => controlsText.text;
+
     void Awake() => BuildCanvas();
 
     void OnEnable()
@@ -44,6 +59,8 @@ public class LevelHud : MonoBehaviour
         LevelProgress.PagesChanged += OnPagesChanged;
         LevelProgress.ExitRefused += OnExitRefused;
         LevelProgress.Completed += OnCompleted;
+        TutorialHint.Changed += ShowTutorial;
+        ShowTutorial();
     }
 
     void OnDisable()
@@ -51,12 +68,70 @@ public class LevelHud : MonoBehaviour
         LevelProgress.PagesChanged -= OnPagesChanged;
         LevelProgress.ExitRefused -= OnExitRefused;
         LevelProgress.Completed -= OnCompleted;
+        TutorialHint.Changed -= ShowTutorial;
     }
 
     void Update()
     {
         // The hint is timed with unscaled time, because the clock stops when the level ends.
         if (centerText.text.Length > 0 && !endMenu.activeSelf && Time.unscaledTime > hintUntil) centerText.text = string.Empty;
+
+        // The tutorial names the keys of the device that was used last, so a player who picks up a gamepad sees its buttons.
+        bool gamepad = usingGamepad;
+        if (KeyboardUsed()) gamepad = false;
+        else if (GamepadUsed()) gamepad = true;
+        if (gamepad != usingGamepad)
+        {
+            usingGamepad = gamepad;
+            ShowTutorial();
+            ShowControls();
+        }
+    }
+
+    static bool KeyboardUsed() => Keyboard.current != null && Keyboard.current.anyKey.isPressed;
+
+    static bool GamepadUsed()
+    {
+        var pad = Gamepad.current;
+        if (pad == null) return false;
+        return pad.leftStick.ReadValue().sqrMagnitude > 0.04f || pad.buttonSouth.isPressed || pad.buttonNorth.isPressed || pad.startButton.isPressed;
+    }
+
+    // The end screen covers the level, so the tutorial line goes away with it.
+    void ShowTutorial()
+    {
+        if (tutorialText == null) return;
+        var hint = TutorialHint.Current;
+        tutorialText.text = hint != null && !endMenu.activeSelf ? hint.Text(usingGamepad) : string.Empty;
+        FitPanel(tutorialPanel, tutorialText, new Vector2(80f, 36f));
+    }
+
+    // The keys of the device that was used last, as the README lists them. The pause key is read in code and not from the input actions.
+    void ShowControls()
+    {
+        if (controlsText == null) return;
+        bool show = showControls && !endMenu.activeSelf;
+        controlsText.text = !show ? string.Empty : usingGamepad
+            ? Line("Move", "Left stick") + "\n" + Line("Jump", "A") + "\n" + Line("Switch 2D / 3D", "Y") + "\n" + Line("Pause", "Start")
+            : Line("Move", "WASD") + "\n" + Line("Jump", "Space") + "\n" + Line("Switch 2D / 3D", "Tab") + "\n" + Line("Pause", "Esc");
+        FitPanel(controlsPanel, controlsText, new Vector2(32f, 24f));
+    }
+
+    static string Line(string action, string key) => $"{action}  <color=#FFD54A>[{key}]</color>";
+
+    // Anchors a box at a corner or an edge, with its pivot on the same point, so it grows away from that edge.
+    static void PinPanel(Image panel, Vector2 anchor, Vector2 position)
+    {
+        var rect = panel.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
+        rect.anchoredPosition = position;
+    }
+
+    // Sizes the box to the text it backs, and hides it when the text is empty.
+    static void FitPanel(Image panel, Text text, Vector2 padding)
+    {
+        panel.enabled = text.text.Length > 0;
+        if (panel.enabled) panel.rectTransform.sizeDelta = new Vector2(text.preferredWidth + padding.x, text.preferredHeight + padding.y);
     }
 
     static bool MenuAvailable => Application.CanStreamedLevelBeLoaded(PauseMenu.MenuScene);
@@ -83,6 +158,8 @@ public class LevelHud : MonoBehaviour
         // The pointer may already rest where a choice appears, and that sends no enter event until it moves, so start with nothing highlighted.
         EndOptions.Highlight(-1);
         endMenu.SetActive(true);
+        ShowTutorial();
+        ShowControls();
     }
 
     static void LoadMenu()
@@ -138,7 +215,23 @@ public class LevelHud : MonoBehaviour
         var messageOutline = centerText.gameObject.AddComponent<Outline>();
         messageOutline.effectColor = Color.black;
         messageOutline.effectDistance = new Vector2(2f, -2f);
-        foreach (var text in new[] { pageText, titleText, centerText }) text.font = font;
+        // The controls list sits in the top left under the corner texts, on a dark box so the keys read over any background.
+        controlsPanel = UiBuilder.MakePanel(canvasObject.transform, "ControlsPanel", Vector2.zero, PanelColor);
+        PinPanel(controlsPanel, new Vector2(0f, 1f), new Vector2(28f, -135f));
+        controlsText = UiBuilder.MakeText(canvasObject.transform, "Controls", 34, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(44f, -147f));
+        // The tutorial line sits low in the middle, under the player and away from the exit hint and the corner texts.
+        // It is large and on a dark box, so a player can read it at a glance while moving.
+        tutorialPanel = UiBuilder.MakePanel(canvasObject.transform, "TutorialPanel", Vector2.zero, PanelColor);
+        PinPanel(tutorialPanel, new Vector2(0.5f, 0f), new Vector2(0f, 50f));
+        tutorialText = UiBuilder.MakeText(canvasObject.transform, "Tutorial", 60, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 68f));
+        tutorialText.text = string.Empty;
+        foreach (var text in new[] { controlsText, tutorialText })
+        {
+            var outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = Color.black;
+            outline.effectDistance = new Vector2(2f, -2f);
+        }
+        foreach (var text in new[] { pageText, titleText, centerText, tutorialText, controlsText }) text.font = font;
 
         // The choices live under one object that stays off until the level ends, so the mouse cannot pick them during play.
         endMenu = new GameObject("EndMenu", typeof(RectTransform));
@@ -150,5 +243,8 @@ public class LevelHud : MonoBehaviour
         EndOptions.Add(endMenu.transform, "MainMenu", "Main Menu", 64, center, new Vector2(0f, -60f), LoadMenu);
         EndOptions.Add(endMenu.transform, "Exit", "Exit", 64, center, new Vector2(0f, -160f), Quit);
         endMenu.SetActive(false);
+        // The lists read endMenu to stay hidden on the end screen, so they are filled after it exists.
+        ShowControls();
+        ShowTutorial();
     }
 }
