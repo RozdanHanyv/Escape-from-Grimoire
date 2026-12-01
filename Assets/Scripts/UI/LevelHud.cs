@@ -25,6 +25,10 @@ public class LevelHud : MonoBehaviour
     /// <summary>True once a level showed the hint about the switch key in this session, so only the first level of a session shows it. A test sets it back to false.</summary>
     public static bool InputHintShown { get; set; }
 
+    // The editor can enter play mode without reloading the domain, and then a static keeps its value from the last play. Reset it at the start of every play.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetInputHint() => InputHintShown = false;
+
     /// <summary>True while the hint about the switch key shows.</summary>
     public bool InputHintShows => inputHint.enabled;
 

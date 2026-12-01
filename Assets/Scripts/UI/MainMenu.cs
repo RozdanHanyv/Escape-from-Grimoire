@@ -279,17 +279,23 @@ public class MainMenu : MonoBehaviour
         UiBuilder.MakeText(controlsScreen.transform, "Goal", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 270f)).text = "Collect every page, then reach the exit.";
 
         // Three columns that start at fixed x, so the table lines up. Each column is a left aligned box, centered at its own x.
-        float[] centers = { -535f, -140f, 400f };
-        float[] widths = { 330f, 440f, 600f };
+        float[] centers = { -461f, -68f, 402f };
+        float[] widths = { 300f, 430f, 450f };
         string[] heads = { "Action", "Keyboard", "Gamepad" };
-        for (int c = 0; c < 3; c++) MakeCell("Head" + c, heads[c], centers[c], widths[c], 190f, RowColor);
+        for (int c = 0; c < 3; c++)
+        {
+            MakeCell("Head" + c, heads[c], centers[c], widths[c], 190f, Color.white);
+            controlsScreen.transform.Find("Head" + c).GetComponent<Text>().fontStyle = FontStyle.Bold;
+        }
         for (int r = 0; r < ControlRows.Length; r++)
         {
             string[] cells = ControlRows[r].Split('\t');
             for (int c = 0; c < 3; c++) MakeCell($"Row{r}Col{c}", cells[c], centers[c], widths[c], 120f - 64f * r, Color.white);
         }
-        UiBuilder.MakeText(controlsScreen.transform, "SwitchHelp", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -190f)).text = "Switching to 2D flattens the level into a side view. Switching to 3D lets you walk around walls.";
-        UiBuilder.MakeText(controlsScreen.transform, "PauseHelp", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -250f)).text = "In the pause menu R restarts the level and M goes to the main menu.";
+        UiBuilder.MakeText(controlsScreen.transform, "SwitchHelp2D", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -190f)).text = "Switching to 2D flattens the level into a side view.";
+        UiBuilder.MakeText(controlsScreen.transform, "SwitchHelp3D", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -240f)).text = "Switching to 3D lets you walk around walls.";
+        UiBuilder.MakeText(controlsScreen.transform, "PauseHelp", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -300f)).text = "In the pause menu R restarts the level and M goes to the main menu.";
+        UiBuilder.MakeText(controlsScreen.transform, "PauseNote", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -350f)).text = "Those two keys have no gamepad button.";
         UiBuilder.MakeText(controlsScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = "Esc or the East button to go back";
     }
 
