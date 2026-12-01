@@ -155,7 +155,9 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public bool CanEnterMode(DimensionMode target)
     {
-        return !OverlapsLayer(target == DimensionMode.Mode2D ? flat2DLayer : world3DLayer);
+        // To 2D the player is first moved into the Z range of the level, so the check looks at the capsule where it will be.
+        float z = target == DimensionMode.Mode2D ? ClampedZ(transform.position.z) : transform.position.z;
+        return !OverlapsLayer(target == DimensionMode.Mode2D ? flat2DLayer : world3DLayer, z);
     }
 
     /// <summary>
@@ -176,7 +178,7 @@ public class PlayerController : MonoBehaviour
         return Physics.SphereCast(origin, radius, Vector3.down, out ground, distance, 1 << layer, QueryTriggerInteraction.Ignore);
     }
 
-    bool OverlapsLayer(string layerName)
+    bool OverlapsLayer(string layerName, float z)
     {
         int layer = LayerMask.NameToLayer(layerName);
         if (layer < 0) return false;
@@ -184,6 +186,7 @@ public class PlayerController : MonoBehaviour
         const float shrink = 0.05f;
         float radius = controller.radius - shrink;
         Vector3 center = transform.TransformPoint(controller.center);
+        center.z = z;
         float half = Mathf.Max(controller.height * 0.5f - controller.radius - shrink, 0f);
         Vector3 bottom = center - Vector3.up * half;
         Vector3 top = center + Vector3.up * half;
@@ -201,40 +204,45 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>
-    /// When the view goes to 2D, pulls a player who is outside the Z range of the level back inside it.
+    /// When the view goes to 2D, pulls a player who is outside the Z range of the level back to the edge of it.
     /// The 2D floor reaches every Z, so a player who stepped off the edge of the lanes in 3D, jumped and switched in the air
-    /// would keep that Z and walk in a strip where no DimensionGate or other block of the level has a 2D copy.
-    /// The range is taken from the solid World3D colliders once, because the layout of a level does not change while it is played.
-    /// A player already inside the range keeps the Z they have.
+    /// would keep that Z and walk in a strip where a DimensionGate, which covers only the lanes, does not stand.
+    /// A player whose center is inside the range keeps the Z they have. A player who is moved is moved before the switch is
+    /// checked (see CanEnterMode), so the capsule is never put inside a gate by the clamp.
     /// </summary>
     void ClampToLevelZ()
     {
-        if (world3DLayerId < 0) return;
-        if (!levelZKnown)
-        {
-            levelZKnown = true;
-            levelMinZ = float.PositiveInfinity;
-            levelMaxZ = float.NegativeInfinity;
-            foreach (var collider in FindObjectsByType<Collider>(FindObjectsInactive.Exclude))
-            {
-                if (collider.gameObject.layer != world3DLayerId || collider.isTrigger) continue;
-                levelMinZ = Mathf.Min(levelMinZ, collider.bounds.min.z);
-                levelMaxZ = Mathf.Max(levelMaxZ, collider.bounds.max.z);
-            }
-        }
-        if (levelMinZ > levelMaxZ) return; // No solid block, so there is no range to keep.
-
-        // The capsule stays whole inside the range, so it also overlaps a gate that covers exactly the lanes.
-        float low = levelMinZ + controller.radius, high = levelMaxZ - controller.radius;
-        if (high < low) low = high = (levelMinZ + levelMaxZ) * 0.5f;
         Vector3 pos = transform.position;
-        float z = Mathf.Clamp(pos.z, low, high);
+        float z = ClampedZ(pos.z);
         if (Mathf.Approximately(z, pos.z)) return;
 
         controller.enabled = false;
         transform.position = new Vector3(pos.x, pos.y, z);
         controller.enabled = true;
         ResetInterpolation();
+    }
+
+    /// <summary>
+    /// The Z of a player after the clamp. The range is taken from the solid World3D colliders once, because the layout of a level
+    /// does not change while it is played, and it is read again while no collider has been found. Only a switch clamps, so a scene
+    /// that starts in 2D keeps the Z it starts with.
+    /// </summary>
+    float ClampedZ(float z)
+    {
+        if (world3DLayerId < 0) return z;
+        if (!levelZKnown)
+        {
+            levelMinZ = float.PositiveInfinity;
+            levelMaxZ = float.NegativeInfinity;
+            foreach (var collider in FindObjectsByType<Collider>(FindObjectsInactive.Exclude))
+            {
+                if (collider.gameObject.layer != world3DLayerId || collider.isTrigger || !collider.enabled) continue;
+                levelMinZ = Mathf.Min(levelMinZ, collider.bounds.min.z);
+                levelMaxZ = Mathf.Max(levelMaxZ, collider.bounds.max.z);
+            }
+            levelZKnown = levelMinZ <= levelMaxZ;
+        }
+        return levelZKnown ? Mathf.Clamp(z, levelMinZ, levelMaxZ) : z;
     }
 
     /// <summary>
