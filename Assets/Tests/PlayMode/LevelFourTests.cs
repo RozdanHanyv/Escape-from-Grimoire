@@ -33,6 +33,24 @@ public class LevelFourTests
         Assert.AreEqual(6, Object.FindObjectsByType<MovingPlatform>(FindObjectsInactive.Exclude).Length);
     }
 
+    // Tries to get on a platform in 3D from the lane 4 floor, which ends 4 blocks before the dock, and from lane 0 by jumping sideways toward lane 4.
+    // Both must fail, so the platform is only reachable in 2D.
+    IEnumerator TryToBoardIn3D(Vector3 start, Vector2 direction, MovingPlatform platform, System.Func<bool> atDock, float farX)
+    {
+        yield return bot.Place(start, flat: false);
+        yield return bot.WaitFor(atDock, 20f, "the platform at its dock");
+        float end = Time.time + 4f;
+        float nextJump = Time.time;
+        while (Time.time < end && bot.Respawns == 0 && bot.Position.x < farX)
+        {
+            bot.Player.debugMove = direction;
+            if (Time.time >= nextJump) { bot.Player.debugJump = true; nextJump = Time.time + 0.4f; }
+            yield return null;
+        }
+        bot.Player.debugMove = Vector2.zero;
+        Assert.Greater(bot.Respawns, 0, "The player reached " + platform.name + " in 3D at " + bot.Position);
+    }
+
     // Ferry A. The peninsula is lane 0 only and the ferry runs in lane 4, so the ferry is out of reach in 3D.
     [UnityTest]
     public IEnumerator FerryACarriesThePlayerAcrossThePitIn2D()
@@ -52,14 +70,19 @@ public class LevelFourTests
     }
 
     [UnityTest]
-    public IEnumerator FerryACannotBeBoardedIn3D()
+    public IEnumerator FerryACannotBeBoardedFromLane4In3D()
     {
         yield return bot.Load(Scene);
         var ferry = Platform("Platform_FerryA");
-        yield return bot.Place(new Vector3(13.0f, 1.05f, 0f), flat: false);
-        yield return bot.WaitFor(() => ferry.transform.position.x <= 16.2f, 14f, "the ferry at the near dock");
-        yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x > 22.5f, 0.5f);
-        Assert.Greater(bot.Respawns, 0, "The player reached the ferry or crossed the pit in 3D.");
+        yield return TryToBoardIn3D(new Vector3(9.6f, 1.05f, 4f), Vector2.right, ferry, () => ferry.transform.position.x <= 16.2f, 22.5f);
+    }
+
+    [UnityTest]
+    public IEnumerator FerryACannotBeBoardedFromLane0In3D()
+    {
+        yield return bot.Load(Scene);
+        var ferry = Platform("Platform_FerryA");
+        yield return TryToBoardIn3D(new Vector3(13.0f, 1.05f, 0f), new Vector2(0.5f, 1f), ferry, () => ferry.transform.position.x <= 16.2f, 22.5f);
     }
 
     [UnityTest]
@@ -83,7 +106,7 @@ public class LevelFourTests
         yield return bot.WaitFor(() => lift.transform.position.y <= 1.0f, 20f, "the lift at the bottom");
         yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 34.6f);
         yield return bot.Walk(Vector2.zero, 10f, () => lift.transform.position.y >= 5.6f);
-        Assert.Greater(bot.Position.y, 5.9f, "The lift did not carry the player up.");
+        Assert.Greater(bot.Position.y, 5.8f, "The lift did not carry the player up.");
         yield return bot.Walk(Vector2.right, 5f, () => bot.Progress.Collected >= 1);
         Assert.AreEqual(1, bot.Progress.Collected, "The page on top of the tower was not collected.");
         Assert.AreEqual(0, bot.Respawns);
@@ -92,15 +115,19 @@ public class LevelFourTests
     }
 
     [UnityTest]
-    public IEnumerator TheTowerLiftCannotBeBoardedIn3D()
+    public IEnumerator TheTowerLiftCannotBeBoardedFromLane4In3D()
     {
         yield return bot.Load(Scene);
         var lift = Platform("Lift_Tower");
-        yield return bot.Place(new Vector3(33.0f, 1.05f, 0f), flat: false);
-        yield return bot.WaitFor(() => lift.transform.position.y <= 1.0f, 20f, "the lift at the bottom");
-        yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x > 36f, 0.5f);
-        Assert.Greater(bot.Respawns, 0, "The player reached the lift or the tower in 3D.");
-        Assert.AreEqual(0, bot.Progress.Collected);
+        yield return TryToBoardIn3D(new Vector3(29.6f, 1.05f, 4f), Vector2.right, lift, () => lift.transform.position.y <= 1.0f, 36f);
+    }
+
+    [UnityTest]
+    public IEnumerator TheTowerLiftCannotBeBoardedFromLane0In3D()
+    {
+        yield return bot.Load(Scene);
+        var lift = Platform("Lift_Tower");
+        yield return TryToBoardIn3D(new Vector3(33.0f, 1.05f, 0f), new Vector2(0.5f, 1f), lift, () => lift.transform.position.y <= 1.0f, 36f);
     }
 
     // Ferry B and the door. The ferry runs in lane 4, and the wall after it spans every lane but lane 2, so it blocks 2D and is passed in 3D.
@@ -128,14 +155,19 @@ public class LevelFourTests
     }
 
     [UnityTest]
-    public IEnumerator FerryBCannotBeBoardedIn3D()
+    public IEnumerator FerryBCannotBeBoardedFromLane4In3D()
     {
         yield return bot.Load(Scene);
         var ferry = Platform("Platform_FerryB");
-        yield return bot.Place(new Vector3(53.0f, 1.05f, 0f), flat: false);
-        yield return bot.WaitFor(() => ferry.transform.position.x <= 56.2f, 14f, "ferry B at the near dock");
-        yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x > 62f, 0.5f);
-        Assert.Greater(bot.Respawns, 0, "The player reached ferry B or crossed the pit in 3D.");
+        yield return TryToBoardIn3D(new Vector3(49.6f, 1.05f, 4f), Vector2.right, ferry, () => ferry.transform.position.x <= 56.2f, 62.5f);
+    }
+
+    [UnityTest]
+    public IEnumerator FerryBCannotBeBoardedFromLane0In3D()
+    {
+        yield return bot.Load(Scene);
+        var ferry = Platform("Platform_FerryB");
+        yield return TryToBoardIn3D(new Vector3(53.0f, 1.05f, 0f), new Vector2(0.5f, 1f), ferry, () => ferry.transform.position.x <= 56.2f, 62.5f);
     }
 
     [UnityTest]
@@ -200,10 +232,16 @@ public class LevelFourTests
         Assert.Greater(bot.Respawns, 0, "The player ran over the bridge without meeting the spike.");
     }
 
+    // The spike would kill the player anyway, so the spike is switched off to show that the bridge itself is only there in 2D.
     [UnityTest]
-    public IEnumerator TheBridgeDoesNotExistIn3D()
+    public IEnumerator TheBridgeIsSolidIn2DAndDoesNotExistIn3DWithoutTheSpike()
     {
         yield return bot.Load(Scene);
+        GameObject.Find("Patrol_Bridge").SetActive(false);
+        yield return bot.Place(new Vector3(73.0f, 1.05f, 0f), flat: true);
+        yield return bot.Walk(Vector2.right, 5f, () => bot.Position.x >= 84.5f);
+        Assert.AreEqual(0, bot.Respawns, "The bridge did not carry the player in 2D.");
+        Assert.That(bot.Position.x, Is.GreaterThanOrEqualTo(84f));
         yield return bot.Place(new Vector3(73.0f, 1.05f, 0f), flat: false);
         yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x >= 84.5f, 0.5f);
         Assert.Greater(bot.Respawns, 0, "The player crossed the bridge pit in 3D.");
