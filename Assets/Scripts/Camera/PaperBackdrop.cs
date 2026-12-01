@@ -34,6 +34,11 @@ public class PaperBackdrop : MonoBehaviour
     /// <summary>True while the sheet is drawn.</summary>
     public bool IsShowing => Sheet != null && Sheet.enabled;
 
+    // The camera that was set to clear to the paper color, and how it cleared before, so Bind can give it back.
+    Camera clearedCamera;
+    CameraClearFlags clearedFlags;
+    Color clearedColor;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Install()
     {
@@ -74,6 +79,7 @@ public class PaperBackdrop : MonoBehaviour
 
     void OnDestroy()
     {
+        RestoreClear();
         if (Instance == this) Instance = null;
         if (PaperMaterial != null) Destroy(PaperMaterial);
     }
@@ -91,7 +97,36 @@ public class PaperBackdrop : MonoBehaviour
         // The main menu has no DimensionCamera. Its camera looks straight ahead like a level camera, so the sheet fits it the same way.
         if (ViewCamera == null && FindAnyObjectByType<MainMenu>() != null) ViewCamera = Camera.main;
         Sheet.enabled = ViewCamera != null && PaperMaterial != null;
-        if (IsShowing) Fit();
+        if (clearedCamera != ViewCamera || !IsShowing) RestoreClear();
+        if (IsShowing)
+        {
+            ClearToPaper();
+            Fit();
+        }
+    }
+
+    // The camera clears to the color of the paper and does not draw the sky. A pixel that the sheet misses for a frame, such as in the
+    // middle of the switch between 2D and 3D, then shows paper and not the sky. The sky still lights the level, because the ambient light
+    // reads the sky of the scene and not the clear of the camera.
+    void ClearToPaper()
+    {
+        if (clearedCamera == ViewCamera) return;
+        clearedCamera = ViewCamera;
+        clearedFlags = ViewCamera.clearFlags;
+        clearedColor = ViewCamera.backgroundColor;
+        ViewCamera.clearFlags = CameraClearFlags.SolidColor;
+        ViewCamera.backgroundColor = PaperMaterial.GetColor("_PaperColor");
+    }
+
+    void RestoreClear()
+    {
+        // The camera is gone when its scene unloaded, and then there is nothing to give back.
+        if (clearedCamera != null)
+        {
+            clearedCamera.clearFlags = clearedFlags;
+            clearedCamera.backgroundColor = clearedColor;
+        }
+        clearedCamera = null;
     }
 
     void LateUpdate()

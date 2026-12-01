@@ -102,6 +102,28 @@ public class PaperBackdropTests
         camera.ResetProjectionMatrix();
     }
 
+    // The camera must not draw the sky behind the sheet, or a pixel that the sheet misses for a frame shows the sky.
+    [Test]
+    public void TheCameraClearsToThePaperColorWhileTheSheetShowsAndGetsItsSkyBackAfterwards()
+    {
+        var camera = MakeLevelCamera();
+        camera.clearFlags = CameraClearFlags.Skybox;
+        var before = new Color(0.2f, 0.3f, 0.5f, 0f);
+        camera.backgroundColor = before;
+        PaperBackdrop.Instance.Bind();
+        Assert.IsTrue(PaperBackdrop.Instance.IsShowing);
+        Assert.AreEqual(CameraClearFlags.SolidColor, camera.clearFlags, "The camera still draws the sky behind the paper.");
+        var paper = PaperBackdrop.Instance.PaperMaterial.GetColor("_PaperColor");
+        Assert.AreEqual(paper, camera.backgroundColor, "The camera does not clear to the paper color.");
+
+        // The level camera loses its DimensionCamera, so the sheet hides and the camera clears the way it did.
+        Object.DestroyImmediate(cameraObject.GetComponent<DimensionCamera>());
+        PaperBackdrop.Instance.Bind();
+        Assert.IsFalse(PaperBackdrop.Instance.IsShowing);
+        Assert.AreEqual(CameraClearFlags.Skybox, camera.clearFlags, "The camera did not get its sky back.");
+        Assert.AreEqual(before, camera.backgroundColor, "The camera did not get its background color back.");
+    }
+
     // Where the view of the camera meets the plane at z, found from the inverse of its matrices and not from a ray, so a blended projection
     // whose view rays do not start from one point is judged right too.
     static Vector2 PlaneHit(Camera camera, Vector2 corner, float z)
