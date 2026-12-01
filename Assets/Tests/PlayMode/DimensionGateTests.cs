@@ -11,15 +11,19 @@ public class DimensionGateTests
 
     TestLevel level;
     GameObject gateObject;
+    LevelBot levelBot;
 
     [SetUp]
     public void SetUp() => level = new TestLevel();
 
-    [TearDown]
-    public void TearDown()
+    [UnityTearDown]
+    public IEnumerator TearDown()
     {
         if (gateObject != null) Object.DestroyImmediate(gateObject);
         level.Destroy();
+        // A test that loaded a level scene unloads it here, also when one of its assertions failed.
+        if (levelBot != null) yield return levelBot.Unload();
+        levelBot = null;
     }
 
     // A cube 1 wide, 2 tall and 3 deep with a collider and a renderer, standing on the floor at x = 4 to 5 and outside the level root.
@@ -200,13 +204,15 @@ public class DimensionGateTests
         // The front and the back are closed loops and the four edges along Z are single segments.
         Assert.AreEqual(6, gate.Outline.Count);
         var cube = gateObject.GetComponent<Renderer>().bounds;
+        float inflate = Mathf.Max(0.04f, gate.OutlineWidth * 0.5f);
         Vector3? low = null, high = null;
         int segments = 0;
         var edges = new System.Collections.Generic.HashSet<string>();
         foreach (var line in gate.Outline)
         {
             Assert.AreEqual(1f, line.startColor.a, "The outline must be opaque.");
-            Assert.That(line.widthMultiplier, Is.InRange(0.05f, 0.12f), "The outline is too thin or too thick to read.");
+            Assert.That(line.widthMultiplier, Is.InRange(0.05f, 0.3f), "The outline is too thin or too thick to read.");
+            Assert.AreEqual(gate.OutlineWidth, line.widthMultiplier, 0.0001f);
             Assert.IsNull(line.GetComponent<Collider>(), "The outline must not block the player.");
             int count = line.positionCount;
             bool alongZ = true, inPlane = true;
@@ -231,11 +237,11 @@ public class DimensionGateTests
         Assert.AreEqual(12, segments, "The outline has more or fewer than twelve segments, so an edge is drawn twice or not at all.");
         Assert.AreEqual(12, edges.Count, "The outline does not cover the twelve edges of the box.");
         // The sides and the top stand a little outside the gate. The bottom stands a little above the floor, where a line below the surface would be hidden.
-        Assert.That(low.Value.x, Is.EqualTo(cube.min.x - 0.04f).Within(0.001f));
-        Assert.That(low.Value.z, Is.EqualTo(cube.min.z - 0.04f).Within(0.001f));
-        Assert.That(high.Value.x, Is.EqualTo(cube.max.x + 0.04f).Within(0.001f));
-        Assert.That(high.Value.y, Is.EqualTo(cube.max.y + 0.04f).Within(0.001f));
-        Assert.That(high.Value.z, Is.EqualTo(cube.max.z + 0.04f).Within(0.001f));
+        Assert.That(low.Value.x, Is.EqualTo(cube.min.x - inflate).Within(0.001f));
+        Assert.That(low.Value.z, Is.EqualTo(cube.min.z - inflate).Within(0.001f));
+        Assert.That(high.Value.x, Is.EqualTo(cube.max.x + inflate).Within(0.001f));
+        Assert.That(high.Value.y, Is.EqualTo(cube.max.y + inflate).Within(0.001f));
+        Assert.That(high.Value.z, Is.EqualTo(cube.max.z + inflate).Within(0.001f));
         Assert.That(low.Value.y, Is.GreaterThan(cube.min.y + 0.01f), "The bottom of the outline lies in or below the plane of the floor and would be hidden by it.");
     }
 
@@ -273,5 +279,46 @@ public class DimensionGateTests
         foreach (var gate in gates) Assert.AreEqual(gate.SolidIn != DimensionMode.Mode2D, OutlineShows(gate), gate.name + " shows the wrong state in 2D.");
         yield return bot.Unload();
         level = new TestLevel();
+    }
+
+    // The orange outline of a Gate3D is the only hint of a gate that is solid in 3D, and it has the least contrast against the sky in 2D,
+    // so its line is at least twice as wide as the default line of 0.08.
+    [UnityTest]
+    public IEnumerator TheOutlineOfAGate3DIsWiderThanTheDefaultLine()
+    {
+        level.Destroy();
+        levelBot = new LevelBot();
+        yield return levelBot.Load("Level5");
+        int checkedGates = 0;
+        foreach (var gate in Object.FindObjectsByType<DimensionGate>(FindObjectsInactive.Exclude))
+        {
+            if (!gate.name.StartsWith("Gate3D")) continue;
+            Assert.GreaterOrEqual(gate.OutlineWidth, 2f * DimensionGate.DefaultOutlineWidth - 0.0001f, gate.name + " has a thin outline.");
+            foreach (var line in gate.Outline) Assert.AreEqual(gate.OutlineWidth, line.widthMultiplier, 0.0001f, gate.name + " draws a line of another width.");
+            checkedGates++;
+        }
+        Assert.Greater(checkedGates, 0);
+    }
+
+    // The width and the distance of the outline follow the field, so a gate with a width of 0.2 draws lines of 0.2 that stand 0.1 outside the box.
+    [UnityTest]
+    public IEnumerator AGateWithAWiderOutlineDrawsWiderLinesThatStandFurtherOut()
+    {
+        yield return StartIn(DimensionMode.Mode3D);
+        gateObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        gateObject.SetActive(false);
+        gateObject.transform.position = new Vector3(4.5f, FloorTop + 1f, 0.5f);
+        var gate = gateObject.AddComponent<DimensionGate>();
+        typeof(DimensionGate).GetField("outlineWidth", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(gate, 0.2f);
+        gateObject.SetActive(true);
+        var cube = gateObject.GetComponent<Renderer>().bounds;
+        Assert.AreEqual(0.2f, gate.OutlineWidth, 0.0001f);
+        float lowest = float.MaxValue;
+        foreach (var line in gate.Outline)
+        {
+            Assert.AreEqual(0.2f, line.widthMultiplier, 0.0001f);
+            for (int i = 0; i < line.positionCount; i++) lowest = Mathf.Min(lowest, line.GetPosition(i).x);
+        }
+        Assert.AreEqual(cube.min.x - 0.1f, lowest, 0.001f, "The sides of a 0.2 outline stand 0.1 outside the gate.");
     }
 }
