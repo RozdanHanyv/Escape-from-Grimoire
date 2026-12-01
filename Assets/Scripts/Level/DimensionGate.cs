@@ -18,7 +18,7 @@ public class DimensionGate : MonoBehaviour
     [SerializeField] bool showOutline = true;
 
     // The outline is a line in the color of the gate, darker so that it is easier to see against the sky and the pale blocks.
-    // The line is opaque, because a translucent line is drawn twice where the path retraces an edge and the doubled part would look darker.
+    // The line is opaque, because a translucent line is drawn twice where two strokes meet and the doubled part would look darker.
     const float OutlineWidth = 0.08f;
     const float OutlineDarkening = 0.6f;
     // The line sits this far outside the box on the sides and the top, and this far above the bottom, so its edges do not lie in the same
@@ -80,7 +80,7 @@ public class DimensionGate : MonoBehaviour
         if (outline != null) foreach (var line in outline) line.enabled = !visible;
     }
 
-    // One line that runs along all twelve edges of the box around the renderers of the gate, in world space, because a gate does not move or turn.
+    // Six strokes that run along all twelve edges of the box around the renderers of the gate, in world space, because a gate does not move or turn.
     void BuildOutline()
     {
         if (!showOutline || outline != null) return;
