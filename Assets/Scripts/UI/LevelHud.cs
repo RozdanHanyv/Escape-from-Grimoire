@@ -1,9 +1,11 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The on screen text of a level. It builds its own canvas, so a scene only needs this component on any object.
-// It shows the page count, the title of the level in the corner (when LevelCatalog has one), a hint when the exit is closed, and the end screen.
+// It shows the page count, the title of the level in the corner (when LevelCatalog has one), a hint when the exit is closed, the line of the
+// current TutorialHint at the bottom, and the end screen.
 // The end screen offers three choices for the mouse, Retry, Main Menu and Exit. The choice under the pointer is highlighted and a left click picks it.
 // No key and no gamepad button does anything on the end screen.
 public class LevelHud : MonoBehaviour
@@ -13,7 +15,8 @@ public class LevelHud : MonoBehaviour
 
     [SerializeField] float hintSeconds = 2.5f;
 
-    Text pageText, titleText, centerText;
+    Text pageText, titleText, centerText, tutorialText;
+    bool usingGamepad;
     Image endDim, endPanel;
     Font font;
     GameObject endMenu;
@@ -37,6 +40,9 @@ public class LevelHud : MonoBehaviour
     /// <summary>The level name in the corner, such as "Level 2: Gate Hall".</summary>
     public string TitleText => titleText.text;
 
+    /// <summary>The line of the current TutorialHint at the bottom of the screen, or an empty string.</summary>
+    public string TutorialText => tutorialText.text;
+
     void Awake() => BuildCanvas();
 
     void OnEnable()
@@ -44,6 +50,8 @@ public class LevelHud : MonoBehaviour
         LevelProgress.PagesChanged += OnPagesChanged;
         LevelProgress.ExitRefused += OnExitRefused;
         LevelProgress.Completed += OnCompleted;
+        TutorialHint.Changed += ShowTutorial;
+        ShowTutorial();
     }
 
     void OnDisable()
@@ -51,12 +59,40 @@ public class LevelHud : MonoBehaviour
         LevelProgress.PagesChanged -= OnPagesChanged;
         LevelProgress.ExitRefused -= OnExitRefused;
         LevelProgress.Completed -= OnCompleted;
+        TutorialHint.Changed -= ShowTutorial;
     }
 
     void Update()
     {
         // The hint is timed with unscaled time, because the clock stops when the level ends.
         if (centerText.text.Length > 0 && !endMenu.activeSelf && Time.unscaledTime > hintUntil) centerText.text = string.Empty;
+
+        // The tutorial names the keys of the device that was used last, so a player who picks up a gamepad sees its buttons.
+        bool gamepad = usingGamepad;
+        if (KeyboardUsed()) gamepad = false;
+        else if (GamepadUsed()) gamepad = true;
+        if (gamepad != usingGamepad)
+        {
+            usingGamepad = gamepad;
+            ShowTutorial();
+        }
+    }
+
+    static bool KeyboardUsed() => Keyboard.current != null && Keyboard.current.anyKey.isPressed;
+
+    static bool GamepadUsed()
+    {
+        var pad = Gamepad.current;
+        if (pad == null) return false;
+        return pad.leftStick.ReadValue().sqrMagnitude > 0.04f || pad.buttonSouth.isPressed || pad.buttonNorth.isPressed || pad.startButton.isPressed;
+    }
+
+    // The end screen covers the level, so the tutorial line goes away with it.
+    void ShowTutorial()
+    {
+        if (tutorialText == null) return;
+        var hint = TutorialHint.Current;
+        tutorialText.text = hint != null && !endMenu.activeSelf ? hint.Text(usingGamepad) : string.Empty;
     }
 
     static bool MenuAvailable => Application.CanStreamedLevelBeLoaded(PauseMenu.MenuScene);
@@ -83,6 +119,7 @@ public class LevelHud : MonoBehaviour
         // The pointer may already rest where a choice appears, and that sends no enter event until it moves, so start with nothing highlighted.
         EndOptions.Highlight(-1);
         endMenu.SetActive(true);
+        ShowTutorial();
     }
 
     static void LoadMenu()
@@ -138,7 +175,13 @@ public class LevelHud : MonoBehaviour
         var messageOutline = centerText.gameObject.AddComponent<Outline>();
         messageOutline.effectColor = Color.black;
         messageOutline.effectDistance = new Vector2(2f, -2f);
-        foreach (var text in new[] { pageText, titleText, centerText }) text.font = font;
+        // The tutorial line sits low in the middle, under the player and away from the exit hint and the corner texts.
+        tutorialText = UiBuilder.MakeText(canvasObject.transform, "Tutorial", 48, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 70f));
+        tutorialText.text = string.Empty;
+        var tutorialOutline = tutorialText.gameObject.AddComponent<Outline>();
+        tutorialOutline.effectColor = Color.black;
+        tutorialOutline.effectDistance = new Vector2(2f, -2f);
+        foreach (var text in new[] { pageText, titleText, centerText, tutorialText }) text.font = font;
 
         // The choices live under one object that stays off until the level ends, so the mouse cannot pick them during play.
         endMenu = new GameObject("EndMenu", typeof(RectTransform));
