@@ -76,7 +76,7 @@ The collision layers are `World3D` for the blocks, `Flat2D` for the projected co
 `LevelTest` has everything below, and a new empty scene has none of it. A new level scene needs these objects.
 
 - A `DimensionManager` with `InputSystem_Actions` assigned.
-- Optional, a `LevelProgress` and a `LevelHud` on an object, with the scene in the build list, because the restart key reloads the scene by its build index, with `PagePickup` and `ExitPortal` prefabs from `Assets/Prefabs/Level`, and a `Checkpoint` prefab. Keep their colliders off the `World3D` and `Flat2D` layers.
+- Optional, a `LevelProgress` and a `LevelHud` on an object, with the scene in the build list, because Retry on the end screen reloads the scene by its build index, with `PagePickup` and `ExitPortal` prefabs from `Assets/Prefabs/Level`, and a `Checkpoint` prefab. Keep their colliders off the `World3D` and `Flat2D` layers.
 - A `Grid` with the `FlatColliderBuilder` component, holding the `Layer_Z<n>` Tilemaps. Blocks must be on the `World3D` layer.
 - The `Player` prefab, which is on the `Player` layer.
 - A main camera with the `DimensionCamera` component, with the player as its target.
