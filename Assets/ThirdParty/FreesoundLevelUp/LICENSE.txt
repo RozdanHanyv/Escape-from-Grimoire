@@ -1,0 +1,7 @@
+Level Up 01 by rhodesmas
+Original: https://freesound.org/people/rhodesmas/sounds/320655/ (Freesound, uploaded 2015-08-25). The page of the original lists the license Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+The file in this project is the mp3 re-upload by shinephoenixstormcrow, https://freesound.org/people/shinephoenixstormcrow/sounds/337049/ (file name 337049__shinephoenixstormcrow__320655__rhodesmas__level-up-01.mp3). The page of the re-upload lists Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/. The two pages did not match when they were read on 2026-12-01. Both licenses need the credit of the author.
+The file is used as it came, with no edit. It plays when the player reaches a new checkpoint.
+
+What the license needs. The author, rhodesmas, is credited on the credits screen of the game and in docs/credits.md. The credit must stay for as long as the file is in the game. A change of the sound needs a change of this credit as well.
+The author asks on the original page to hear about products that use the work. This is a wish and not a condition.
