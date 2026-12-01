@@ -272,15 +272,17 @@ public class MainMenuTests
         foreach (string needle in new[]
         {
             "Dafid Rosydan Hanif - 245150200111029",
-            "Muhammad Rasya Adi Respati - 245150207111026",
             "Syafa Hadyan Rasendriya - 245150207111047",
             "Muhammad Fahmi Siddiq Aqsha - 245150200111030",
         })
             StringAssert.Contains(needle, all.ToString(), "The credits do not name " + needle);
         StringAssert.DoesNotContain("to come", all.ToString(), "A placeholder line is still in the credits.");
+        // A member who left the team is not credited, with the name or with the student number.
+        StringAssert.DoesNotContain("Rasya", all.ToString(), "A member who left the team is still in the credits.");
+        StringAssert.DoesNotContain("245150207111026", all.ToString(), "The student number of a member who left the team is still in the credits.");
     }
 
-    // Fourteen lines have to end above Back and stay under the header, or the last pack would sit on the button.
+    // Thirteen lines have to end above Back and stay under the header, or the last pack would sit on the button.
     [Test]
     public void EveryCreditLineSitsBetweenTheHeaderAndBack()
     {
