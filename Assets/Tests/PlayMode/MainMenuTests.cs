@@ -240,6 +240,95 @@ public class MainMenuTests
     }
 
     [Test]
+    public void TheControlsScreenOpensAndClosesAndTheTitleNamesItsKey()
+    {
+        var menu = MakeMenu();
+        StringAssert.Contains("C or the West button", Child(menu, "TitleScreen/Controls").GetComponent<UnityEngine.UI.Text>().text);
+        Assert.IsFalse(Child(menu, "ControlsScreen").gameObject.activeSelf);
+        menu.OpenControls();
+        Assert.IsTrue(menu.IsControlsOpen);
+        Assert.IsTrue(Child(menu, "ControlsScreen").gameObject.activeSelf);
+        Assert.IsFalse(Child(menu, "TitleScreen").gameObject.activeSelf);
+        Assert.IsFalse(Child(menu, "LevelList").gameObject.activeSelf);
+        menu.CloseControls();
+        Assert.IsFalse(menu.IsControlsOpen);
+        Assert.IsTrue(Child(menu, "TitleScreen").gameObject.activeSelf);
+    }
+
+    [Test]
+    public void TheControlsScreenListsEveryActionWithItsKeyAndItsButton()
+    {
+        var menu = MakeMenu();
+        // Each row of the table is checked cell by cell against the bindings in the input asset and the scripts, as written by hand here.
+        string[][] expected =
+        {
+            new[] { "Move", "W A S D or the arrow keys", "Left stick" },
+            new[] { "Jump", "Space", "South button (A or Cross)" },
+            new[] { "Switch 2D and 3D", "Tab", "North button (Y or Triangle)" },
+            new[] { "Pause", "Esc", "Start" },
+        };
+        Assert.AreEqual(expected.Length, MainMenu.ControlRows.Length);
+        for (int r = 0; r < expected.Length; r++)
+            for (int c = 0; c < 3; c++)
+                Assert.AreEqual(expected[r][c], Child(menu, $"ControlsScreen/Row{r}Col{c}").GetComponent<UnityEngine.UI.Text>().text, $"Row {r} column {c} is wrong.");
+        var all = new System.Text.StringBuilder();
+        foreach (var text in Child(menu, "ControlsScreen").GetComponentsInChildren<UnityEngine.UI.Text>(true)) all.AppendLine(text.text);
+        foreach (string needle in new[] { "Action", "Keyboard", "Gamepad", "Collect every page", "R restarts the level", "M goes to the main menu", "no gamepad button" })
+            StringAssert.Contains(needle, all.ToString(), "The controls screen does not show " + needle);
+    }
+
+    [Test]
+    public void TheControlsTableStaysInsideAFourByThreeScreen()
+    {
+        var menu = MakeMenu();
+        // A 4:3 screen gives a canvas 1440 wide, so every cell must lie within 720 of the center.
+        foreach (var rect in Child(menu, "ControlsScreen").GetComponentsInChildren<RectTransform>(true))
+        {
+            if (!rect.name.StartsWith("Head") && !rect.name.StartsWith("Row")) continue;
+            float left = rect.anchoredPosition.x - rect.sizeDelta.x / 2f;
+            float right = rect.anchoredPosition.x + rect.sizeDelta.x / 2f;
+            Assert.That(left, Is.GreaterThanOrEqualTo(-690f), rect.name + " starts too far left.");
+            Assert.That(right, Is.LessThanOrEqualTo(690f), rect.name + " ends too far right.");
+        }
+    }
+
+    [Test]
+    public void TheControlsColumnsStartAtTheSameXOnEveryRow()
+    {
+        var menu = MakeMenu();
+        for (int c = 0; c < 3; c++)
+        {
+            float x = Child(menu, "ControlsScreen/Head" + c).GetComponent<RectTransform>().anchoredPosition.x;
+            for (int r = 0; r < MainMenu.ControlRows.Length; r++)
+                Assert.AreEqual(x, Child(menu, $"ControlsScreen/Row{r}Col{c}").GetComponent<RectTransform>().anchoredPosition.x, 0.01f, $"Row {r} column {c} is not in line with its heading.");
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator CAndEscapeOpenAndCloseTheControlsWithoutLeavingTheMenu()
+    {
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        try
+        {
+            var menu = MakeMenu();
+            yield return null;
+            yield return Press(keyboard, Key.C);
+            Assert.IsTrue(menu.IsControlsOpen, "C on the title did not open the controls.");
+            Assert.IsFalse(menu.IsLevelSelectOpen);
+            yield return Press(keyboard, Key.Enter);
+            Assert.IsTrue(menu.IsControlsOpen, "Enter on the controls screen left it.");
+            Assert.IsFalse(menu.IsLevelSelectOpen, "Enter on the controls screen opened the level list.");
+            yield return Press(keyboard, Key.Escape);
+            Assert.IsFalse(menu.IsControlsOpen, "Escape on the controls did not go back to the title.");
+            Assert.IsTrue(menu.gameObject.activeInHierarchy);
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+        }
+    }
+
+    [Test]
     public void ALevelThatIsNotInTheListIsNotLoaded()
     {
         var menu = MakeMenu();
