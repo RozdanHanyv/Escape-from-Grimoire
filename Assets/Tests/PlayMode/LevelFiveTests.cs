@@ -237,4 +237,43 @@ public class LevelFiveTests
             Assert.That(box.bounds.max.z, Is.GreaterThanOrEqualTo(4.4f), gate.name + " does not reach lane 4.");
         }
     }
+
+    // Plays the whole level from the start to the exit in one go, so a seam between two sections cannot be broken without a test failing.
+    [UnityTest]
+    public IEnumerator TheWholeLevelCanBePlayedFromTheStartToTheExit()
+    {
+        yield return bot.Load(Scene);
+        // Walls A to C. 2D for the Gate3D walls and 3D for the Gate2D wall between them, switching on the plain floor.
+        yield return Switch(true);
+        yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 19.5f);
+        yield return Switch(false);
+        yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 25.5f);
+        Assert.AreEqual(1, bot.Progress.Collected, "Page 1 was not collected between the walls.");
+        yield return Switch(true);
+        yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 35f);
+        // The pit with the 2D bridge, the island with page 2, then the pit with the 3D bridge.
+        yield return bot.Walk(Vector2.right, 10f, () => bot.Position.x >= 46f);
+        Assert.AreEqual(2, bot.Progress.Collected, "Page 2 was not collected on the island.");
+        yield return Switch(false);
+        yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 57f);
+        // The 2D stair up to the ledge, then the 3D pass through the wall on the ledge and page 3.
+        yield return Switch(true);
+        yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 67f && bot.Player.IsGrounded, 0.5f);
+        Assert.That(bot.Position.y, Is.GreaterThan(3.9f), "The stair did not lead onto the ledge.");
+        yield return bot.Walk(Vector2.right, 4f, () => bot.Position.x >= 69.5f);
+        yield return Switch(false);
+        yield return bot.Walk(Vector2.right, 6f, () => bot.Progress.Collected >= 3);
+        Assert.AreEqual(3, bot.Progress.Collected, "Page 3 was not collected on the ledge.");
+        yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 82f && bot.Player.IsGrounded);
+        // The last three walls.
+        yield return Switch(true);
+        yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 88f);
+        yield return Switch(false);
+        yield return bot.Walk(Vector2.right, 6f, () => bot.Position.x >= 93f);
+        yield return Switch(true);
+        yield return bot.Walk(Vector2.right, 10f, () => bot.Progress.IsComplete);
+        Assert.AreEqual(0, bot.Respawns, "The player fell during the run.");
+        Assert.AreEqual(5, bot.Progress.Collected, "Not every page was collected on the way.");
+        Assert.IsTrue(bot.Progress.IsComplete, "The exit did not open at the end of the run.");
+    }
 }
