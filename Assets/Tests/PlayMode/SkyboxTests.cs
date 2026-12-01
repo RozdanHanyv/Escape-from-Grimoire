@@ -53,6 +53,9 @@ public class SkyboxTests
     public IEnumerator LevelFourUsesThePaintedSky() { yield return CheckSky("Level4"); }
 
     [UnityTest]
+    public IEnumerator LevelFiveUsesThePaintedSky() { yield return CheckSky("Level5"); }
+
+    [UnityTest]
     public IEnumerator TheMainMenuDrawsThePaintedSkyBehindItsText()
     {
         // The menu has no player, so it loads on its own and not through LevelBot.
