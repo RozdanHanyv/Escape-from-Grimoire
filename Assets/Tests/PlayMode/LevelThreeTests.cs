@@ -170,7 +170,8 @@ public class LevelThreeTests
     {
         yield return bot.Load(Scene);
         var platform = Platform("Platform_Spikes");
-        yield return bot.Place(new Vector3(49.6f, 1.05f, 2f), flat: false);
+        // The spikes kill in 3D only in lane 0, so the player waits and walks in that lane. Another lane walks past them, see HazardLaneTests.
+        yield return bot.Place(new Vector3(49.6f, 1.05f, 0f), flat: false);
         yield return bot.WaitFor(() => platform.transform.position.x >= 57.5f, 14f, "the spike platform at its right end");
         yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x > 62f, 0.55f);
         Assert.Greater(bot.Respawns, 0, "The player crossed the spike field on foot.");

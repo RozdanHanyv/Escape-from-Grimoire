@@ -157,3 +157,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd32a72a4f749b34f8a7760bb03e0d55, type: 3}
   m_Name: 
   m_EditorClassIdentifier: EscapeFromGrimoire::DeathZone
+  limitDepthIn3D: 1
+  depthIn3D: 0.9
