@@ -21,6 +21,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `LevelCatalog` | A static class | Holds the title of each level for the corner of the level. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
 | `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a death, a respawn, a jump, a landing, a footstep, a page, a refused exit and the end of a level. |
+| `PlayerOutline` | Creates itself when play starts | Draws a white outline around the whole silhouette of the player, like a paper cut out. |
 | `MusicPlayer` | Creates itself when play starts | Loops one music track in every scene, with a short fade-in. |
 | `SettingsMenu` | Creates itself when play starts | Shows the settings screen. No menu opens it for now. It sets the music volume, the effects volume, fullscreen and the camera shake. |
 
@@ -99,6 +100,20 @@ During a transition the player ignores the move and jump input, and gravity keep
 - When `ToggleBlocked` is raised, the camera adds a sideways offset that swings 8 times a second, peaks at about 0.25 blocks and fades out linearly over 0.3 seconds. It uses unscaled time like the transition. A new refusal during a shake restarts it.
 
 The offsets, the pitch, the field of view, the orthographic size and the shake values are serialized fields. The values in the scene replace the defaults in the script. The current scene has no shake values yet, so it uses the script defaults.
+
+## The player outline
+
+`PlayerOutline` draws a white ring around the player, in the style of a paper cut out or a sticker. The player is a rig of 14 sprites (`Assets/ThirdParty/Wizard2DCharacter`), so an outline per sprite would also draw lines between the limbs and the body. The outline follows the whole silhouette instead.
+
+1. A second camera, `SilhouetteCamera`, renders only the `Player` layer into a texture the size of the screen, on a clear background, before the level camera renders.
+2. Right before it renders (`RenderPipelineManager.beginCameraRendering`), it copies the position, the rotation, the clip planes and the projection matrix of the level camera. That runs after every `LateUpdate`, so it follows `DimensionCamera` through the shake and the blend between 2D and 3D, when the level camera uses a blended matrix.
+3. A screen sized `RawImage` on an overlay canvas shows the texture with the `EscapeFromGrimoire/PlayerOutline` shader (`Assets/Shaders`). The shader keeps only the pixels near the silhouette and outside it, so the level camera still draws the player itself. It looks in 16 directions at three distances, and a cutoff on the alpha skips the soft fringe of the sprites.
+
+- The material is `Assets/Shaders/Resources/PlayerOutline.mat`, which is loaded by name, so a build includes the shader. Its `_Thickness` is 8 pixels on a screen 1080 pixels high and grows and shrinks with the height of the screen. `_EdgeWidth` above zero adds a thin dark line (`_EdgeColor`) around the white ring, the second style of the references. The runtime uses a copy of the material, so a change in play mode does not touch the asset.
+- The canvas sorts at -10, below the HUD and the pause menu, so their texts and their dim draw over the outline.
+- The outline draws over the blocks, so a player behind a block in 3D still shows the ring through it.
+- It shows only in a scene with a `DimensionCamera`, so the main menu has none. It looks again after every scene load and unload, and it turns off when the level camera is gone.
+- The texture follows the size of the screen and is made again when the window changes size.
 
 ## Building the 2D collision
 
