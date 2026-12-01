@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // The settings screen. It is an overlay on top of the main menu or the pause menu, and it creates itself when play starts like PauseMenu.
+// It is hidden for now: the main menu and the pause menu are for the mouse only and offer no way to open it, and this screen still reads only keys.
+// OpenScreen stays, so a mouse version can open it again, and the saved settings still apply.
 // Up and Down (W and S, the D-pad) move the marker, Left and Right (A and D, the D-pad) change the value, Enter or the South button toggles
 // a switch, and Escape or the East button closes it. It reads the keys with unscaled time, so it works while a level is paused.
 // The menu that opened it must not act on the same key press, so it checks IsOpen and ClosedThisFrame before it reads input.

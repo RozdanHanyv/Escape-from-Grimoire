@@ -1,6 +1,7 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
-// The title of each level, shown in the level list and in the corner of the level. A scene that is not in the table has no title,
+// The title of each level, shown in the corner of the level. A scene that is not in the table has no title,
 // so a new level shows only its number until a title is added here. A test checks that every level of the build list has one.
 public static class LevelCatalog
 {
@@ -19,11 +20,14 @@ public static class LevelCatalog
     /// <summary>The title of a scene, or null when it has none.</summary>
     public static string Title(string sceneName) => sceneName != null && Titles.TryGetValue(sceneName, out var title) ? title : null;
 
-    /// <summary>The name that the level list and the level corner show, such as "Level 2: Gate Hall", or only "Level 2" when there is no title.</summary>
+    /// <summary>The name that the level corner shows, such as "Level 2: Gate Hall", or only "Level 2" when there is no title.</summary>
     public static string ListName(string sceneName)
     {
-        string number = MainMenu.DisplayName(sceneName);
+        string number = DisplayName(sceneName);
         string title = Title(sceneName);
         return title == null ? number : number + ": " + title;
     }
+
+    /// <summary>Puts a space before a capital letter or a digit that follows a lower case letter, so Level1 becomes Level 1.</summary>
+    public static string DisplayName(string sceneName) => Regex.Replace(sceneName, "(?<=[a-z])(?=[A-Z0-9])", " ");
 }
