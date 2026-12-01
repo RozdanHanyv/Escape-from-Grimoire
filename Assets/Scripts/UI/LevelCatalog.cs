@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Text.RegularExpressions;
+using UnityEngine.SceneManagement;
 
 // The title of each level, shown in the corner of the level. A scene that is not in the table has no title,
 // so a new level shows only its number until a title is added here. A test checks that every level of the build list has one.
@@ -19,6 +21,29 @@ public static class LevelCatalog
 
     /// <summary>The title of a scene, or null when it has none.</summary>
     public static string Title(string sceneName) => sceneName != null && Titles.TryGetValue(sceneName, out var title) ? title : null;
+
+    /// <summary>
+    /// The scenes of the levels in the order of the build list. A scene counts as a level when it has a title here, so the main menu and LevelTest are left out.
+    /// The levels open in this order, and the list of the main menu uses it.
+    /// </summary>
+    public static List<string> Scenes()
+    {
+        var scenes = new List<string>();
+        for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+        {
+            string scene = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i));
+            if (Title(scene) != null) scenes.Add(scene);
+        }
+        return scenes;
+    }
+
+    /// <summary>The level after this one in the build list, or null when this is the last level or not a level.</summary>
+    public static string NextScene(string sceneName)
+    {
+        var scenes = Scenes();
+        int index = sceneName == null ? -1 : scenes.IndexOf(sceneName);
+        return index >= 0 && index + 1 < scenes.Count ? scenes[index + 1] : null;
+    }
 
     /// <summary>The name that the level corner shows, such as "Level 2: Gate Hall", or only "Level 2" when there is no title.</summary>
     public static string ListName(string sceneName)

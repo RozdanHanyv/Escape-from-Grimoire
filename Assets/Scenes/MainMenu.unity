@@ -241,7 +241,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: EscapeFromGrimoire::MainMenu
   titleArt: {fileID: 21300000, guid: bb77af64873b4770947c8144cf23f42d, type: 3}
-  firstLevel: Level1
 --- !u!4 &634686690
 Transform:
   m_ObjectHideFlags: 0
