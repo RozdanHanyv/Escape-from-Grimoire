@@ -16,6 +16,18 @@ public class LevelCatalogTests
         Assert.AreEqual("Gate Hall", LevelCatalog.Title("Level2"));
     }
 
+    [TestCase("Level1", "Level 1")]
+    [TestCase("Level12", "Level 12")]
+    [TestCase("MainMenu", "Main Menu")]
+    [TestCase("Intro", "Intro")]
+    [TestCase("LEVEL1", "LEVEL1")]
+    [TestCase("Level1B", "Level 1B")]
+    [TestCase("", "")]
+    public void ANameGetsASpaceBeforeACapitalOrADigit(string sceneName, string shown)
+    {
+        Assert.AreEqual(shown, LevelCatalog.DisplayName(sceneName));
+    }
+
     [Test]
     public void ALevelWithoutATitleShowsOnlyItsNumber()
     {

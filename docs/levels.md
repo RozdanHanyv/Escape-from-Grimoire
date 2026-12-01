@@ -4,7 +4,7 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 
 | Scene | What it is |
 | --- | --- |
-| `MainMenu` | The title screen. Its level list shows every scene after it in the build list except `LevelTest`, so a new level scene appears there once it is in the build list. |
+| `MainMenu` | The title screen. Enter loads `Level1`, and the end screen of a level has no next level for now, so the other levels are not reachable from the menu yet. |
 | `LevelTest` | A small test level with one of each object. The play mode tests of the scene use it. |
 | `Level1` | The first real level, about 140 blocks long on 13 lanes, made by FhmiSddq. Its maze and its start and checkpoint platforms reach down to y -3, see the section on blocks. |
 | `Level2` | "Gate Hall", about 100 blocks long on 5 lanes, with 5 pages. It teaches the lane wall, the 2D bridge, the 3D pedestal, the stair that exists only in 2D and the spike field. |
@@ -17,7 +17,7 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 
 ## Level names
 
-Each level has a title in `LevelCatalog` (`Assets/Scripts/UI/LevelCatalog.cs`). The level list shows it after the number, such as "Level 2: Gate Hall", and the level shows the same text in the top left corner under the page count, with a black outline. The test scene `LevelTest` has no title, so it shows nothing there. A level that is not in the table shows only its number, and a test fails when a level of the build list has no title. Add the title when you add the scene, and keep every title unique.
+Each level has a title in `LevelCatalog` (`Assets/Scripts/UI/LevelCatalog.cs`). The level shows it after the number, such as "Level 2: Gate Hall", in the top left corner under the page count, with a black outline. The test scene `LevelTest` has no title, so it shows nothing there. A level that is not in the table shows only its number, and a test fails when a level of the build list has no title. Add the title when you add the scene, and keep every title unique.
 
 ## Limits of the player
 
@@ -61,4 +61,4 @@ Level1 shows them like this. The maze (x 80 to 104, every lane) and the start an
 
 ## The sky
 
-Levels 1 to 5 and the main menu use one painted day sky, `Sky0002_Day` from the QMS Cartoon Skybox Pack FREE in `Assets/ThirdParty/QmsCartoonSkybox`. A scene uses it when its `RenderSettings` skybox points at that material and its camera clears to the skybox. `LevelTest` keeps the default sky. The sky is bright, so the title screen of the menu draws a dark tint (`TitleDim` in `MainMenu`, alpha 0.65) behind its text to keep the white text above 4.5 to 1, and the level list and the controls screen have their own darker tint. The ambient light of a level comes from its sky, so a darker sky also makes the level darker and needs the ambient light retuned. The pack is under the Asset Store terms, see `docs/credits.md`.
+Levels 1 to 5 and the main menu use one painted day sky, `Sky0002_Day` from the QMS Cartoon Skybox Pack FREE in `Assets/ThirdParty/QmsCartoonSkybox`. A scene uses it when its `RenderSettings` skybox points at that material and its camera clears to the skybox. `LevelTest` keeps the default sky. The sky is bright, so the title screen of the menu draws a dark tint (`TitleDim` in `MainMenu`, alpha 0.65) behind its text to keep the white text above 4.5 to 1, and the credits screen has its own darker tint. The ambient light of a level comes from its sky, so a darker sky also makes the level darker and needs the ambient light retuned. The pack is under the Asset Store terms, see `docs/credits.md`.

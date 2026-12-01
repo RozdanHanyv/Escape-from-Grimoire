@@ -68,6 +68,70 @@ public class PauseMenuTests
     }
 
     [UnityTest]
+    public IEnumerator ThePopUpOffersReturnMainMenuAndExitWithNothingHighlighted()
+    {
+        yield return StartLevel();
+        var options = PauseMenu.Instance.Options;
+        CollectionAssert.AreEqual(new[] { "Return", "Main Menu", "Exit" }, options.Labels);
+        PauseMenu.Instance.Toggle();
+        Assert.AreEqual(-1, options.Highlighted);
+        Assert.IsTrue(options.IsEnabled(PauseMenu.MainMenuChoice), "Main Menu is greyed out although the MainMenu scene is in the build list.");
+
+        // The pointer can leave a choice while the pop up is hidden, which sends no exit event, so a new pause must not keep the old highlight.
+        options.Highlight(PauseMenu.ExitChoice);
+        PauseMenu.Instance.Toggle();
+        PauseMenu.Instance.Toggle();
+        Assert.AreEqual(-1, options.Highlighted, "A new pause kept the highlight of the last one.");
+    }
+
+    [UnityTest]
+    public IEnumerator ALeftClickOnReturnResumesTheLevel()
+    {
+        yield return StartLevel();
+        PauseMenu.Instance.Toggle();
+        var canvas = PauseMenu.Instance.transform.Find("PauseCanvas");
+        Assert.IsNotNull(canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>(), "The pop up cannot be reached by the mouse.");
+        var click = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { button = UnityEngine.EventSystems.PointerEventData.InputButton.Left };
+        canvas.Find("Panel/Return").GetComponent<MenuOption>().OnPointerClick(click);
+        Assert.IsFalse(PauseMenu.Instance.IsPaused, "A click on Return did not resume.");
+        Assert.IsFalse(PauseMenu.Instance.OverlayVisible);
+        Assert.AreEqual(1f, Time.timeScale);
+    }
+
+    // The pop up is for the mouse only. Escape resumes, but Enter, Space, R, M and S no longer pick a choice, restart or open the settings.
+    [UnityTest]
+    public IEnumerator KeysOtherThanEscapeDoNothingWhilePaused()
+    {
+        var keyboard = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        try
+        {
+            yield return StartLevel();
+            string sceneBefore = SceneManager.GetActiveScene().name;
+            PauseMenu.Instance.Toggle();
+            foreach (var key in new[] { UnityEngine.InputSystem.Key.Enter, UnityEngine.InputSystem.Key.Space, UnityEngine.InputSystem.Key.R, UnityEngine.InputSystem.Key.M, UnityEngine.InputSystem.Key.S })
+            {
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+                yield return null;
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                yield return null;
+            }
+            Assert.IsTrue(PauseMenu.Instance.IsPaused, "A key other than Escape ended the pause.");
+            Assert.IsFalse(SettingsMenu.IsOpen, "S opened the settings, which are hidden for now.");
+            Assert.AreEqual(sceneBefore, SceneManager.GetActiveScene().name, "A key loaded a scene.");
+
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
+            yield return null;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return null;
+            Assert.IsFalse(PauseMenu.Instance.IsPaused, "Escape did not resume the level.");
+        }
+        finally
+        {
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(keyboard);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator ResumingRestoresTheTimeScaleThatWasSet()
     {
         yield return StartLevel();

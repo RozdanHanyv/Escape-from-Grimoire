@@ -1,16 +1,21 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
-// Pauses a level with Escape or the Start button of a gamepad. A paused level shows a short menu, R restarts the level and M goes to the main menu.
+// Pauses a level with Escape or the Start button of a gamepad, and the same key resumes it. A paused level shows a pop up with three choices, Return, Main Menu and Exit.
+// The choices are for the mouse only: the choice under the pointer is highlighted and a left click picks it. No other key does anything in the pop up.
 // It creates itself when play starts and keeps one instance across scene loads, like AudioFeedback. It only works in a scene that has a DimensionManager, which every level has,
 // so the main menu and the end screen of a level cannot be paused.
 // Pausing sets Time.timeScale to 0, and the player, the platforms and the physics stop. The view switch is blocked while paused.
 public class PauseMenu : MonoBehaviour
 {
-    /// <summary>The scene that M loads. It has to be in the build list.</summary>
+    /// <summary>The scene that Main Menu loads. It has to be in the build list.</summary>
     public const string MenuScene = "MainMenu";
+
+    /// <summary>The positions of the choices in Options.</summary>
+    public const int ReturnChoice = 0, MainMenuChoice = 1, ExitChoice = 2;
+
+    static readonly Color PanelColor = new Color(0.08f, 0.07f, 0.14f, 0.95f);
 
     public static PauseMenu Instance { get; private set; }
 
@@ -19,8 +24,10 @@ public class PauseMenu : MonoBehaviour
     /// <summary>True while the pause menu is on screen. A test hook next to IsPaused.</summary>
     public bool OverlayVisible => overlay != null && overlay.activeSelf;
 
+    /// <summary>The choices of the pop up, in the order of ReturnChoice, MainMenuChoice and ExitChoice.</summary>
+    public OptionList Options { get; private set; }
+
     GameObject overlay;
-    Text menuText;
     float timeScaleBefore = 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -68,15 +75,7 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        // The settings screen opens on top of the pause menu, and the Escape that closes it must not also resume the level.
-        if (SettingsMenu.IsOpen || SettingsMenu.ClosedThisFrame) return;
         if (PausePressed()) Toggle();
-        else if (IsPaused)
-        {
-            if (RestartPressed()) Restart();
-            else if (MenuPressed()) GoToMenu();
-            else if (SettingsPressed()) SettingsMenu.OpenScreen();
-        }
     }
 
     /// <summary>Pauses a running level or resumes a paused one. It does nothing when the level cannot be paused.</summary>
@@ -92,8 +91,10 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = 0f;
         AudioListener.pause = true;
         IsPaused = true;
-        // The menu line only makes sense when the scene can be loaded, and a press of M does nothing otherwise.
-        menuText.enabled = Application.CanStreamedLevelBeLoaded(MenuScene);
+        // Main Menu only makes sense when the scene can be loaded, so it is greyed out otherwise.
+        Options.SetEnabled(MainMenuChoice, Application.CanStreamedLevelBeLoaded(MenuScene));
+        // The pointer may have left a choice while the pop up was hidden, which sends no exit event, so start with nothing highlighted.
+        Options.Highlight(-1);
         overlay.SetActive(true);
         // A press just before the pause is still in the jump buffer, and the buffer would run on after the pause because the clock stood still.
         var player = FindAnyObjectByType<PlayerController>();
@@ -116,21 +117,15 @@ public class PauseMenu : MonoBehaviour
         if (IsPaused && mode == LoadSceneMode.Single) Resume();
     }
 
-    void Restart()
-    {
-        // A scene that is not in the build list has no index, so there is nothing to load and the pause stays.
-        int index = SceneManager.GetActiveScene().buildIndex;
-        if (index < 0) return;
-        Resume();
-        SceneManager.LoadScene(index);
-    }
-
     void GoToMenu()
     {
         if (!Application.CanStreamedLevelBeLoaded(MenuScene)) return;
         Resume();
         SceneManager.LoadScene(MenuScene);
     }
+
+    // Quit closes a build and does nothing in the editor, so in the editor the pause stays on.
+    static void Quit() => Application.Quit();
 
     static bool PausePressed()
     {
@@ -139,29 +134,22 @@ public class PauseMenu : MonoBehaviour
         return key || pad;
     }
 
-    static bool RestartPressed() => Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame;
-
-    static bool SettingsPressed()
-    {
-        bool key = Keyboard.current != null && Keyboard.current.sKey.wasPressedThisFrame;
-        bool pad = Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame;
-        return key || pad;
-    }
-
-    static bool MenuPressed() => Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame;
-
     void BuildOverlay()
     {
         // A sorting order above the HUD, so the dim covers the page count as well.
         var canvas = UiBuilder.MakeCanvas(transform, "PauseCanvas", 10);
+        UiBuilder.EnablePointer(canvas);
         overlay = canvas.gameObject;
         UiBuilder.MakeDim(overlay.transform, "Dim", new Color(0f, 0f, 0f, 0.6f));
-        UiBuilder.MakeText(overlay.transform, "Title", 96, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f)).text = "Paused";
-        UiBuilder.MakeText(overlay.transform, "Resume", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f)).text = "Esc or Start to resume";
-        UiBuilder.MakeText(overlay.transform, "Restart", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f)).text = "R to restart the level";
-        menuText = UiBuilder.MakeText(overlay.transform, "Menu", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -120f));
-        menuText.text = "M for the main menu";
-        UiBuilder.MakeText(overlay.transform, "Settings", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -180f)).text = "S or the North button (Y or Triangle) for the settings";
+        // The pop up is a dark box in the middle, so the paused level stays visible around it.
+        var panel = UiBuilder.MakePanel(overlay.transform, "Panel", new Vector2(640f, 540f), PanelColor).transform;
+        var center = new Vector2(0.5f, 0.5f);
+        UiBuilder.MakeText(panel, "Title", 80, TextAnchor.MiddleCenter, center, new Vector2(0f, 180f)).text = "Paused";
+
+        Options = new OptionList();
+        Options.Add(panel, "Return", "Return", 56, center, new Vector2(0f, 40f), Resume);
+        Options.Add(panel, "MainMenu", "Main Menu", 56, center, new Vector2(0f, -60f), GoToMenu);
+        Options.Add(panel, "Exit", "Exit", 56, center, new Vector2(0f, -160f), Quit);
         overlay.SetActive(false);
     }
 }
