@@ -13,11 +13,13 @@ public class LevelHud : MonoBehaviour
 
     [SerializeField] float hintSeconds = 2.5f;
 
-    Text pageText, titleText, centerText;
+    Text pageText, titleText, timerText, centerText;
+    int shownTenth = -1;
     Image endDim, endPanel;
     Font font;
     GameObject endMenu;
     float hintUntil = float.NegativeInfinity;
+    bool showsTimer;
 
     /// <summary>True when the dark tint behind the end screen shows.</summary>
     public bool EndDimShows => endDim.enabled;
@@ -37,6 +39,9 @@ public class LevelHud : MonoBehaviour
     /// <summary>The level name in the corner, such as "Level 2: Gate Hall".</summary>
     public string TitleText => titleText.text;
 
+    /// <summary>The running time in the top right corner, such as "1:05.3". It is empty for a scene without a title, such as LevelTest.</summary>
+    public string TimerText => timerText.text;
+
     void Awake() => BuildCanvas();
 
     void OnEnable()
@@ -55,6 +60,16 @@ public class LevelHud : MonoBehaviour
 
     void Update()
     {
+        if (showsTimer && LevelProgress.Instance != null)
+        {
+            // The text changes ten times a second at most, so build the string only when the tenth changes.
+            int tenth = Mathf.FloorToInt(Mathf.Max(0f, LevelProgress.Instance.Elapsed) * 10f);
+            if (tenth != shownTenth)
+            {
+                shownTenth = tenth;
+                timerText.text = GameProgress.FormatTime(LevelProgress.Instance.Elapsed);
+            }
+        }
         // The hint is timed with unscaled time, because the clock stops when the level ends.
         if (centerText.text.Length > 0 && !endMenu.activeSelf && Time.unscaledTime > hintUntil) centerText.text = string.Empty;
     }
@@ -126,7 +141,11 @@ public class LevelHud : MonoBehaviour
         // Only a scene with a title shows one, so LevelTest and the scene of a test runner show nothing.
         titleText.text = LevelCatalog.Title(gameObject.scene.name) == null ? string.Empty : LevelCatalog.ListName(gameObject.scene.name);
         // A black outline keeps the white corner texts readable over the bright painted sky.
-        foreach (var corner in new[] { pageText, titleText })
+        // The timer sits in the top right corner, and only a level with a title shows it, like the title in the left corner.
+        timerText = UiBuilder.MakeText(canvasObject.transform, "LevelTimer", 40, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(-40f, -30f));
+        showsTimer = LevelCatalog.Title(gameObject.scene.name) != null;
+        timerText.text = showsTimer ? GameProgress.FormatTime(0f) : string.Empty;
+        foreach (var corner in new[] { pageText, titleText, timerText })
         {
             var cornerOutline = corner.gameObject.AddComponent<Outline>();
             cornerOutline.effectColor = Color.black;
@@ -138,7 +157,7 @@ public class LevelHud : MonoBehaviour
         var messageOutline = centerText.gameObject.AddComponent<Outline>();
         messageOutline.effectColor = Color.black;
         messageOutline.effectDistance = new Vector2(2f, -2f);
-        foreach (var text in new[] { pageText, titleText, centerText }) text.font = font;
+        foreach (var text in new[] { pageText, titleText, timerText, centerText }) text.font = font;
 
         // The choices live under one object that stays off until the level ends, so the mouse cannot pick them during play.
         endMenu = new GameObject("EndMenu", typeof(RectTransform));

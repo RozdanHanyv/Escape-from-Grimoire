@@ -10,6 +10,7 @@ public class BlockedSwitchTests
     static readonly Vector3 Spawn = new Vector3(2.5f, 1.02f, 0.5f);
 
     TestLevel level;
+    ISettingsStore previousStore;
     GameObject cameraObject;
     Func<DimensionMode, bool> refuse;
 
@@ -17,6 +18,7 @@ public class BlockedSwitchTests
     public void SetUp()
     {
         // The shake can be switched off in the settings, and the saved choice of the machine must not change these checks.
+        previousStore = GameSettings.Store;
         GameSettings.Store = new MemorySettingsStore();
         level = new TestLevel();
     }
@@ -28,7 +30,7 @@ public class BlockedSwitchTests
         if (refuse != null) DimensionManager.Validators.Remove(refuse);
         if (cameraObject != null) UnityEngine.Object.DestroyImmediate(cameraObject);
         level.Destroy();
-        GameSettings.Store = null;
+        GameSettings.Store = previousStore;
     }
 
     DimensionCamera StartScene()
