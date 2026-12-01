@@ -21,13 +21,16 @@ public class PlayerShadow : MonoBehaviour
     public const float FarHeight = 8f;
 
     /// <summary>The width of the shadow on the ground, in blocks, and the height as a share of the width.</summary>
-    public const float NearWidth = 1f, FarWidth = 0.45f, Flatness = 0.35f;
+    public const float NearWidth = 1.3f, FarWidth = 0.6f, Flatness = 0.5f;
 
     /// <summary>The alpha of the shadow next to the ground and at the far height.</summary>
-    public const float NearAlpha = 0.5f, FarAlpha = 0.1f;
+    public const float NearAlpha = 0.6f, FarAlpha = 0.12f;
 
     /// <summary>How far toward the camera the quad stands from the lane of the player, so it clears the front face of the blocks.</summary>
     public const float FrontOffset = 0.55f;
+
+    /// <summary>How far the centre of the quad stands over the ground, so the ellipse shows a little more above the edge of the block than below it.</summary>
+    public const float Lift = 0.04f;
 
     public static PlayerShadow Instance { get; private set; }
 
@@ -146,7 +149,7 @@ public class PlayerShadow : MonoBehaviour
         float width = Mathf.Lerp(NearWidth, FarWidth, t);
         var quad = Quad.transform;
         // The quad faces the camera and stands half a block toward it from the lane of the player.
-        quad.SetPositionAndRotation(new Vector3(position.x, hit.point.y, Player.transform.position.z - FrontOffset), ViewCamera.transform.rotation);
+        quad.SetPositionAndRotation(new Vector3(position.x, hit.point.y + Lift, Player.transform.position.z - FrontOffset), ViewCamera.transform.rotation);
         quad.localScale = new Vector3(width, width * Flatness, 1f);
         ShadowMaterial.SetFloat("_Alpha", Mathf.Lerp(NearAlpha, FarAlpha, t));
         Quad.enabled = true;

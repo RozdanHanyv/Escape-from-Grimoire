@@ -123,7 +123,7 @@ The offsets, the pitch, the field of view, the orthographic size and the shake v
 
 - The shadow is a quad that faces the level camera, with the `EscapeFromGrimoire/PlayerShadow` shader (`Assets/Shaders`), which draws the ellipse without a texture. The material is `Assets/Shaders/Resources/PlayerShadow.mat`, and the runtime uses a copy of it.
 - Right before the level camera renders, a ray from the feet of the player looks down for the ground, up to 30 blocks. In the 3D view it looks only at the `World3D` colliders, and in the 2D view only at the flattened `Flat2D` colliders, so the shadow lies on the ground that the player really stands over. The quad is put at that height, under the player. With no ground below, the shadow is hidden.
-- The shadow is 1 block wide next to the ground and shrinks to 0.45 blocks, and fades from an alpha of 0.5 to 0.1, as the player rises to 8 blocks over the ground. Its height is 0.35 of its width.
+- The shadow is 1.3 blocks wide next to the ground and shrinks to 0.6 blocks, and fades from an alpha of 0.6 to 0.12, as the player rises to 8 blocks over the ground. Its height is half of its width, and its centre is 0.04 blocks over the ground.
 - The quad stands half a block in front of the lane of the player, which is the front face of the blocks of that lane. The depth test then hides it behind a block of a lane in front of it. It is drawn just before the transparent sprites, so the sprites of the player are over it.
 - The quad is on the Default layer with no collider and no shadow of its own. The silhouette camera of the outline sees only the `Player` layer, so it does not draw it. It shows only in a scene with a `DimensionCamera` and a player.
 

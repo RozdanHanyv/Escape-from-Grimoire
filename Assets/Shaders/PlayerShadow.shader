@@ -8,8 +8,8 @@ Shader "EscapeFromGrimoire/PlayerShadow"
     Properties
     {
         _Color ("Color", Color) = (0.12, 0.1, 0.18, 1)
-        _Alpha ("Alpha", Range(0, 1)) = 0.5
-        _Softness ("Softness (0 hard edge, 1 soft)", Range(0.05, 1)) = 0.7
+        _Alpha ("Alpha", Range(0, 1)) = 0.6
+        _Softness ("Softness (0 hard edge, 1 soft)", Range(0.05, 1)) = 0.5
     }
 
     SubShader
