@@ -30,6 +30,8 @@ public class MainMenu : MonoBehaviour
     static readonly Vector2 ArtMax = new Vector2(0.595f, 0.624f);
     const int TitleSize = 110;
     const int ChoiceSize = 72;
+    const int CreditSize = 34;
+    const float CreditTop = 250f, CreditPitch = 44f;
 
     /// <summary>The positions of the choices in TitleOptions.</summary>
     public const int EnterChoice = 0, CreditChoice = 1, ExitChoice = 2;
@@ -64,13 +66,16 @@ public class MainMenu : MonoBehaviour
     public string FirstLevel => firstLevel;
 
     /// <summary>
-    /// The lines of the credits screen. The team line is a placeholder until the team fills in its names.
-    /// The other lines follow docs/credits.md, so a new outside pack needs a line here as well.
+    /// The lines of the credits screen. The team is named with its student numbers, as on the cover of the project report.
+    /// The lines after it follow docs/credits.md, so a new outside pack needs a line here as well.
     /// </summary>
     public static readonly string[] CreditLines =
     {
         "Made by the " + GameTitle + " team",
-        "(team names to come)",
+        "Dafid Rosydan Hanif - 245150200111029",
+        "Muhammad Rasya Adi Respati - 245150207111026",
+        "Syafa Hadyan Rasendriya - 245150207111047",
+        "Muhammad Fahmi Siddiq Aqsha - 245150200111030",
         "",
         "Wizard character: Cute 2D Girl - Wizard by FIVE DUCK GAMES",
         "Sounds by Kenney (www.kenney.nl), CC0",
@@ -198,8 +203,8 @@ public class MainMenu : MonoBehaviour
         header.text = "Credits";
         for (int i = 0; i < CreditLines.Length; i++)
         {
-            // 52 pixels apart, so nine lines end above Back.
-            var line = UiBuilder.MakeText(creditsScreen.transform, "Line" + i, 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 220f - 52f * i));
+            // 44 pixels apart from 250 pixels above the centre, so the twelve lines end above Back.
+            var line = UiBuilder.MakeText(creditsScreen.transform, "Line" + i, CreditSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, CreditTop - CreditPitch * i));
             line.font = MenuFont;
             line.text = CreditLines[i];
         }
