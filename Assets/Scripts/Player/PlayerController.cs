@@ -70,6 +70,8 @@ public class PlayerController : MonoBehaviour
     float lastGroundedTime = float.NegativeInfinity;
     float lastJumpPressTime = float.NegativeInfinity;
     float lockedZ;
+    bool levelZKnown;
+    float levelMinZ, levelMaxZ;
     float facing = 1f;
     float visualScale = 1f;
     Vector3 visualLocalPosition;
@@ -190,8 +192,49 @@ public class PlayerController : MonoBehaviour
 
     void OnDimensionChanged(DimensionMode mode)
     {
-        if (mode == DimensionMode.Mode2D) lockedZ = transform.position.z;
+        if (mode == DimensionMode.Mode2D)
+        {
+            ClampToLevelZ();
+            lockedZ = transform.position.z;
+        }
         else SnapToSolidLane();
+    }
+
+    /// <summary>
+    /// When the view goes to 2D, pulls a player who is outside the Z range of the level back inside it.
+    /// The 2D floor reaches every Z, so a player who stepped off the edge of the lanes in 3D, jumped and switched in the air
+    /// would keep that Z and walk in a strip where no DimensionGate or other block of the level has a 2D copy.
+    /// The range is taken from the solid World3D colliders once, because the layout of a level does not change while it is played.
+    /// A player already inside the range keeps the Z they have.
+    /// </summary>
+    void ClampToLevelZ()
+    {
+        if (world3DLayerId < 0) return;
+        if (!levelZKnown)
+        {
+            levelZKnown = true;
+            levelMinZ = float.PositiveInfinity;
+            levelMaxZ = float.NegativeInfinity;
+            foreach (var collider in FindObjectsByType<Collider>(FindObjectsInactive.Exclude))
+            {
+                if (collider.gameObject.layer != world3DLayerId || collider.isTrigger) continue;
+                levelMinZ = Mathf.Min(levelMinZ, collider.bounds.min.z);
+                levelMaxZ = Mathf.Max(levelMaxZ, collider.bounds.max.z);
+            }
+        }
+        if (levelMinZ > levelMaxZ) return; // No solid block, so there is no range to keep.
+
+        // The capsule stays whole inside the range, so it also overlaps a gate that covers exactly the lanes.
+        float low = levelMinZ + controller.radius, high = levelMaxZ - controller.radius;
+        if (high < low) low = high = (levelMinZ + levelMaxZ) * 0.5f;
+        Vector3 pos = transform.position;
+        float z = Mathf.Clamp(pos.z, low, high);
+        if (Mathf.Approximately(z, pos.z)) return;
+
+        controller.enabled = false;
+        transform.position = new Vector3(pos.x, pos.y, z);
+        controller.enabled = true;
+        ResetInterpolation();
     }
 
     /// <summary>
