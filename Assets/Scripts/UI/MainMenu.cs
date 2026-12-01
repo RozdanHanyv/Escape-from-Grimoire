@@ -92,7 +92,6 @@ public class MainMenu : MonoBehaviour
     {
         "Made by the " + GameTitle + " team",
         "Dafid Rosydan Hanif - 245150200111029",
-        "Muhammad Rasya Adi Respati - 245150207111026",
         "Syafa Hadyan Rasendriya - 245150207111047",
         "Muhammad Fahmi Siddiq Aqsha - 245150200111030",
         "",
@@ -238,7 +237,7 @@ public class MainMenu : MonoBehaviour
         header.text = "Credits";
         for (int i = 0; i < CreditLines.Length; i++)
         {
-            // 40 pixels apart from 262 pixels above the centre, so the fourteen lines end above Back.
+            // 40 pixels apart from 262 pixels above the centre, so all the lines end above Back.
             var line = UiBuilder.MakeText(creditsScreen.transform, "Line" + i, CreditSize, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, CreditTop - CreditPitch * i));
             line.font = MenuFont;
             line.text = CreditLines[i];
