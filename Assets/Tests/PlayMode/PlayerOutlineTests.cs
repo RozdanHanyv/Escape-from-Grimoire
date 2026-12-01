@@ -6,12 +6,30 @@ using UnityEngine.TestTools;
 public class PlayerOutlineTests
 {
     GameObject cameraObject;
+    TestLevel level;
 
     [TearDown]
     public void TearDown()
     {
         if (cameraObject != null) Object.DestroyImmediate(cameraObject);
+        if (level != null) level.Destroy();
+        level = null;
         if (PlayerOutline.Instance != null) PlayerOutline.Instance.Bind();
+    }
+
+    // A player like the one of a level, with a drawn body 1 wide and 2 high standing in for the sprites of the rig.
+    Renderer MakePlayer()
+    {
+        level = new TestLevel();
+        level.Floor(0, 5);
+        level.Start(new Vector3(2.5f, 1.02f, 0f));
+        var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(body.GetComponent<Collider>());
+        body.layer = LayerMask.NameToLayer("Player");
+        body.transform.SetParent(level.Player.transform, false);
+        body.transform.localPosition = new Vector3(0f, 1f, 0f);
+        body.transform.localScale = new Vector3(1f, 2f, 0.1f);
+        return body.GetComponent<Renderer>();
     }
 
     // A level camera like the one of a level scene. DimensionCamera needs no target to run.
@@ -42,27 +60,80 @@ public class PlayerOutlineTests
     }
 
     [UnityTest]
-    public IEnumerator WithALevelCameraItRendersOnlyThePlayerIntoAScreenSizedTexture()
+    public IEnumerator WithoutAPlayerNothingIsDrawn()
+    {
+        MakeLevelCamera();
+        var outline = PlayerOutline.Instance;
+        outline.Bind();
+        yield return null;
+        Assert.IsNull(outline.Player);
+        Assert.IsFalse(outline.IsShowing, "The outline shows in a scene with no player.");
+    }
+
+    [UnityTest]
+    public IEnumerator WithALevelCameraAndAPlayerItRendersOnlyThePlayerIntoAScreenSizedTexture()
     {
         var camera = MakeLevelCamera();
+        MakePlayer();
         var outline = PlayerOutline.Instance;
         outline.Bind();
         yield return null;
         Assert.AreSame(camera, outline.ViewCamera);
+        Assert.AreSame(level.Player, outline.Player);
         Assert.IsTrue(outline.IsShowing);
         Assert.AreEqual(1 << LayerMask.NameToLayer("Player"), outline.SilhouetteCamera.cullingMask, "The silhouette camera draws more than the player.");
         Assert.AreEqual(Color.clear, outline.SilhouetteCamera.backgroundColor);
         Assert.AreSame(outline.Silhouette, outline.SilhouetteCamera.targetTexture);
         Assert.AreEqual(Screen.width, outline.Silhouette.width);
         Assert.AreEqual(Screen.height, outline.Silhouette.height);
-        Assert.AreSame(outline.Silhouette, outline.Overlay.texture);
-        // The HUD canvas sorts at 0 and the pause menu at 10, so both must draw over the outline.
-        Assert.Less(outline.Overlay.canvas.sortingOrder, 0);
-        Assert.IsFalse(outline.Overlay.raycastTarget, "The outline would catch the clicks of the menus.");
+        Assert.AreSame(outline.Silhouette, outline.OutlineMaterial.mainTexture);
 
         Object.DestroyImmediate(cameraObject);
         yield return null;
         Assert.IsFalse(outline.IsShowing, "The outline stayed after the level camera was gone.");
+    }
+
+    // The ring is drawn in the world, so the depth of a block, the grass or a plant in front of the player hides it like it hides the sprites.
+    [UnityTest]
+    public IEnumerator TheRingIsAQuadInTheWorldThatNothingCollidesWithAndTheSilhouetteCameraDoesNotSee()
+    {
+        MakeLevelCamera();
+        MakePlayer();
+        var outline = PlayerOutline.Instance;
+        outline.Bind();
+        yield return null;
+        var quad = outline.Quad;
+        Assert.IsTrue(quad.enabled);
+        Assert.IsNull(quad.GetComponent<Canvas>());
+        Assert.IsNull(quad.GetComponentInParent<Canvas>(), "The ring is drawn on a screen overlay, which draws over the whole world.");
+        Assert.IsNull(quad.GetComponent<Collider>(), "The quad of the ring would block the player.");
+        int layer = quad.gameObject.layer;
+        Assert.AreNotEqual(LayerMask.NameToLayer("Player"), layer, "The silhouette camera would draw the quad into its own texture.");
+        Assert.AreNotEqual(LayerMask.NameToLayer("World3D"), layer);
+        Assert.AreNotEqual(LayerMask.NameToLayer("Flat2D"), layer);
+        Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, quad.shadowCastingMode, "The quad of the ring casts a shadow.");
+        // Transparent, so it draws after the blocks and the plants and is tested against their depth.
+        Assert.GreaterOrEqual(outline.OutlineMaterial.renderQueue, 3000);
+    }
+
+    [UnityTest]
+    public IEnumerator TheQuadCoversTheSpritesOfThePlayerAtTheirDepthAndFacesTheCamera()
+    {
+        var camera = MakeLevelCamera();
+        var body = MakePlayer();
+        var outline = PlayerOutline.Instance;
+        outline.Bind();
+        yield return null;
+        camera.GetComponent<DimensionCamera>().enabled = false;
+        camera.transform.rotation = Quaternion.Euler(20f, 0f, 0f);
+        outline.FitQuad();
+
+        var quad = outline.Quad.transform;
+        var bounds = body.bounds;
+        Assert.That(Vector3.Distance(bounds.center, quad.position), Is.LessThan(1e-3f), "The quad is not at the centre and the depth of the player.");
+        Assert.That(Quaternion.Angle(camera.transform.rotation, quad.rotation), Is.LessThan(0.01f), "The quad does not face the camera.");
+        Assert.That(quad.localScale.x, Is.GreaterThanOrEqualTo(bounds.size.y + 2f * PlayerOutline.Margin - 1e-3f), "The quad is smaller than the player and its ring.");
+        Assert.AreEqual(quad.localScale.x, quad.localScale.y, 1e-4f);
     }
 
     // During the blend between 2D and 3D the level camera uses a matrix that is neither perspective nor orthographic.
