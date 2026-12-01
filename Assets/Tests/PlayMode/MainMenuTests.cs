@@ -34,7 +34,7 @@ public class MainMenuTests
     public void TheMenuBuildsItsTitle()
     {
         var menu = MakeMenu();
-        Assert.AreEqual("Lost in Grimoire", menu.Title.text);
+        Assert.AreEqual("Escape from Grimoire", menu.Title.text);
     }
 
     [Test]
