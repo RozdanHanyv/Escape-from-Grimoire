@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 // The on screen text of a level. It builds its own canvas, so a scene only needs this component on any object.
 // It shows the page count, a hint when the exit is closed, and the end screen.
+// The first level of a session also shows a short hint with the key that switches between 2D and 3D, until the player switches or the time runs out.
 // The end screen offers R or Start to play again, Enter or the South button for the next level when there is one, and M or the East button for the main menu.
 public class LevelHud : MonoBehaviour
 {
@@ -12,10 +13,20 @@ public class LevelHud : MonoBehaviour
 
     Text pageText, centerText, restartText;
     Image endDim;
+    Text inputHint;
+    float inputHintUntil = float.NegativeInfinity;
     float completedAt = float.PositiveInfinity;
     float hintUntil = float.NegativeInfinity;
 
     const int UseActiveScene = -2;
+
+    const float InputHintSeconds = 10f;
+
+    /// <summary>True once a level showed the hint about the switch key in this session, so only the first level of a session shows it. A test sets it back to false.</summary>
+    public static bool InputHintShown { get; set; }
+
+    /// <summary>True while the hint about the switch key shows.</summary>
+    public bool InputHintShows => inputHint.enabled;
 
     // Keys are ignored for this long after the level ends, so a key that was held at the exit (the jump button of a gamepad is the same as the next level button) does not skip the end screen.
     const float InputDelay = 0.4f;
@@ -34,11 +45,20 @@ public class LevelHud : MonoBehaviour
 
     void Awake() => BuildCanvas();
 
+    void Start()
+    {
+        if (InputHintShown) return;
+        InputHintShown = true;
+        inputHint.enabled = true;
+        inputHintUntil = Time.unscaledTime + InputHintSeconds;
+    }
+
     void OnEnable()
     {
         LevelProgress.PagesChanged += OnPagesChanged;
         LevelProgress.ExitRefused += OnExitRefused;
         LevelProgress.Completed += OnCompleted;
+        DimensionManager.Changed += OnDimensionChanged;
     }
 
     void OnDisable()
@@ -46,10 +66,15 @@ public class LevelHud : MonoBehaviour
         LevelProgress.PagesChanged -= OnPagesChanged;
         LevelProgress.ExitRefused -= OnExitRefused;
         LevelProgress.Completed -= OnCompleted;
+        DimensionManager.Changed -= OnDimensionChanged;
     }
+
+    // The player found the switch, so the hint has done its job.
+    void OnDimensionChanged(DimensionMode _) => inputHint.enabled = false;
 
     void Update()
     {
+        if (inputHint.enabled && Time.unscaledTime > inputHintUntil) inputHint.enabled = false;
         // The hint is timed with unscaled time, because the clock stops when the level ends.
         if (centerText.text.Length > 0 && !restartText.enabled && Time.unscaledTime > hintUntil) centerText.text = string.Empty;
 
@@ -138,5 +163,12 @@ public class LevelHud : MonoBehaviour
         centerText.text = string.Empty;
         restartText = UiBuilder.MakeText(canvasObject.transform, "Restart", 36, TextAnchor.UpperCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -50f));
         restartText.enabled = false;
+        inputHint = UiBuilder.MakeText(canvasObject.transform, "InputHint", 36, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 60f));
+        inputHint.text = "Tab or the North button (Y or Triangle) switches between 2D and 3D";
+        // A black outline keeps the white text readable over any level background.
+        var outline = inputHint.gameObject.AddComponent<Outline>();
+        outline.effectColor = Color.black;
+        outline.effectDistance = new Vector2(2f, -2f);
+        inputHint.enabled = false;
     }
 }
