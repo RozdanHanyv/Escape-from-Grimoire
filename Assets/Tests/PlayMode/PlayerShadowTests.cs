@@ -117,12 +117,9 @@ public class PlayerShadowTests
         level.Player.Teleport(new Vector3(9.5f, 3f, 0.5f));
         level.Player.ResetInterpolation();
         yield return null;
-        // The strength moves with the time of the frames, so call Fit over a few frames until it has settled at the held value.
-        for (int i = 0; i < 40; i++)
-        {
-            shadow.Fit();
-            yield return null;
-        }
+        // The strength moves with the time of the frame, so call Fit many times in this frame until it has settled at the held value.
+        // The player falls through the gap, so the test must not wait for more frames.
+        for (int i = 0; i < 400; i++) shadow.Fit();
         Assert.IsTrue(shadow.IsShowing, "The shadow blinked out over the gap.");
         Assert.IsTrue(shadow.IsHeld);
         Assert.AreEqual(groundY, shadow.Quad.transform.position.y, 0.0001f, "The shadow left the height of the last ground.");
