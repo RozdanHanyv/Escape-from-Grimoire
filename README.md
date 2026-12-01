@@ -49,7 +49,7 @@ The menus are for the mouse only: the choice under the pointer is highlighted an
 
 - `Assets/Scripts/Core` holds `DimensionManager`, which owns the current mode, the transition value and the collision layer switching.
 - `Assets/Scripts/Player` holds `PlayerController`, the movement on a `CharacterController`, and `PlayerRespawn`, which returns the player to the respawn point after a fall.
-- `Assets/Scripts/Camera` holds `DimensionCamera`, the follow camera that blends between the two views, and `PlayerOutline`, which draws a white outline around the player.
+- `Assets/Scripts/Camera` holds `DimensionCamera`, the follow camera that blends between the two views, and `PlayerOutline`, which draws a white outline around the player, and `PaperBackdrop`, the sheet of graph paper behind the level.
 - `Assets/Scripts/Level` holds `FlatColliderBuilder`, which builds the 2D collision from the cubes when the scene starts, `Checkpoint`, the trigger that sets the respawn point, and `PagePickup`, `ExitPortal` and `LevelProgress`, which make up the goal of a level, and `DimensionGate`, a block that is solid in only one view.
 - `Assets/Scripts/UI` holds `LevelHud`, the page count and the end screen, `PauseMenu`, `MainMenu`, `SettingsMenu`, `UiBuilder`, which builds their canvases, and `OptionList` with `MenuOption`, the choices that the mouse picks.
 - `Assets/Level` holds the level tools, which are the block, soil and plant materials, the brush, the palette and the editor menu. The scripts in `Assets/Level/Editor` build in their own editor only assembly, `EscapeFromGrimoire.LevelEditor`, so a change to a game script does not recompile them.
