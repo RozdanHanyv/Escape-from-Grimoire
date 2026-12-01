@@ -22,6 +22,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
 | `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a death, a respawn, a jump, a landing, a footstep, a page, a refused exit and the end of a level. |
 | `PlayerOutline` | Creates itself when play starts | Draws a white outline around the whole silhouette of the player, like a paper cut out. |
+| `PaperBackdrop` | Creates itself when play starts | Puts a sheet of graph paper behind the level in place of the sky. |
 | `MusicPlayer` | Creates itself when play starts | Loops one music track in every scene, with a short fade-in. |
 | `SettingsMenu` | Creates itself when play starts | Shows the settings screen. No menu opens it for now. It sets the music volume, the effects volume, fullscreen and the camera shake. |
 
@@ -114,6 +115,16 @@ The offsets, the pitch, the field of view, the orthographic size and the shake v
 - The outline draws over the blocks, so a player behind a block in 3D still shows the ring through it.
 - It shows only in a scene with a `DimensionCamera`, so the main menu has none. It looks again after every scene load and unload, and it turns off when the level camera is gone.
 - The texture follows the size of the screen and is made again when the window changes size.
+
+## The paper backdrop
+
+`PaperBackdrop` puts a sheet of graph paper behind every level, so the level reads as cut paper on a sheet. The sheet is a quad at z = 30 (`PaperBackdrop.Depth`), behind the deepest lane of any level, which is lane 12 of Level1.
+
+- The `EscapeFromGrimoire/PaperBackdrop` shader (`Assets/Shaders`) draws the grid without a texture. The lines are placed in world units, one cell per block (`_CellSize` 1) with a darker line every 5 cells (`_MajorEvery`), so in the 2D view they run along the edges of the blocks. Their width is in pixels, from the screen derivative of the position, so they stay as thin at any distance and on any screen. Low noise shades the sheet as if it had been crumpled and smoothed out (`_Crumple`), and fine noise adds the grain (`_Grain`). The material is `Assets/Shaders/Resources/PaperBackdrop.mat`, and the runtime uses a copy of it.
+- Right before the level camera renders, the quad moves and grows to cover what the camera sees at its depth, with a tenth more on each side (`Overscan`) for the shake. It casts the rays of the four corners of the view through the projection of the camera, so it fits the 3D view, the 2D view and the blended projection of the switch between them. The grid stays put in the world while the quad moves, so the sheet drifts a little behind the level in the 3D view.
+- It is unlit, so the paper keeps its color whatever the light. The sky of the scene stays as it is behind the sheet, so the ambient light of the level, which comes from the sky, does not change.
+- The quad is on the Default layer and has no collider and no shadow. The silhouette camera of the outline sees only the `Player` layer, so it does not draw the sheet.
+- It shows only in a scene with a `DimensionCamera`, so the main menu keeps its own look. It looks again after every scene load and unload.
 
 ## Building the 2D collision
 
