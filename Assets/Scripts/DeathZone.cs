@@ -15,6 +15,9 @@ public class DeathZone : MonoBehaviour
     // The physics step of the last respawn that a lane limited zone caused. Enter and Stay can both fire for one overlap in the same step, and a second call must not respawn again.
     static float lastKillTime = -1f;
 
+    /// <summary>True when the zone kills in 3D only in its own lane. A test hook.</summary>
+    public bool LimitsDepthIn3D => limitDepthIn3D;
+
     BoxCollider box;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
