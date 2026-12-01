@@ -1,13 +1,14 @@
 // Draws only a ring around the shapes of a silhouette texture, like the white border of a paper cut out or a sticker.
-// PlayerOutline gives it a texture in which only the player is drawn, and shows the result on a screen sized RawImage,
-// so the ring follows the whole player and not each sprite of its rig. Inside the silhouette it draws nothing,
-// because the level camera already draws the player there.
+// PlayerOutline renders the player alone into the texture and draws this shader on a quad in the world that faces the camera
+// at the depth of the player. The quad reads the texture at its own position on the screen, so the ring lands around the player,
+// and its depth test hides the ring behind any block, grass or plant in front of the player, the way the sprites of the player are hidden.
+// Inside the silhouette it draws nothing, because the level camera already draws the player there.
 // The ring has a main color and, when _EdgeWidth is above zero, a thin second color around it.
 Shader "EscapeFromGrimoire/PlayerOutline"
 {
     Properties
     {
-        [PerRendererData] _MainTex ("Silhouette", 2D) = "black" {}
+        _MainTex ("Silhouette", 2D) = "black" {}
         _OutlineColor ("Outline Color", Color) = (1, 1, 1, 1)
         _Thickness ("Thickness (pixels at 1080p)", Range(0, 32)) = 8
         _EdgeColor ("Edge Color", Color) = (0.15, 0.15, 0.15, 1)
@@ -21,8 +22,9 @@ Shader "EscapeFromGrimoire/PlayerOutline"
         Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "PreviewType" = "Plane" }
         Cull Off
         Lighting Off
+        // Tested against the depth of the world but not written, so what stands in front hides the ring and the ring hides nothing.
         ZWrite Off
-        ZTest [unity_GUIZTestMode]
+        ZTest LEqual
         Blend SrcAlpha OneMinusSrcAlpha
 
         Pass
@@ -35,13 +37,12 @@ Shader "EscapeFromGrimoire/PlayerOutline"
             struct appdata
             {
                 float4 vertex : POSITION;
-                float2 uv : TEXCOORD0;
             };
 
             struct v2f
             {
                 float4 pos : SV_POSITION;
-                float2 uv : TEXCOORD0;
+                float4 screen : TEXCOORD0;
             };
 
             sampler2D _MainTex;
@@ -57,7 +58,8 @@ Shader "EscapeFromGrimoire/PlayerOutline"
             {
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
-                o.uv = v.uv;
+                // The texture covers the whole screen, so the place of this pixel on the screen is its place in the texture.
+                o.screen = ComputeScreenPos(o.pos);
                 return o;
             }
 
@@ -84,11 +86,12 @@ Shader "EscapeFromGrimoire/PlayerOutline"
 
             fixed4 frag(v2f i) : SV_Target
             {
-                float inside = Solid(i.uv);
+                float2 uv = i.screen.xy / i.screen.w;
+                float inside = Solid(uv);
                 float thickness = _Thickness * _PixelScale;
                 float edgeWidth = _EdgeWidth * _PixelScale;
-                float main = thickness > 0 ? Near(i.uv, thickness) : 0;
-                float outer = edgeWidth > 0 ? Near(i.uv, thickness + edgeWidth) : main;
+                float main = thickness > 0 ? Near(uv, thickness) : 0;
+                float outer = edgeWidth > 0 ? Near(uv, thickness + edgeWidth) : main;
                 fixed4 color = lerp(_EdgeColor, _OutlineColor, main);
                 color.a *= outer * (1 - inside);
                 return color;

@@ -20,6 +20,7 @@ A block-world platformer in Unity where the player switches between a 2D side vi
 - 2D Animation 16.0.1 and 2D Tilemap Extras 9.0.1
 - The "Wizard - 2D Character" asset for the player visual, kept in `Assets/ThirdParty/Wizard2DCharacter`
 - Block and plant textures from the CrayonCraft resource pack by Happy_AlexRO, kept in `Assets/ThirdParty/CrayonCraft`
+- The Annie Use Your Telescope font by Kimberly Geswein for the main menu, kept in `Assets/ThirdParty/AnnieUseYourTelescope`
 - MCP for Unity (`com.coplaydev.unity-mcp`), a bridge that lets AI assistants control the editor. It is fetched from GitHub and pinned to one commit in `Packages/manifest.json` and `Packages/packages-lock.json`, so every machine gets the same code. To update it, change the commit in `Packages/manifest.json` and let Unity update the lock file.
 
 The exact package versions are in `Packages/manifest.json`. The sounds and the other files from outside are listed in [docs/credits.md](docs/credits.md).
@@ -56,6 +57,7 @@ The menus are for the mouse only: the choice under the pointer is highlighted an
 - `Assets/Input` holds the input actions asset.
 - `Assets/Scenes` holds `MainMenu`, `LevelTest`, `Level1`, `Level2`, `Level3`, `Level4`, `Level5`, `Level6`, `Level7` and `Level8`. The levels and the limits to design them by are in [docs/levels.md](docs/levels.md).
 - `Assets/Settings` holds the Universal Render Pipeline assets and volume profiles.
+- `Assets/UI` holds the art of the menus, such as `MainMenuArt.png`, the picture of the title.
 - `Assets/Shaders` holds the shaders of the project, such as the outline of the player, with their materials in `Assets/Shaders/Resources`.
 - `Assets/Tests` holds the play mode tests.
 - `Assets/ThirdParty` holds assets from other authors, so they stay apart from the code and assets of this project.
