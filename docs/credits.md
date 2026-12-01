@@ -1,6 +1,6 @@
 # Credits
 
-The project uses the third-party files below. The sounds keep their license notice beside them. The two Asset Store packs, the Wizard character and the sky, are under the Asset Store terms and not CC0. The music track is under the OpenTracks license, which is also not CC0.
+The project uses the third-party files below. The sounds keep their license notice beside them. The two Asset Store packs, the Wizard character and the sky, are under the Asset Store terms and not CC0. The license of the music track is not confirmed, see its row and the `LICENSE.txt` beside the file. It is not CC0 unless the page of the track says so.
 
 | Files | Author | License | Where |
 | --- | --- | --- | --- |
@@ -16,4 +16,4 @@ The project uses the third-party files below. The sounds keep their license noti
 
 CC0 asks for no credit, and the list is kept so that every outside pack has a named source. Import only the files that the game uses, and add a row here with the license for each new pack. A pack with a license that asks for credit also needs a line in the README.
 
-The Asset Store terms do not allow these files to be redistributed on their own, so keep this repository private. The music track has the same limit, see the `LICENSE.txt` beside it. Each person who works with a pack adds it to their own Unity account first (both are free). If the repository ever becomes public, remove the two packs and the music track and use CC0 replacements instead.
+The Asset Store terms do not allow these files to be redistributed on their own, so keep this repository private. The music track may have the same limit, which the team must check on its page, see the `LICENSE.txt` beside it. Each person who works with a pack adds it to their own Unity account first (both are free). If the repository ever becomes public, remove the two packs and the music track and use CC0 replacements instead.

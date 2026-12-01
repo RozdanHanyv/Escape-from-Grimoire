@@ -1,5 +1,5 @@
 Dreaming world (original title: 夢見る世界) by 蒲鉾さちこ (Kamaboko Sachiko)
-Source: DOVA-SYNDROME, now named OpenTracks, free background music. The tags of the mp3 name the artist and the album "DOVA用". The page of the track was not recorded when the file was added on 2026-12-01.
+Source: probably DOVA-SYNDROME, now named OpenTracks, free background music. The only evidence is the album tag "DOVA用" of the mp3 and the word of the user. The tags also name the artist. The page of the track was not recorded when the file was added on 2026-12-01.
 License: not confirmed for this track. The other OpenTracks track of this project, which this file replaced, was under the OpenTracks sound source usage license, https://opentracks.com/en/help/articles/license/. Some composers set their own terms, so the team must read the page of this track and the profile of the artist before a release, and write the terms here.
 
 The file in Resources/Music is the downloaded mp3 converted to Ogg Vorbis at quality 5, with the tags and the cover image removed. Its loudness is raised to about -11 LUFS (ffmpeg loudnorm, true peak -1 dB) because the original is far quieter than the track that it replaced. There is no other edit.
@@ -8,3 +8,4 @@ Points to keep, taken from the license of the track that this one replaced and r
 - Free use as background music in a game, with the credit listed in docs/credits.md and on the credits screen.
 - Do not distribute or publish the audio file as a recording. This loose .ogg sits in the repository, so keep the repository private, share it only with the people who work on the game, and do not publish it or its CI artifacts.
 - Do not use the track for AI training.
+- If the real terms match those of the replaced track, a build must not ship the loose audio file in a form that players can extract and reuse. A Unity build packs the clip into its data files, and the owner decides whether that is enough. Check this before a release.
