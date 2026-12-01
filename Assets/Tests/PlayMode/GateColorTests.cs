@@ -3,12 +3,15 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// The solid gate of the flat view has to stand out against the painted sky, which is light blue.
-// The darkest part of the sky that a 2D camera sees has a relative luminance of about 0.32, so a gate with a relative luminance of 0.08 or less
-// keeps at least 3 to 1 against it (0.37 / 0.13). The earlier light blue (0.35, 0.65, 1) had a luminance of about 0.40 and reached only about 1.4 to 1.
+// The solid gate of the flat view has to stand out against the painted sky and the sea, which are light and mid blue.
+// The darkest background that a 2D camera shows around a gate (the sea below the horizon and the top edge of the sky) has a relative luminance
+// of about 0.26. A gate with a relative luminance of 0.05 or less keeps at least 3 to 1 against it, because (0.26 + 0.05) / (0.05 + 0.05) is 3.1.
+// The earlier light blue (0.35, 0.65, 1) had a luminance of about 0.37, which is only 1.0 to 1.3 to 1 against the sky that is behind most gates.
 public class GateColorTests
 {
-    const float MaxLuminance = 0.08f;
+    const float MaxLuminance = 0.05f;
+
+    static readonly string[] Scenes = { "Level2", "Level3", "Level4", "Level5" };
 
     LevelBot bot;
 
@@ -27,20 +30,26 @@ public class GateColorTests
         return 0.2126f * linear.r + 0.7152f * linear.g + 0.0722f * linear.b;
     }
 
+    // Every scene is loaded, because a scene could override the material of one gate and the shared prefab test would not see it.
     [UnityTest]
-    public IEnumerator EveryGate2DIsDarkEnoughToStandOutAgainstTheSky()
+    public IEnumerator EveryGate2DOfTheLevelsIsDarkEnoughToStandOutAgainstTheSky()
     {
-        yield return bot.Load("Level5");
         int checkedGates = 0;
-        foreach (var gate in Object.FindObjectsByType<DimensionGate>(FindObjectsInactive.Exclude))
+        foreach (var scene in Scenes)
         {
-            if (!gate.name.StartsWith("Gate2D")) continue;
-            var renderer = gate.GetComponentInChildren<MeshRenderer>();
-            Assert.IsNotNull(renderer, gate.name + " has no renderer.");
-            float luminance = Luminance(renderer.sharedMaterial.GetColor("_BaseColor"));
-            Assert.LessOrEqual(luminance, MaxLuminance, $"{gate.name} is too light to see against the sky, its luminance is {luminance:0.00}.");
-            checkedGates++;
+            yield return bot.Load(scene);
+            foreach (var gate in Object.FindObjectsByType<DimensionGate>(FindObjectsInactive.Exclude))
+            {
+                if (!gate.name.StartsWith("Gate2D")) continue;
+                foreach (var renderer in gate.GetComponentsInChildren<MeshRenderer>())
+                {
+                    float luminance = Luminance(renderer.sharedMaterial.GetColor("_BaseColor"));
+                    Assert.LessOrEqual(luminance, MaxLuminance, $"{scene} {gate.name} is too light to see against the sky, its luminance is {luminance:0.000}.");
+                }
+                checkedGates++;
+            }
+            yield return bot.Unload();
         }
-        Assert.Greater(checkedGates, 0, "Level5 has no Gate2D to check.");
+        Assert.GreaterOrEqual(checkedGates, 4, "Too few Gate2D were found in the levels to check.");
     }
 }
