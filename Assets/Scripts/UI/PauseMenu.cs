@@ -161,7 +161,7 @@ public class PauseMenu : MonoBehaviour
         UiBuilder.MakeText(overlay.transform, "Restart", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f)).text = "R to restart the level";
         menuText = UiBuilder.MakeText(overlay.transform, "Menu", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -120f));
         menuText.text = "M for the main menu";
-        UiBuilder.MakeText(overlay.transform, "Settings", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -180f)).text = "S for the settings";
+        UiBuilder.MakeText(overlay.transform, "Settings", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -180f)).text = "S or the North button (Y or Triangle) for the settings";
         overlay.SetActive(false);
     }
 }

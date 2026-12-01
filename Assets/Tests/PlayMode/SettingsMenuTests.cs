@@ -16,7 +16,7 @@ public class SettingsMenuTests
     [TearDown]
     public void TearDown()
     {
-        menu.Close();
+        if (menu != null) menu.Close();
         GameSettings.Store = null;
     }
 

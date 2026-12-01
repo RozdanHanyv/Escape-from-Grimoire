@@ -11,7 +11,8 @@ public class SettingsMenu : MonoBehaviour
 {
     public enum Row { MusicVolume, EffectsVolume, Fullscreen, CameraShake, Back }
 
-    static readonly Color Dim = new Color(0f, 0f, 0f, 0.8f);
+    // Close to opaque, so the title or the pause menu below does not show through the rows as ghost text.
+    static readonly Color Dim = new Color(0f, 0f, 0f, 0.95f);
 
     public static SettingsMenu Instance { get; private set; }
 
@@ -29,14 +30,14 @@ public class SettingsMenu : MonoBehaviour
     {
         get
         {
-            var list = new List<string>();
-            foreach (var text in rows) list.Add(text.text);
-            return list;
+            return plainRows.ToArray();
         }
     }
 
     GameObject overlay;
     readonly List<Text> rows = new List<Text>();
+    readonly List<Text> values = new List<Text>();
+    readonly List<string> plainRows = new List<string>();
     bool open;
     int openedFrame = -1;
     int closedFrame = -1;
@@ -139,26 +140,44 @@ public class SettingsMenu : MonoBehaviour
 
     static string OnOff(bool on) => on ? "On" : "Off";
 
-    string TextOf(Row row)
+    static string LabelOf(Row row)
     {
-        string marker = row == Selected ? "> " : "  ";
         switch (row)
         {
-            case Row.MusicVolume: return marker + "Music volume   " + Percent(GameSettings.MusicVolume);
-            case Row.EffectsVolume: return marker + "Effects volume   " + Percent(GameSettings.EffectsVolume);
-            case Row.Fullscreen: return marker + "Fullscreen   " + OnOff(GameSettings.Fullscreen);
-            case Row.CameraShake: return marker + "Camera shake   " + OnOff(GameSettings.CameraShake);
-            default: return marker + "Back";
+            case Row.MusicVolume: return "Music volume";
+            case Row.EffectsVolume: return "Effects volume";
+            case Row.Fullscreen: return "Fullscreen";
+            case Row.CameraShake: return "Camera shake";
+            default: return "Back";
+        }
+    }
+
+    static string ValueOf(Row row)
+    {
+        switch (row)
+        {
+            case Row.MusicVolume: return Percent(GameSettings.MusicVolume);
+            case Row.EffectsVolume: return Percent(GameSettings.EffectsVolume);
+            case Row.Fullscreen: return OnOff(GameSettings.Fullscreen);
+            case Row.CameraShake: return OnOff(GameSettings.CameraShake);
+            default: return "";
         }
     }
 
     void Refresh()
     {
+        plainRows.Clear();
         for (int i = 0; i < rows.Count; i++)
         {
             var row = (Row)i;
-            rows[i].text = TextOf(row);
-            rows[i].fontStyle = row == Selected ? FontStyle.Bold : FontStyle.Normal;
+            bool marked = row == Selected;
+            string label = LabelOf(row);
+            string value = ValueOf(row);
+            // The unmarked rows carry the same "> " as the marked row but drawn clear, so every label starts at the same x and the rows do not shift when the marker moves.
+            rows[i].text = (marked ? "> " : "<color=#00000000>> </color>") + label;
+            values[i].text = value;
+            rows[i].fontStyle = values[i].fontStyle = marked ? FontStyle.Bold : FontStyle.Normal;
+            plainRows.Add((marked ? "> " : "  ") + label + (value.Length > 0 ? "   " + value : ""));
         }
     }
 
@@ -210,6 +229,19 @@ public class SettingsMenu : MonoBehaviour
         return 0;
     }
 
+    // The labels and the values are two left aligned columns of fixed width, so the block stays still when the marker moves and the values line up.
+    const float LabelWidth = 560f;
+    const float ValueWidth = 240f;
+    const float LabelCenterX = -125f;
+    const float ValueCenterX = 285f;
+
+    Text MakeCell(string name, float centerX, float width, float y)
+    {
+        var cell = UiBuilder.MakeText(overlay.transform, name, 48, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(centerX, y));
+        cell.rectTransform.sizeDelta = new Vector2(width, 70f);
+        return cell;
+    }
+
     void BuildOverlay()
     {
         // A sorting order above the pause menu, so the screen covers it when it opens from there.
@@ -218,9 +250,16 @@ public class SettingsMenu : MonoBehaviour
         UiBuilder.MakeDim(overlay.transform, "Dim", Dim);
         UiBuilder.MakeText(overlay.transform, "Header", 80, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f)).text = "Settings";
         for (int i = 0; i < System.Enum.GetValues(typeof(Row)).Length; i++)
-            rows.Add(UiBuilder.MakeText(overlay.transform, "Row" + i, 48, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 150f - 90f * i)));
+        {
+            float y = 150f - 90f * i;
+            rows.Add(MakeCell("Row" + i, LabelCenterX, LabelWidth, y));
+            values.Add(MakeCell("Value" + i, ValueCenterX, ValueWidth, y));
+        }
         UiBuilder.MakeText(overlay.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text =
-            "Up and Down choose, Left and Right change, Esc or the East button goes back";
+            "Up and Down to choose, Left and Right to change, Enter to flip a switch";
+        UiBuilder.MakeText(overlay.transform, "HintBack", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -450f)).text =
+            "Esc, Start or the East button (B or Circle) to go back. A gamepad uses the d-pad.";
+        Refresh();
         overlay.SetActive(false);
     }
 }
