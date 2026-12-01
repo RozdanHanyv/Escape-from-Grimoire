@@ -22,6 +22,13 @@ public class MusicPlayer : MonoBehaviour
 
     public float TargetVolume => volume;
 
+    /// <summary>The volume of the source right now, which is lower than TargetVolume during the fade-in.</summary>
+    public float CurrentVolume => source != null ? source.volume : 0f;
+
+    /// <summary>The volume at a time since the start, rising in a straight line over the fade time.</summary>
+    public static float FadedVolume(float target, float fadeSeconds, float elapsedSeconds) =>
+        fadeSeconds <= 0f ? target : target * Mathf.Clamp01(elapsedSeconds / fadeSeconds);
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Install()
     {
@@ -60,7 +67,7 @@ public class MusicPlayer : MonoBehaviour
     void Update()
     {
         elapsed += Time.unscaledDeltaTime;
-        source.volume = fadeInSeconds <= 0f ? volume : volume * Mathf.Clamp01(elapsed / fadeInSeconds);
+        source.volume = FadedVolume(volume, fadeInSeconds, elapsed);
         if (elapsed >= fadeInSeconds) enabled = false;
     }
 
