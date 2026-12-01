@@ -88,6 +88,16 @@ public class LevelEightTests
         Assert.Greater(bot.Respawns, 0, "The sweeper did not kill a player who walked into the lane it was in.");
     }
 
+    // A player who stands still must be killed when the bar moves into the lane, as the docs say. The overlap then starts from the moving trigger.
+    [UnityTest]
+    public IEnumerator ASweeperKillsAPlayerWhoStandsStillInItsPath()
+    {
+        yield return bot.Load(Scene);
+        yield return bot.Place(new Vector3(13.5f, 1.05f, 2f), flat: false);
+        yield return bot.WaitFor(() => bot.Respawns > 0, 6f, "the sweeper to reach a player who stands still in lane 2");
+        Assert.Greater(bot.Respawns, 0);
+    }
+
     [UnityTest]
     public IEnumerator ASweeperIsAWallOfHazardsIn2D()
     {
@@ -171,11 +181,18 @@ public class LevelEightTests
         Assert.That(bot.Position.x, Is.GreaterThanOrEqualTo(51.9f), "The player could not pass the second wall in 3D.");
     }
 
+    // The ferry stays at a dock for only 0.6 seconds, and the player needs about 0.5 seconds to walk on. So the player starts when the ferry is
+    // 1.6 blocks from the dock and still coming, which is about half a second before it arrives, and not when it is already at the dock.
+    IEnumerator WaitForFerryComing(MovingPlatform ferry, float dockX)
+    {
+        yield return bot.WaitFor(() => ferry.transform.position.x <= dockX + 2.6f && ferry.Delta.x < 0f, 20f, ferry.name + " to come to the near dock");
+    }
+
     IEnumerator Ferry(string name, float dockX, float landingX, bool flat)
     {
         var ferry = Platform(name);
         yield return bot.Place(new Vector3(dockX - 1.5f, 1.05f, 2f), flat);
-        yield return bot.WaitFor(() => ferry.transform.position.x <= dockX + 1.2f, 20f, name + " at the near dock");
+        yield return WaitForFerryComing(ferry, dockX);
         yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= dockX + 0.9f && bot.Player.IsGrounded);
         yield return bot.Walk(Vector2.zero, 9f, () => ferry.transform.position.x >= dockX + 8.8f);
         Assert.AreEqual(0, bot.Respawns, "The player fell off " + name + ".");
@@ -230,7 +247,7 @@ public class LevelEightTests
         yield return bot.ReachX(54.8f, "ferry A", 8f);
         // Ferry A.
         var ferryA = Platform("Platform_FerryA");
-        yield return bot.WaitFor(() => ferryA.transform.position.x <= 57.2f, 20f, "ferry A at the near dock");
+        yield return WaitForFerryComing(ferryA, 56f);
         yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 56.9f && bot.Player.IsGrounded);
         yield return bot.Walk(Vector2.zero, 9f, () => ferryA.transform.position.x >= 64.8f);
         Assert.AreEqual(0, bot.Respawns, "The player fell off ferry A.");
@@ -246,7 +263,7 @@ public class LevelEightTests
         // Ferry B, and the walk to the exit.
         yield return bot.ReachX(92.8f, "ferry B", 4f);
         var ferryB = Platform("Platform_FerryB");
-        yield return bot.WaitFor(() => ferryB.transform.position.x <= 95.2f, 20f, "ferry B at the near dock");
+        yield return WaitForFerryComing(ferryB, 94f);
         yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 94.9f && bot.Player.IsGrounded);
         yield return bot.Walk(Vector2.zero, 9f, () => ferryB.transform.position.x >= 102.8f);
         Assert.AreEqual(0, bot.Respawns, "The player fell off ferry B.");
