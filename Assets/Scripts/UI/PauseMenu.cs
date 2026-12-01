@@ -15,8 +15,8 @@ public class PauseMenu : MonoBehaviour
     /// <summary>The positions of the choices in Options.</summary>
     public const int ReturnChoice = 0, MainMenuChoice = 1, ExitChoice = 2;
 
-    // Plain black like the title of the main menu, a little see through so the paused level still shows at the edge of the pop up.
-    static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.95f);
+    // Plain black and opaque like the title of the main menu. The dimmed level shows around the pop up.
+    static readonly Color PanelColor = Color.black;
 
     /// <summary>The font of the pop up, the same Annie Use Your Telescope as the main menu. The built in font stands in when it is missing.</summary>
     public Font MenuFont { get; private set; }

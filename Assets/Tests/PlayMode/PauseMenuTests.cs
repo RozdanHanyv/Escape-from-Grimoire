@@ -61,7 +61,7 @@ public class PauseMenuTests
         foreach (var text in canvas.GetComponentsInChildren<UnityEngine.UI.Text>(true))
             Assert.AreSame(menu.MenuFont, text.font, text.name + " uses another font.");
         var panel = canvas.Find("Panel").GetComponent<UnityEngine.UI.Image>().color;
-        Assert.AreEqual(Color.black, new Color(panel.r, panel.g, panel.b), "The panel is not plain black.");
+        Assert.AreEqual(Color.black, panel, "The panel is not plain black and opaque.");
         foreach (var name in new[] { "Return", "MainMenu", "Exit" })
         {
             var choice = menu.Options.TextAt(System.Array.IndexOf(new[] { "Return", "MainMenu", "Exit" }, name));
