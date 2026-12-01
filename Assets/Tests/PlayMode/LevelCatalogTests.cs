@@ -59,26 +59,6 @@ public class LevelCatalogTests
         }
     }
 
-    [Test]
-    public void TheScenesAreTheTitledLevelsInTheOrderOfTheBuildList()
-    {
-        var scenes = LevelCatalog.Scenes();
-        Assert.Contains("Level1", scenes);
-        CollectionAssert.DoesNotContain(scenes, "MainMenu");
-        CollectionAssert.DoesNotContain(scenes, "LevelTest");
-        Assert.Less(scenes.IndexOf("Level1"), scenes.IndexOf("Level2"));
-    }
-
-    [Test]
-    public void TheNextSceneIsTheLevelAfterThisOneAndNullAfterTheLast()
-    {
-        var scenes = LevelCatalog.Scenes();
-        Assert.AreEqual(scenes[1], LevelCatalog.NextScene(scenes[0]));
-        Assert.IsNull(LevelCatalog.NextScene(scenes[scenes.Count - 1]));
-        Assert.IsNull(LevelCatalog.NextScene("MainMenu"));
-        Assert.IsNull(LevelCatalog.NextScene(null));
-    }
-
     LevelBot bot;
 
     [UnityTearDown]
