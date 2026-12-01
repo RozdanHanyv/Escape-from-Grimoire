@@ -1,0 +1,185 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+// Draws a soft shadow under the feet of the player, so the sprite of the player does not float over the ground.
+// The shadow is a quad that faces the level camera, with the PlayerShadow shader on it, which draws a soft dark ellipse. A ray from the feet
+// finds the ground that the player really stands over, in the colliders of the view in use, World3D in 3D and Flat2D in 2D. The shadow
+// stays on that ground, becomes smaller and lighter the higher the player is, and is hidden when there is no ground below.
+// The quad stands half a block in front of the lane of the player, which is the front face of the blocks, so a block of a lane in front of the
+// shadow hides it with the depth test, and the sprites of the player are drawn over it.
+// It creates itself when play starts and keeps one instance across scene loads, like PlayerOutline. It shows only in a scene with a
+// DimensionCamera and a player.
+public class PlayerShadow : MonoBehaviour
+{
+    const string MaterialResource = "PlayerShadow";
+
+    /// <summary>How far below the feet the ray looks for ground, in world units. Past it the player is too high and there is no shadow.</summary>
+    public const float MaxDistance = 30f;
+
+    /// <summary>The height above the ground at which the shadow is at its smallest and lightest.</summary>
+    public const float FarHeight = 8f;
+
+    /// <summary>The width of the shadow on the ground, in blocks, and the height as a share of the width.</summary>
+    public const float NearWidth = 1.3f, FarWidth = 0.6f, Flatness = 0.5f;
+
+    /// <summary>The alpha of the shadow next to the ground and at the far height.</summary>
+    public const float NearAlpha = 0.6f, FarAlpha = 0.12f;
+
+    /// <summary>How far toward the camera the quad stands from the lane of the player, so it clears the front face of the blocks.</summary>
+    public const float FrontOffset = 0.55f;
+
+    /// <summary>How far the centre of the quad stands over the ground, so the ellipse shows a little more above the edge of the block than below it.</summary>
+    public const float Lift = 0.04f;
+
+    /// <summary>The radius of the sphere that looks for the ground, a little smaller than the ground probe of the player.</summary>
+    public const float FootRadius = 0.3f;
+
+    public static PlayerShadow Instance { get; private set; }
+
+    /// <summary>The camera of the level, or null when the scene has no DimensionCamera.</summary>
+    public Camera ViewCamera { get; private set; }
+
+    /// <summary>The player that the shadow follows, or null when the scene has none.</summary>
+    public PlayerController Player { get; private set; }
+
+    /// <summary>The quad that draws the shadow.</summary>
+    public MeshRenderer Quad { get; private set; }
+
+    /// <summary>The material of the quad, a copy of the one in Resources, so a change at run time does not touch the asset.</summary>
+    public Material ShadowMaterial { get; private set; }
+
+    /// <summary>True while the shadow is drawn. It is off when there is no ground below the player.</summary>
+    public bool IsShowing => Quad != null && Quad.enabled;
+
+    /// <summary>The height of the feet above the ground at the last fit, or -1 when no ground was found.</summary>
+    public float Height { get; private set; } = -1f;
+
+    bool bound;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Install()
+    {
+        // Instance compares equal to null after Unity destroyed it, which is what happens to a leftover from an earlier play session.
+        if (Instance != null) return;
+        var holder = new GameObject("PlayerShadow");
+        DontDestroyOnLoad(holder);
+        holder.AddComponent<PlayerShadow>();
+    }
+
+    void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            // Awake runs before OnEnable, so a disabled duplicate never subscribes while it waits to be destroyed.
+            enabled = false;
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        Build();
+    }
+
+    void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        SceneManager.sceneUnloaded += OnSceneUnloaded;
+        RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+        Bind();
+    }
+
+    void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        if (ShadowMaterial != null) Destroy(ShadowMaterial);
+    }
+
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Bind();
+
+    void OnSceneUnloaded(Scene scene) => Bind();
+
+    /// <summary>Looks for the camera of the level and the player, and shows the shadow when both are there. A test calls it after it builds its own.</summary>
+    public void Bind()
+    {
+        if (Quad == null) return;
+        var dimension = FindAnyObjectByType<DimensionCamera>();
+        ViewCamera = dimension != null ? dimension.GetComponent<Camera>() : null;
+        Player = FindAnyObjectByType<PlayerController>();
+        bound = ViewCamera != null && Player != null && ShadowMaterial != null;
+        Quad.enabled = false;
+        if (bound) Fit();
+    }
+
+    void LateUpdate()
+    {
+        // A camera or a player that was destroyed without a scene event, such as one built by a test, turns the shadow off.
+        if (bound && (ViewCamera == null || Player == null)) Bind();
+    }
+
+    // The quad is placed as late as possible, after the camera and the player moved in the frame.
+    void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
+    {
+        if (bound && camera == ViewCamera) Fit();
+    }
+
+    /// <summary>The layer mask of the colliders that the player stands on in the view in use. The player collides by the mode and not by the blend, so the mask follows the mode as well.</summary>
+    public static int GroundMask() => LayerMask.GetMask(DimensionManager.Mode == DimensionMode.Mode2D ? "Flat2D" : "World3D");
+
+    /// <summary>Puts the quad on the ground below the feet of the player and sizes it by the height. A test calls it directly.</summary>
+    public void Fit()
+    {
+        if (ViewCamera == null || Player == null || Quad == null) return;
+        var controller = Player.GetComponent<CharacterController>();
+        Vector3 position = Player.RenderPosition;
+        float lane = Player.transform.position.z;
+        float feet = controller != null ? position.y + controller.center.y - controller.height * 0.5f : position.y;
+        var origin = new Vector3(position.x, feet + 0.2f + FootRadius, lane);
+        // A sphere as wide as the feet of the player finds a ledge that the player still stands on when its centre is a little past the edge.
+        if (!Physics.SphereCast(origin, FootRadius, Vector3.down, out RaycastHit hit, MaxDistance + 0.2f, GroundMask(), QueryTriggerInteraction.Ignore))
+        {
+            Height = -1f;
+            Quad.enabled = false;
+            return;
+        }
+        Height = Mathf.Max(0f, feet - hit.point.y);
+        float t = Mathf.Clamp01(Height / FarHeight);
+        float width = Mathf.Lerp(NearWidth, FarWidth, t);
+        var quad = Quad.transform;
+        // The quad faces the camera and stands half a block toward it from the lane of the player.
+        quad.SetPositionAndRotation(new Vector3(position.x, hit.point.y + Lift, lane - FrontOffset), ViewCamera.transform.rotation);
+        quad.localScale = new Vector3(width, width * Flatness, 1f);
+        ShadowMaterial.SetFloat("_Alpha", Mathf.Lerp(NearAlpha, FarAlpha, t));
+        Quad.enabled = true;
+    }
+
+    void Build()
+    {
+        // The quad is on the Default layer and has no collider, so nothing touches it, and the silhouette camera of the outline, which sees
+        // only the Player layer, does not draw it.
+        var quadObject = new GameObject("ShadowQuad") { layer = 0 };
+        quadObject.transform.SetParent(transform, false);
+        quadObject.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        Quad = quadObject.AddComponent<MeshRenderer>();
+        Quad.shadowCastingMode = ShadowCastingMode.Off;
+        Quad.receiveShadows = false;
+        Quad.lightProbeUsage = LightProbeUsage.Off;
+        Quad.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        Quad.enabled = false;
+
+        var asset = Resources.Load<Material>(MaterialResource);
+        if (asset == null)
+        {
+            Debug.LogWarning($"PlayerShadow: no material named '{MaterialResource}' in a Resources folder, so the player has no shadow.", this);
+            return;
+        }
+        ShadowMaterial = new Material(asset) { name = "PlayerShadow (runtime)" };
+        Quad.sharedMaterial = ShadowMaterial;
+    }
+}
