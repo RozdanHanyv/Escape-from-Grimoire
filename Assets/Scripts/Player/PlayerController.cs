@@ -47,6 +47,21 @@ public class PlayerController : MonoBehaviour
     [NonSerialized] public Vector2 debugMove;
     [NonSerialized] public bool debugJump;
 
+    /// <summary>Raised when the player leaves the ground with a jump.</summary>
+    public static event Action<PlayerController> Jumped;
+
+    /// <summary>Raised when the player touches the ground after at least LandAirSeconds in the air.</summary>
+    public static event Action<PlayerController> Landed;
+
+    /// <summary>Raised each StepLength blocks that the player walks on the ground.</summary>
+    public static event Action<PlayerController> Stepped;
+
+    /// <summary>The time in the air above which a touch of the ground counts as a landing. A jump onto a ledge of one block stays in the air longer than this, a bump of the ground does not.</summary>
+    public const float LandAirSeconds = 0.2f;
+
+    /// <summary>The distance that the player walks between two steps.</summary>
+    public const float StepLength = 1.6f;
+
     /// <summary>True when the controller reports ground and a surface really sits below the feet (see ProbeGround).</summary>
     public bool IsGrounded { get; private set; }
     public Vector3 Velocity => velocity;
@@ -125,6 +140,9 @@ public class PlayerController : MonoBehaviour
         lockedZ = position.z;
         lastGroundedTime = float.NegativeInfinity;
         lastJumpPressTime = float.NegativeInfinity;
+        // A respawn after a long fall must not count the time of the fall as time in the air above the new floor.
+        airSeconds = 0f;
+        stepDistance = 0f;
         platform = null;
         ResetInterpolation();
     }
@@ -303,6 +321,24 @@ public class PlayerController : MonoBehaviour
         visual.position = transform.TransformPoint(visualLocalPosition) + (RenderPosition - currentPosition);
     }
 
+    // The distance walked on the ground since the last step. It starts again after a jump or a fall, so a landing does not step at once.
+    float stepDistance;
+    float airSeconds;
+
+    // The distance is the real movement of the step without the carry of a platform, so pressing into a wall or standing on a lift makes no steps.
+    void CountSteps(Vector3 moved)
+    {
+        if (!IsGrounded)
+        {
+            stepDistance = 0f;
+            return;
+        }
+        stepDistance += new Vector2(moved.x, moved.z).magnitude;
+        if (stepDistance < StepLength) return;
+        stepDistance -= StepLength;
+        Stepped?.Invoke(this);
+    }
+
     void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
@@ -322,6 +358,12 @@ public class PlayerController : MonoBehaviour
             platformHitTime = Time.time - dt;
         }
         if (IsGrounded) lastGroundedTime = Time.time;
+        if (IsGrounded)
+        {
+            if (airSeconds >= LandAirSeconds) Landed?.Invoke(this);
+            airSeconds = 0f;
+        }
+        else airSeconds += dt;
 
         // Horizontal
         Vector3 wish = is2D ? new Vector3(input.x, 0f, 0f) : CameraRelative(input);
@@ -337,6 +379,7 @@ public class PlayerController : MonoBehaviour
         if (canJump && wantsJump)
         {
             velocity.y = Mathf.Sqrt(2f * gravity * jumpHeight);
+            Jumped?.Invoke(this);
             lastJumpPressTime = float.NegativeInfinity;
             lastGroundedTime = float.NegativeInfinity;
         }
@@ -344,10 +387,13 @@ public class PlayerController : MonoBehaviour
 
         Vector3 delta = velocity * dt;
         // A platform moves on its own, so the player that stood on it during the last step moves along with it.
-        if (platform != null && Time.time - platformHitTime <= dt * 1.5f) delta += platform.Delta;
+        Vector3 carried = Vector3.zero;
+        if (platform != null && Time.time - platformHitTime <= dt * 1.5f) delta += carried = platform.Delta;
         else platform = null;
         if (is2D) delta.z = lockedZ - transform.position.z;
+        Vector3 before = transform.position;
         CollisionFlags flags = controller.Move(delta);
+        CountSteps(transform.position - before - carried);
         if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0f) velocity.y = 0f;
 
         previousPosition = currentPosition;

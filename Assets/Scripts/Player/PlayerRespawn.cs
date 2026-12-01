@@ -10,6 +10,9 @@ public class PlayerRespawn : MonoBehaviour
     /// <summary>Raised after the player was moved back, so the camera and any effects can follow.</summary>
     public static event Action<PlayerRespawn> Respawned;
 
+    /// <summary>Raised at the start of a respawn, before the player is moved, so a sound or an effect can play at the place of the fall.</summary>
+    public static event Action<PlayerRespawn> Died;
+
     [Tooltip("How many blocks below the respawn point the player may fall before the respawn.")]
     [SerializeField, Min(1f)] float fallLimit = 15f;
 
@@ -33,6 +36,7 @@ public class PlayerRespawn : MonoBehaviour
 
     public void Respawn()
     {
+        Died?.Invoke(this);
         player.Teleport(RespawnPoint);
         Respawned?.Invoke(this);
     }

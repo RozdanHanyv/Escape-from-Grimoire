@@ -10,6 +10,10 @@ public enum AudioCue
     Respawn,
     ExitRefused,
     LevelComplete,
+    Jump,
+    Land,
+    Footstep,
+    Death,
 }
 
 // Plays a short sound for each event of the game. It listens to the static events of the other scripts, so no scene needs to hold it.
@@ -26,13 +30,25 @@ public class AudioFeedback : MonoBehaviour
         { AudioCue.Respawn, "Audio/drop_002" },
         { AudioCue.ExitRefused, "Audio/error_002" },
         { AudioCue.LevelComplete, "Audio/confirmation_004" },
+        { AudioCue.Jump, "Audio/cloth2" },
+        { AudioCue.Land, "Audio/impactSoft_medium_000" },
+        { AudioCue.Death, "Audio/impactPunch_medium_000" },
     };
+
+    // A footstep rotates through these clips, so a run of steps does not repeat one sound.
+    static readonly string[] FootstepPaths = { "Audio/footstep_concrete_000", "Audio/footstep_concrete_001", "Audio/footstep_concrete_002" };
+
+    // The steps and the landing are quieter than the rest, because they come often.
+    static float Scale(AudioCue cue) => cue == AudioCue.Footstep ? 0.5f : cue == AudioCue.Land ? 0.8f : 1f;
 
     [SerializeField, Range(0f, 1f)] float volume = 0.6f;
 
     readonly Dictionary<AudioCue, AudioClip> clips = new Dictionary<AudioCue, AudioClip>();
+    readonly AudioClip[] footsteps = new AudioClip[FootstepPaths.Length];
+    readonly Dictionary<AudioCue, int> counts = new Dictionary<AudioCue, int>();
     AudioSource source;
     int collectedPages;
+    int footstepIndex;
 
     public static AudioFeedback Instance { get; private set; }
 
@@ -55,14 +71,25 @@ public class AudioFeedback : MonoBehaviour
         holder.AddComponent<AudioFeedback>();
     }
 
-    public bool HasClip(AudioCue cue) => clips.TryGetValue(cue, out var clip) && clip != null;
+    /// <summary>How many times this cue was played since this object was created. A test hook.</summary>
+    public int CountOf(AudioCue cue) => counts.TryGetValue(cue, out int count) ? count : 0;
+
+    public bool HasClip(AudioCue cue)
+    {
+        if (cue == AudioCue.Footstep) return System.Array.TrueForAll(footsteps, clip => clip != null);
+        return clips.TryGetValue(cue, out var clip) && clip != null;
+    }
 
     /// <summary>Plays one cue. It counts as played even when its clip is missing, so the events can be tested without audio files.</summary>
     public void Play(AudioCue cue)
     {
         LastCue = cue;
         PlayCount++;
-        if (clips.TryGetValue(cue, out var clip) && clip != null) source.PlayOneShot(clip, CueVolume);
+        counts[cue] = CountOf(cue) + 1;
+        AudioClip clip = null;
+        if (cue == AudioCue.Footstep) clip = footsteps[footstepIndex++ % footsteps.Length];
+        else clips.TryGetValue(cue, out clip);
+        if (clip != null) source.PlayOneShot(clip, CueVolume * Scale(cue));
     }
 
     void Awake()
@@ -81,8 +108,13 @@ public class AudioFeedback : MonoBehaviour
         foreach (var pair in ClipPaths)
         {
             var clip = Resources.Load<AudioClip>(pair.Value);
-            if (clip == null) Debug.LogWarning($"AudioFeedback: no clip at Resources/{pair.Value}.wav for {pair.Key}, so it stays silent.", this);
+            if (clip == null) Debug.LogWarning($"AudioFeedback: no clip at Resources/{pair.Value} for {pair.Key}, so it stays silent.", this);
             clips[pair.Key] = clip;
+        }
+        for (int i = 0; i < FootstepPaths.Length; i++)
+        {
+            footsteps[i] = Resources.Load<AudioClip>(FootstepPaths[i]);
+            if (footsteps[i] == null) Debug.LogWarning($"AudioFeedback: no clip at Resources/{FootstepPaths[i]} for a footstep, so it stays silent.", this);
         }
     }
 
@@ -91,6 +123,10 @@ public class AudioFeedback : MonoBehaviour
         DimensionManager.Changed += OnDimensionChanged;
         DimensionManager.ToggleBlocked += OnToggleBlocked;
         PlayerRespawn.Respawned += OnRespawned;
+        PlayerRespawn.Died += OnDied;
+        PlayerController.Jumped += OnJumped;
+        PlayerController.Landed += OnLanded;
+        PlayerController.Stepped += OnStepped;
         LevelProgress.PagesChanged += OnPagesChanged;
         LevelProgress.ExitRefused += OnExitRefused;
         LevelProgress.Completed += OnCompleted;
@@ -101,6 +137,10 @@ public class AudioFeedback : MonoBehaviour
         DimensionManager.Changed -= OnDimensionChanged;
         DimensionManager.ToggleBlocked -= OnToggleBlocked;
         PlayerRespawn.Respawned -= OnRespawned;
+        PlayerRespawn.Died -= OnDied;
+        PlayerController.Jumped -= OnJumped;
+        PlayerController.Landed -= OnLanded;
+        PlayerController.Stepped -= OnStepped;
         LevelProgress.PagesChanged -= OnPagesChanged;
         LevelProgress.ExitRefused -= OnExitRefused;
         LevelProgress.Completed -= OnCompleted;
@@ -116,6 +156,14 @@ public class AudioFeedback : MonoBehaviour
     void OnToggleBlocked(DimensionMode _) => Play(AudioCue.SwitchRefused);
 
     void OnRespawned(PlayerRespawn _) => Play(AudioCue.Respawn);
+
+    void OnDied(PlayerRespawn _) => Play(AudioCue.Death);
+
+    void OnJumped(PlayerController _) => Play(AudioCue.Jump);
+
+    void OnLanded(PlayerController _) => Play(AudioCue.Land);
+
+    void OnStepped(PlayerController _) => Play(AudioCue.Footstep);
 
     // LevelProgress announces the count once at the start of a level, so only a higher count is a pickup.
     void OnPagesChanged(int collected, int _)

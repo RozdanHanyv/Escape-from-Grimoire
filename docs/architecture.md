@@ -20,7 +20,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `MainMenu` | The `MainMenu` scene | Shows the title and a list of the levels, and loads the level that the player picks. |
 | `LevelCatalog` | A static class | Holds the title of each level for the level list and the corner of the level. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
-| `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a respawn, a page, a refused exit and the end of a level. |
+| `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a death, a respawn, a jump, a landing, a footstep, a page, a refused exit and the end of a level. |
 | `MusicPlayer` | Creates itself when play starts | Loops one music track in every scene, with a short fade-in. |
 | `SettingsMenu` | Creates itself when play starts | Shows the settings screen from the title or the pause menu. It sets the music volume, the effects volume, fullscreen and the camera shake. |
 
@@ -125,7 +125,7 @@ The builder assumes that the edges of the boxes sit on the integer grid, and it 
 
 `PlayerRespawn` keeps a respawn point, which is the start position of the player until a `Checkpoint` replaces it. Each physics step it compares the player's Y position with the respawn point. When the player is more than `fallLimit` blocks below it (15 by default), the player goes back to the point. The limit is relative to the respawn point, so a level needs no height of its own. The price is that a floor more than `fallLimit` blocks below the respawn point counts as a fall, so a level that descends further than that needs a `Checkpoint` on the way down.
 
-`PlayerController.Teleport` does the move. It switches the `CharacterController` off for the move, clears the speed and the jump timers, and moves the Z lock of the 2D view to the new position. After that `PlayerRespawn` raises the static event `Respawned`, and `DimensionCamera` snaps to the player when the event names its target.
+`PlayerController.Teleport` does the move. It switches the `CharacterController` off for the move, clears the speed and the jump timers, and moves the Z lock of the 2D view to the new position. Before the move `PlayerRespawn` raises the static event `Died`, and after it the event `Respawned`, and `DimensionCamera` snaps to the player when the event names its target.
 
 A `Checkpoint` is a trigger collider with an optional spawn point transform. It must stay off the `World3D` and `Flat2D` layers, because those are switched off for the player in one of the two views and `FlatColliderBuilder` would turn a `World3D` collider into a solid wall. The Default layer works. Any touch replaces the respawn point, so walking back onto an earlier checkpoint makes it the respawn point again. In the 2D view the trigger only fires when its volume reaches the Z position of the player.
 
@@ -150,12 +150,16 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 | --- | --- |
 | `DimensionManager.Changed` to 2D or to 3D | `SwitchTo2D`, `SwitchTo3D` |
 | `DimensionManager.ToggleBlocked` | `SwitchRefused` |
+| `PlayerRespawn.Died`, raised before the player is moved | `Death` |
 | `PlayerRespawn.Respawned` | `Respawn` |
+| `PlayerController.Jumped` | `Jump` |
+| `PlayerController.Landed`, after at least 0.2 seconds in the air | `Land` |
+| `PlayerController.Stepped`, every 1.6 blocks that the player really moves on the ground, without the carry of a platform | `Footstep` |
 | `LevelProgress.PagesChanged` with a higher count | `PageCollected` |
 | `LevelProgress.ExitRefused` | `ExitRefused` |
 | `LevelProgress.Completed` | `LevelComplete` |
 
-- Each cue maps to a clip that is loaded by name from `Resources/Audio`. The clips are in `Assets/ThirdParty/KenneyInterfaceSounds/Resources/Audio`, see `docs/credits.md`. To change a sound, replace the file or change its path in `ClipPaths`.
+- Each cue maps to a clip that is loaded by name from `Resources/Audio`. The clips are in the `Resources/Audio` folders of `Assets/ThirdParty/KenneyInterfaceSounds`, `KenneyImpactSounds` and `KenneyRpgAudio`, see `docs/credits.md`. A footstep rotates through three clips and plays at half volume, and a landing plays at 0.8 of the volume. A death plays its hit and then the respawn sound in the same frame. There is no sound for the lifts yet. To change a sound, replace the file or change its path in `ClipPaths`.
 - A missing clip logs one warning at start and that cue stays silent. The cue still counts as played, so the event tests do not need the audio files.
 - The source plays one shot clips and ignores `Time.timeScale`, so the sound of the end of a level is heard while the game is stopped.
 - The first announcement of `PagesChanged` at the start of a level does not play a sound, because the count did not rise.
