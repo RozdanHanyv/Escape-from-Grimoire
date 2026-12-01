@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 // and grows to cover exactly what the camera sees at that depth, so it fills the screen in the 3D view, in the 2D view and during the
 // blend between them. The grid stays put in the world while the quad moves, so the sheet drifts a little behind the level in the 3D view,
 // and in the 2D view its lines run along the edges of the blocks.
-// The sky of the scene stays as it is, so the ambient light of the level does not change; the sheet only covers it.
+// While the sheet shows, the camera clears to the paper color and does not draw the sky. The sky stays in the scene settings, so the ambient light of
+// the level does not change.
 // It creates itself when play starts and keeps one instance across scene loads, like PlayerOutline. It shows in a scene with a DimensionCamera,
 // and in the main menu scene, where the credits screen sits on it and the black title screen covers it.
 public class PaperBackdrop : MonoBehaviour
