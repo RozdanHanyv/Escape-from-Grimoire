@@ -16,6 +16,13 @@ public class SkyboxTests
     public IEnumerator TearDown()
     {
         yield return bot.Unload();
+        // The menu test loads its scene on its own, so a failure in the middle must not leave it loaded.
+        var menu = SceneManager.GetSceneByName("MainMenu");
+        if (menu.IsValid() && menu.isLoaded)
+        {
+            var unload = SceneManager.UnloadSceneAsync(menu);
+            while (unload != null && !unload.isDone) yield return null;
+        }
     }
 
     IEnumerator CheckSky(string scene)
