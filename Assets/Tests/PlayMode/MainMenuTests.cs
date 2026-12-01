@@ -98,7 +98,7 @@ public class MainMenuTests
         Assert.IsFalse(placeholder, "The placeholder shows over the title art.");
     }
 
-    // The title text is light and the painted sky behind it is bright, so a tint sits between them.
+    // The title text is light, so a full screen black sheet sits behind it and covers the sky.
     [Test]
     public void TheTitleScreenHasATintBehindItsTextThatCoversTheScreen()
     {
@@ -108,7 +108,7 @@ public class MainMenuTests
         Assert.AreEqual(0, dim.GetSiblingIndex(), "The tint must be drawn first, behind the text.");
         var image = dim.GetComponent<Image>();
         Assert.IsFalse(image.raycastTarget);
-        // About 0.65 keeps white text above 4.5 to 1 on the lightest clouds of the sky, 0.55 did not.
+        // The sheet is opaque in the design, and anything under 0.6 would let the bright sky show through the white text.
         Assert.That(image.color.a, Is.GreaterThanOrEqualTo(0.6f));
         var rect = (RectTransform)dim;
         var screen = (RectTransform)Child(menu, "TitleScreen");
