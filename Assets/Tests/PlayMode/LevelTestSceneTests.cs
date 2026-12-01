@@ -31,6 +31,20 @@ public class LevelTestSceneTests
         }
     }
 
+    // The Checkpoint prefab marks the spot with a lilac, which every level that uses the prefab shows.
+    [UnityTest]
+    public IEnumerator TheCheckpointPrefabShowsALilacWithNoCollider()
+    {
+        yield return Load();
+        var checkpoint = Object.FindAnyObjectByType<Checkpoint>();
+        Assert.IsNotNull(checkpoint, "LevelTest has no checkpoint.");
+        var lilac = checkpoint.transform.Find("Lilac");
+        Assert.IsNotNull(lilac, "The checkpoint has no lilac.");
+        Assert.IsNull(checkpoint.transform.Find("Flag"), "The checkpoint still has the flag.");
+        Assert.IsNotEmpty(lilac.GetComponentsInChildren<MeshRenderer>(), "The lilac draws nothing.");
+        Assert.IsEmpty(lilac.GetComponentsInChildren<Collider>(true), "The lilac has a collider and would block the player.");
+    }
+
     IEnumerator Load()
     {
         var load = SceneManager.LoadSceneAsync("LevelTest", LoadSceneMode.Additive);

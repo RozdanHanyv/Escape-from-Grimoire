@@ -108,7 +108,7 @@ The offsets, the pitch, the field of view, the orthographic size and the shake v
 2. It turns each one into whole cells on the front plane from the size of the box and the scale of the object. The Z position is ignored, so cubes in different Z layers land in the same cells.
 3. It merges adjacent cells into boxes, and creates each box on the `Flat2D` layer under a child object named `FlatColliders`. A box is 1000 units deep, so it stops the player at any Z.
 
-The builder assumes that the edges of the boxes sit on the integer grid, and it ignores rotation. A scaled box is followed as long as its edges stay on the grid. It builds once at the start. After a change to the level at run time, call `Rebuild()`.
+The builder assumes that the edges of the boxes sit on the integer grid, and it ignores rotation. A scaled box is followed as long as its edges stay on the grid. It builds once at the start. After a change to the level at run time, call `Rebuild()`. A `GrassBlock` is projected like any block, because its root has the box collider and its face quads have none, and the plants have no collider at all, so they are never projected.
 
 ## The player
 
@@ -127,7 +127,7 @@ The builder assumes that the edges of the boxes sit on the integer grid, and it 
 
 `PlayerController.Teleport` does the move. It switches the `CharacterController` off for the move, clears the speed and the jump timers, and moves the Z lock of the 2D view to the new position. Before the move `PlayerRespawn` raises the static event `Died`, and after it the event `Respawned`, and `DimensionCamera` snaps to the player when the event names its target.
 
-A `Checkpoint` is a trigger collider with an optional spawn point transform. It must stay off the `World3D` and `Flat2D` layers, because those are switched off for the player in one of the two views and `FlatColliderBuilder` would turn a `World3D` collider into a solid wall. The Default layer works. Any touch replaces the respawn point, so walking back onto an earlier checkpoint makes it the respawn point again. In the 2D view the trigger only fires when its volume reaches the Z position of the player.
+A `Checkpoint` is a trigger collider with an optional spawn point transform. It must stay off the `World3D` and `Flat2D` layers, because those are switched off for the player in one of the two views and `FlatColliderBuilder` would turn a `World3D` collider into a solid wall. The Default layer works. Any touch replaces the respawn point, so walking back onto an earlier checkpoint makes it the respawn point again. In the 2D view the trigger only fires when its volume reaches the Z position of the player. The `Checkpoint` prefab shows a nested `Lilac`, a plant with no collider, in place of the old flag.
 
 ## The goal of a level
 

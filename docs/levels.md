@@ -6,7 +6,7 @@ This page lists the level scenes and the limits to design them by. The scenes ar
 | --- | --- |
 | `MainMenu` | The title screen. Enter loads `Level1`, and the end screen of a level has no next level for now, so the other levels are not reachable from the menu yet. |
 | `LevelTest` | A small test level with one of each object. The play mode tests of the scene use it. |
-| `Level1` | The first real level, about 140 blocks long on 13 lanes, made by FhmiSddq. |
+| `Level1` | The first real level, about 140 blocks long on 13 lanes, made by FhmiSddq. Its maze and its start and checkpoint platforms reach down to y -3, see the section on blocks. |
 | `Level2` | "Gate Hall", about 100 blocks long on 5 lanes, with 5 pages. It teaches the lane wall, the 2D bridge, the 3D pedestal, the stair that exists only in 2D and the spike field. |
 | `Level3` | About 110 blocks long on 5 lanes, with 5 pages and 5 checkpoints. It teaches the moving platform over a pit and over a spike field, two lifts that carry the player up a tower, a 2D bridge between two towers, a hazard run and a 3D pedestal. |
 | `Level4` | "Timing Hall", about 100 blocks long on 5 lanes, with 5 pages and 6 checkpoints. Its ferries and its lift run in lane 4, four lanes away from the ledge the player stands on, so they can only be boarded in 2D. It teaches boarding a ferry at the dock, riding a lift to a tower top, switching back to 3D to go through the door of a lane wall, jumping a patrolling spike on a 2D bridge at the right moment, and an end run with two patrolling spikes. |
@@ -45,9 +45,19 @@ These numbers come from the `Player` prefab (`jumpHeight` 1.2, `moveSpeed` 5, `g
 
 1. Copy a level scene that has a player, a camera, a `DimensionManager`, a `LevelProgress` with a `LevelHud` and a `Grid` with the `FlatColliderBuilder`.
 2. Paint blocks into the `Layer_Z<n>` tilemaps with the block brush, or place `Block` prefabs below them at `(x + 0.5, y + 0.5)` in the layer. The layer object is at Z = n.
-3. Place the prefabs from `Assets/Prefabs/Level` outside the `Grid`. They are `Page`, `ExitPortal`, `Checkpoint`, `Hazard`, `Gate2D`, `Gate3D` and `MovingPlatform`.
+3. Place the prefabs from `Assets/Prefabs/Level` outside the `Grid`. They are `Page`, `ExitPortal`, `Checkpoint`, `Hazard`, `Gate2D`, `Gate3D` and `MovingPlatform`. The block prefabs `CrackedStoneBricks`, `GrassBlock`, `Dirt` and `RootedDirt` go below the `Grid` like `Block`, and `ShortGrass` may sit on a layer as a plant.
 4. Add the scene to the build list.
 5. Write a test that plays each puzzle. `LevelBot` in `Assets/Tests/PlayMode` loads a scene, teleports the player to a section and walks it with the debug input, and `LevelTwoTests` is an example. Test the view that solves a puzzle and, where a wrong view could work by accident, test that it does not.
+
+## Blocks
+
+The blocks and the plants use textures from the CrayonCraft pack in `Assets/ThirdParty/CrayonCraft`.
+
+- `Block` is the stone brick block. `CrackedStoneBricks`, `Dirt` and `RootedDirt` are the same cube with another material, and they keep the fileIDs of `Block.prefab`, so a block in a scene changes kind when the GUID of its prefab changes.
+- `GrassBlock` keeps the box collider of `Block` and draws its six faces with quads, grass on top, dirt below and grass sides around, because a cube mesh has one material for all faces.
+- `ShortGrass` and `Lilac` are plants, two quads crossed at 45 degrees with a cut out material. They have no collider and stay on the Default layer, so the player walks through them and `FlatColliderBuilder` never turns them into a 2D wall. The lilac is 2 blocks tall and marks every checkpoint, through the `Checkpoint` prefab and on the four checkpoints of Level1, which are not prefab instances.
+
+Level1 shows them like this. The maze (x 80 to 104, every lane) and the start and checkpoint platforms (x 0 to 5, 22 to 27 in lane 3, 36 to 41, 68 to 73 and 105 to 110, lanes 0 to 8) reach down to y -3, just above the death zone, so they do not float. Only the blocks that the camera can see were added: a column is filled when the column in front of it or beside it is not part of the platform. The inside and the back are hollow, so a removed front block shows the hollow. The start and checkpoint platforms have a grass top over dirt, with rooted dirt in about half of the first layer, a quarter of the second and a tenth of the rest, and short grass on about a quarter of the grass tops. About 15 percent of the other bricks, the maze and the spiral tower among them, are cracked. The kinds were picked from a fixed seed. The stepping stones at x 51, 52 and 55 stay one block thick, because the 2D view flattens the lanes and a deeper stone would close the 2D path on the floor at y -3 under them. `LevelOneTests` checks the platforms, that path and the plants.
 
 ## The sky
 
