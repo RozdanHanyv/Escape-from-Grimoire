@@ -214,7 +214,7 @@ public class MainMenuTests
         var menu = MakeMenu();
         var all = new System.Text.StringBuilder();
         foreach (var text in Child(menu, "CreditsScreen").GetComponentsInChildren<Text>(true)) all.AppendLine(text.text);
-        foreach (string needle in new[] { "FIVE DUCK GAMES", "Kenney", "Quantum Mana Studio", "MAKOOTO", "CrayonCraft", "Kimberly Geswein", "hand drawn by the team" })
+        foreach (string needle in new[] { "FIVE DUCK GAMES", "Kenney", "Quantum Mana Studio", "Kamaboko Sachiko", "CrayonCraft", "Kimberly Geswein", "hand drawn by the team" })
             StringAssert.Contains(needle, all.ToString(), "The credits do not name " + needle);
     }
 

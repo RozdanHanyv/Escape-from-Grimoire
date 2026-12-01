@@ -5,7 +5,7 @@ using UnityEngine;
 // A missing clip logs one warning and the game stays silent. The fade-in uses unscaled time, so it also runs while the game is paused.
 public class MusicPlayer : MonoBehaviour
 {
-    const string ClipPath = "Music/tanukichi_adventure";
+    const string ClipPath = "Music/dreaming_world";
 
     [SerializeField, Range(0f, 1f)] float volume = 0.3f;
     [SerializeField, Min(0f)] float fadeInSeconds = 1.5f;
