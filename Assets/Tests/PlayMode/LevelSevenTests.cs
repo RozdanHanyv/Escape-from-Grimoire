@@ -4,15 +4,15 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 // Plays Level7, "The Long Way", the first of the hard levels. It has only five checkpoints in 114 blocks and chains the lessons of the earlier levels.
-// Three weave fields with corridors that shift from side to side, a 2D bridge with two hazards on it, a chain of walls that need the views in turn,
-// and two ferries over wide pits with an island between them.
+// Five weave fields with corridors that shift from side to side (the first just after the start and the last after the second ferry),
+// a 2D bridge with two hazards on it, a chain of walls that need the views in turn, and two ferries over wide pits with an island between them.
 public class LevelSevenTests
 {
     const string Scene = "Level7";
 
     // The first x of each weave field and the lower one of its two lanes that are free of hazards.
-    static readonly float[] FieldX = { 14f, 23f, 32f };
-    static readonly int[] SafeLow = { 0, 3, 1 };
+    static readonly float[] FieldX = { 8f, 14f, 23f, 32f, 105f };
+    static readonly int[] SafeLow = { 2, 0, 3, 1, 0 };
 
     LevelBot bot;
 
@@ -137,11 +137,18 @@ public class LevelSevenTests
         }
     }
 
+    // The ferry stays at a dock for only 0.6 seconds, and the player needs about 0.5 seconds to walk on. So the player starts when the ferry is
+    // 1.6 blocks from the dock and still coming, which is about half a second before it arrives, and not when it is already at the dock.
+    IEnumerator WaitForFerryComing(MovingPlatform ferry, float dockX)
+    {
+        yield return bot.WaitFor(() => ferry.transform.position.x <= dockX + 2.6f && ferry.Delta.x < 0f, 20f, ferry.name + " to come to the near dock");
+    }
+
     IEnumerator Ferry(string name, float dockX, float landingX, float pageAfter, bool flat)
     {
         var ferry = Platform(name);
         yield return bot.Place(new Vector3(dockX - 1.5f, 1.05f, 2f), flat);
-        yield return bot.WaitFor(() => ferry.transform.position.x <= dockX + 1.2f, 20f, name + " at the near dock");
+        yield return WaitForFerryComing(ferry, dockX);
         yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= dockX + 0.9f && bot.Player.IsGrounded);
         yield return bot.Walk(Vector2.zero, 9f, () => ferry.transform.position.x >= dockX + 8.8f);
         Assert.AreEqual(0, bot.Respawns, "The player fell off " + name + ".");
@@ -170,11 +177,43 @@ public class LevelSevenTests
     public IEnumerator TheWidePitsCannotBeJumped()
     {
         yield return bot.Load(Scene);
-        foreach (float x in new[] { 77.5f, 90.5f })
+        // The ferry waits at the far dock, so it cannot catch a player who jumps across.
+        foreach (var pit in new[] { (x: 77.5f, ferry: "Platform_FerryA", far: 89f), (x: 90.5f, ferry: "Platform_FerryB", far: 102f) })
         {
-            yield return bot.Place(new Vector3(x, 1.05f, 2f), flat: false);
-            yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x > x + 14f, 0.45f);
-            Assert.Greater(bot.Respawns, 0, "The player crossed a wide pit by jumping from x " + x + ".");
+            var ferry = Platform(pit.ferry);
+            yield return bot.Place(new Vector3(pit.x, 1.05f, 2f), flat: false);
+            yield return bot.WaitFor(() => ferry.transform.position.x >= pit.far - 0.5f, 20f, pit.ferry + " at the far dock");
+            yield return bot.Walk(Vector2.right, 4f, () => bot.Respawns > 0 || bot.Position.x > pit.x + 14f, 0.45f);
+            Assert.Greater(bot.Respawns, 0, "The player crossed a wide pit by jumping from x " + pit.x + ".");
+        }
+    }
+
+    // The single hazards of the wall chain kill in lane 0 in 3D and at any depth in 2D.
+    [UnityTest]
+    public IEnumerator TheSingleHazardsKillInLane0In3DAndAtAnyDepthIn2D()
+    {
+        yield return bot.Load(Scene);
+        var singles = 0;
+        foreach (var zone in Object.FindObjectsByType<DeathZone>(FindObjectsInactive.Exclude))
+        {
+            if (zone.GetComponent<BoxCollider>().size.y > 0.6f) continue;
+            float x = zone.transform.position.x;
+            if (Mathf.Approximately(x, 46.5f) || Mathf.Approximately(x, 50.5f) || Mathf.Approximately(x, 61.5f) || Mathf.Approximately(x, 67.5f) || Mathf.Approximately(x, 73.5f))
+            {
+                singles++;
+                Assert.IsTrue(zone.LimitsDepthIn3D, "The hazard at " + x + " kills in every lane in 3D.");
+                Assert.AreEqual(0f, zone.transform.position.z, 0.01f, "The hazard at " + x + " is not in lane 0.");
+            }
+        }
+        Assert.AreEqual(5, singles, "The level has a different number of single hazards.");
+        foreach (float x in new[] { 61.5f, 67.5f, 73.5f })
+        {
+            yield return bot.Place(new Vector3(x - 1.6f, 1.05f, 0f), flat: false);
+            yield return bot.Walk(Vector2.right, 3f, () => bot.Respawns > 0 || bot.Position.x > x + 2f);
+            Assert.Greater(bot.Respawns, 0, "The hazard at " + x + " did not kill a player in lane 0 in 3D.");
+            yield return bot.Place(new Vector3(x - 1.6f, 1.05f, 3f), flat: true);
+            yield return bot.Walk(Vector2.right, 3f, () => bot.Respawns > 0 || bot.Position.x > x + 2f);
+            Assert.Greater(bot.Respawns, 0, "The hazard at " + x + " did not kill a player in 2D at another depth.");
         }
     }
 
@@ -183,8 +222,10 @@ public class LevelSevenTests
     public IEnumerator TheWholeLevelCanBePlayedFromTheStartToTheExit()
     {
         yield return bot.Load(Scene);
-        // The three weave fields, each with its corridor on another side.
-        yield return bot.ReachX(12.5f, "field 1", 14f);
+        // The five weave fields, each with its corridor on another side. The first one starts 5.5 blocks after the start.
+        yield return bot.ReachX(6.5f, "field 1", 6f);
+        yield return bot.ToLane(2.5f);
+        yield return bot.ReachX(12.5f, "field 2", 8f);
         yield return bot.ToLane(0.5f);
         yield return bot.ReachX(20.5f, "field 2", 8f);
         yield return bot.ToLane(3.5f);
@@ -215,19 +256,24 @@ public class LevelSevenTests
         yield return bot.ReachX(79.0f, "the first ferry", 5f);
         // Ferry A, the island, and ferry B.
         var ferryA = Platform("Platform_FerryA");
-        yield return bot.WaitFor(() => ferryA.transform.position.x <= 81.2f, 20f, "ferry A at the near dock");
+        yield return WaitForFerryComing(ferryA, 80f);
         yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 80.9f && bot.Player.IsGrounded);
         yield return bot.Walk(Vector2.zero, 9f, () => ferryA.transform.position.x >= 88.8f);
         Assert.AreEqual(0, bot.Respawns, "The player fell off ferry A.");
         yield return bot.ReachX(91.5f, "the island", 4f);
         Assert.AreEqual(4, bot.Progress.Collected, "Page 4 was not collected over ferry A.");
         var ferryB = Platform("Platform_FerryB");
-        yield return bot.WaitFor(() => ferryB.transform.position.x <= 94.2f, 20f, "ferry B at the near dock");
+        yield return WaitForFerryComing(ferryB, 93f);
         yield return bot.Walk(Vector2.right, 2f, () => bot.Position.x >= 93.9f && bot.Player.IsGrounded);
         yield return bot.Walk(Vector2.zero, 9f, () => ferryB.transform.position.x >= 101.8f);
         Assert.AreEqual(0, bot.Respawns, "The player fell off ferry B.");
-        yield return bot.ReachX(104.5f, "the far side", 4f);
+        yield return bot.ReachX(104.0f, "the far side", 4f);
         Assert.AreEqual(5, bot.Progress.Collected, "Page 5 was not collected over ferry B.");
+        // The last weave field stands right behind ferry B, and it is a wall of hazards in 2D, so the player switches back to 3D before it.
+        yield return bot.WaitFor(() => bot.Player.IsGrounded, 3f, "the landing behind ferry B");
+        yield return SwitchView("before the last field");
+        yield return bot.ToLane(0.5f);
+        yield return bot.ReachX(109.5f, "the last field", 5f);
         yield return bot.Walk(Vector2.right, 8f, () => bot.Progress.IsComplete);
         Assert.AreEqual(0, bot.Respawns, "The player fell or was hit during the run.");
         Assert.IsTrue(bot.Progress.IsComplete, "The exit did not open at the end of the run.");
