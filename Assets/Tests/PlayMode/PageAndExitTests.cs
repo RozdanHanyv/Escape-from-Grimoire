@@ -278,4 +278,42 @@ public class PageAndExitTests
             UnityEngine.InputSystem.InputSystem.RemoveDevice(keyboard);
         }
     }
+
+    // The hint about the switch key shows in the first level of a session only, and it goes away when the player switches.
+    [UnityTest]
+    public IEnumerator TheFirstLevelOfASessionHintsAtTheSwitchKeyAndTheSwitchHidesIt()
+    {
+        LevelHud.InputHintShown = false;
+        try
+        {
+            yield return StartLevel(1, withHud: true);
+            var firstHud = progressObject.GetComponent<LevelHud>();
+            Assert.IsTrue(firstHud.InputHintShows, "The first level of a session shows no hint.");
+            var text = GameObject.Find("InputHint").GetComponent<Text>().text;
+            StringAssert.Contains("Tab", text);
+            StringAssert.Contains("2D and 3D", text);
+            level.Manager.SetMode(DimensionMode.Mode2D);
+            yield return null;
+            Assert.IsFalse(firstHud.InputHintShows, "Switching the view did not hide the hint.");
+        }
+        finally
+        {
+            LevelHud.InputHintShown = false;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator ASecondLevelInTheSameSessionShowsNoHint()
+    {
+        LevelHud.InputHintShown = true;
+        try
+        {
+            yield return StartLevel(1, withHud: true);
+            Assert.IsFalse(progressObject.GetComponent<LevelHud>().InputHintShows, "A later level shows the hint again.");
+        }
+        finally
+        {
+            LevelHud.InputHintShown = false;
+        }
+    }
 }

@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The title screen and the level list. It builds its own canvas, so the MainMenu scene only needs this component on one object.
-// On the title, Enter, Space, Start or the South button opens the list and Escape quits.
+// On the title, Enter, Space, Start or the South button opens the list, C or the West button opens the controls screen, and Escape quits.
+// On the controls screen Escape or the East button goes back to the title.
 // The list shows every scene after this one in the build list except the scenes in HiddenScenes, which are for tests.
 // A scene is shown by its name with a space before a capital letter or a digit that follows a lowercase letter, so Level1 reads as Level 1.
 // Up and Down (or W and S, or the D-pad) move the marker.
@@ -27,6 +28,7 @@ public class MainMenu : MonoBehaviour
 
     GameObject titleScreen;
     GameObject listScreen;
+    GameObject controlsScreen;
     readonly List<Text> rows = new List<Text>();
     Text counter, emptyText, hintText;
     readonly List<int> levelIndexes = new List<int>();
@@ -43,6 +45,16 @@ public class MainMenu : MonoBehaviour
     public Text Title { get; private set; }
     public Text Prompt { get; private set; }
     public bool IsLevelSelectOpen { get; private set; }
+    public bool IsControlsOpen { get; private set; }
+
+    /// <summary>The lines of the controls screen, one per row, as action, keyboard keys and gamepad buttons separated by a tab.</summary>
+    public static readonly string[] ControlRows =
+    {
+        "Move\tW A S D or the arrow keys\tLeft stick",
+        "Jump\tSpace\tSouth button (A or Cross)",
+        "Switch 2D and 3D\tTab\tNorth button (Y or Triangle)",
+        "Pause\tEsc\tStart",
+    };
 
     /// <summary>The names of the levels in the list, made from the scene names of the build list.</summary>
     public IReadOnlyList<string> LevelNames => levelNames;
@@ -63,14 +75,21 @@ public class MainMenu : MonoBehaviour
 
     void Update()
     {
-        if (IsLevelSelectOpen) UpdateList();
+        if (IsControlsOpen) UpdateControls();
+        else if (IsLevelSelectOpen) UpdateList();
         else UpdateTitle();
     }
 
     void UpdateTitle()
     {
         if (ConfirmPressed()) OpenLevelSelect();
+        else if (ControlsPressed()) OpenControls();
         else if (BackPressed()) Application.Quit(); // Quit does nothing in the editor, and a build closes.
+    }
+
+    void UpdateControls()
+    {
+        if (BackPressed()) CloseControls();
     }
 
     void UpdateList()
@@ -84,6 +103,20 @@ public class MainMenu : MonoBehaviour
     public void OpenLevelSelect()
     {
         IsLevelSelectOpen = true;
+        IsControlsOpen = false;
+        Show();
+    }
+
+    public void OpenControls()
+    {
+        IsControlsOpen = true;
+        IsLevelSelectOpen = false;
+        Show();
+    }
+
+    public void CloseControls()
+    {
+        IsControlsOpen = false;
         Show();
     }
 
@@ -169,6 +202,13 @@ public class MainMenu : MonoBehaviour
         return key || pad;
     }
 
+    static bool ControlsPressed()
+    {
+        bool key = Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame;
+        bool pad = Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame;
+        return key || pad;
+    }
+
     static bool BackPressed()
     {
         bool key = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
@@ -202,7 +242,10 @@ public class MainMenu : MonoBehaviour
         Title.text = "Escape from Grimoire";
         Prompt = UiBuilder.MakeText(titleScreen.transform, "Prompt", 44, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f));
         Prompt.text = "Press Enter or Start to choose a level";
-        UiBuilder.MakeText(titleScreen.transform, "Quit", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -130f)).text = "Esc to quit";
+        UiBuilder.MakeText(titleScreen.transform, "Controls", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -130f)).text = "C or the West button (X or Square) for the controls";
+        UiBuilder.MakeText(titleScreen.transform, "Quit", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -180f)).text = "Esc to quit";
+
+        BuildControlsScreen(canvas.transform);
 
         listScreen = new GameObject("LevelList", typeof(RectTransform));
         listScreen.transform.SetParent(canvas.transform, false);
@@ -221,6 +264,41 @@ public class MainMenu : MonoBehaviour
         hintText = UiBuilder.MakeText(listScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f));
         RefreshAll();
         Show();
+    }
+
+    void BuildControlsScreen(Transform canvas)
+    {
+        controlsScreen = new GameObject("ControlsScreen", typeof(RectTransform));
+        controlsScreen.transform.SetParent(canvas, false);
+        var rect = (RectTransform)controlsScreen.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        UiBuilder.MakeDim(controlsScreen.transform, "Dim", Dim);
+        UiBuilder.MakeText(controlsScreen.transform, "Header", 80, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 360f)).text = "Controls";
+        UiBuilder.MakeText(controlsScreen.transform, "Goal", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 270f)).text = "Collect every page, then reach the exit.";
+
+        // Three columns that start at fixed x, so the table lines up. Each column is a left aligned box, centered at its own x.
+        float[] centers = { -535f, -140f, 400f };
+        float[] widths = { 330f, 440f, 600f };
+        string[] heads = { "Action", "Keyboard", "Gamepad" };
+        for (int c = 0; c < 3; c++) MakeCell("Head" + c, heads[c], centers[c], widths[c], 190f, RowColor);
+        for (int r = 0; r < ControlRows.Length; r++)
+        {
+            string[] cells = ControlRows[r].Split('\t');
+            for (int c = 0; c < 3; c++) MakeCell($"Row{r}Col{c}", cells[c], centers[c], widths[c], 120f - 64f * r, Color.white);
+        }
+        UiBuilder.MakeText(controlsScreen.transform, "SwitchHelp", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -190f)).text = "Switching to 2D flattens the level into a side view. Switching to 3D lets you walk around walls.";
+        UiBuilder.MakeText(controlsScreen.transform, "PauseHelp", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -250f)).text = "In the pause menu R restarts the level and M goes to the main menu.";
+        UiBuilder.MakeText(controlsScreen.transform, "Hint", 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -400f)).text = "Esc or the East button to go back";
+    }
+
+    void MakeCell(string name, string text, float centerX, float width, float y, Color color)
+    {
+        var cell = UiBuilder.MakeText(controlsScreen.transform, name, 36, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(centerX, y));
+        cell.rectTransform.sizeDelta = new Vector2(width, 56f);
+        cell.text = text;
+        cell.color = color;
     }
 
     // The unmarked rows carry the same "> " as the marked row but drawn clear, so every name starts at the same x. The marked row is also bold and white,
@@ -270,7 +348,8 @@ public class MainMenu : MonoBehaviour
 
     void Show()
     {
-        titleScreen.SetActive(!IsLevelSelectOpen);
+        titleScreen.SetActive(!IsLevelSelectOpen && !IsControlsOpen);
         listScreen.SetActive(IsLevelSelectOpen);
+        controlsScreen.SetActive(IsControlsOpen);
     }
 }
