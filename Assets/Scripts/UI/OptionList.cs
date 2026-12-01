@@ -25,10 +25,24 @@ public class OptionList
     public Text TextAt(int index) => texts[index];
     public bool IsEnabled(int index) => enabled[index];
 
+    /// <summary>The font of the choices added after this is set. Null keeps the built in font.</summary>
+    public Font Font { get; set; }
+
+    /// <summary>
+    /// How the choices added after this is set line up. The anchor of a choice is its centre for a centred choice, its right edge
+    /// for a right aligned one and its left edge for a left aligned one, so a column of choices lines up on that edge.
+    /// </summary>
+    public TextAnchor Alignment { get; set; } = TextAnchor.MiddleCenter;
+
+    /// <summary>The color of a choice that is not highlighted.</summary>
+    public Color Idle { get; set; } = IdleColor;
+
     /// <summary>Adds a choice below the parent. The action runs when the choice is clicked.</summary>
     public Text Add(Transform parent, string name, string label, int size, Vector2 anchor, Vector2 position, Action action)
     {
-        var text = UiBuilder.MakeText(parent, name, size, TextAnchor.MiddleCenter, anchor, position);
+        var text = UiBuilder.MakeText(parent, name, size, Alignment, anchor, position);
+        if (Font != null) text.font = Font;
+        text.rectTransform.pivot = new Vector2(PivotX(Alignment), 0.5f);
         // Size the box to the bold highlighted text, the widest form, so the mouse hits the words and not the wide default box.
         text.fontStyle = FontStyle.Bold;
         text.text = Format(true, label);
@@ -79,8 +93,18 @@ public class OptionList
         {
             bool lit = i == Highlighted;
             texts[i].text = Format(lit, labels[i]);
-            texts[i].color = !enabled[i] ? DisabledColor : lit ? Color.white : IdleColor;
+            texts[i].color = !enabled[i] ? DisabledColor : lit ? Color.white : Idle;
             texts[i].fontStyle = lit ? FontStyle.Bold : FontStyle.Normal;
+        }
+    }
+
+    static float PivotX(TextAnchor alignment)
+    {
+        switch (alignment)
+        {
+            case TextAnchor.UpperLeft: case TextAnchor.MiddleLeft: case TextAnchor.LowerLeft: return 0f;
+            case TextAnchor.UpperRight: case TextAnchor.MiddleRight: case TextAnchor.LowerRight: return 1f;
+            default: return 0.5f;
         }
     }
 

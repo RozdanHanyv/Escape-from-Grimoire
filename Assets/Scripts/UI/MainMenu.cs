@@ -3,18 +3,33 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The title screen and the credits. It builds its own canvas, so the MainMenu scene only needs this component on one object.
-// The title has a picture on the left and three choices on the right, Enter, Credit and Exit. Until the picture is set in titleArt, a placeholder frame stands in for it.
+// The title follows the menu design: a black screen with the name of the game at the top left, the picture under it and three choices
+// on the right, Enter, Credit and Exit, in the Annie Use Your Telescope font. Until the picture is set in titleArt, a placeholder frame stands in for it.
 // The menu is for the mouse only. The choice under the pointer is highlighted and a left click picks it. No key and no gamepad button does anything here.
 // Enter loads the first level, Credit opens the credits and Exit quits. Back at the bottom of the credits goes back to the title.
 public class MainMenu : MonoBehaviour
 {
     static readonly Color Dim = new Color(0f, 0f, 0f, 0.85f);
-    static readonly Color TitleDim = new Color(0.06f, 0.05f, 0.12f, 0.65f);
+    // The design has a plain black screen behind the title, so the tint is opaque and the sky of the scene does not show.
+    static readonly Color TitleBackground = Color.black;
     // The placeholder frame is faint, so it reads as an empty slot and not as part of the final design.
     static readonly Color ArtPlaceholderColor = new Color(1f, 1f, 1f, 0.08f);
 
-    // The choices of the title, which sit at the right like in the sketch of the menu.
-    static readonly Vector2 ChoiceAnchor = new Vector2(0.8f, 0.5f);
+    /// <summary>The font of the menu, loaded by name from a Resources folder. The built in font stands in when it is missing.</summary>
+    public const string FontResource = "Fonts/AnnieUseYourTelescope-Regular";
+
+    /// <summary>The name of the game as the title shows it.</summary>
+    public const string GameTitle = "Lost in Grimoire";
+
+    // The places of the design, as fractions of the screen from the bottom left, measured on the 1920 by 1080 frame of the design.
+    // The choices line up on their right edge, like in the design.
+    static readonly Vector2 TitleAnchor = new Vector2(0.11f, 0.78f);
+    const float ChoicesRightEdge = 0.869f;
+    static readonly float[] ChoiceHeights = { 0.665f, 0.483f, 0.293f };
+    static readonly Vector2 ArtMin = new Vector2(0.155f, 0.128f);
+    static readonly Vector2 ArtMax = new Vector2(0.595f, 0.624f);
+    const int TitleSize = 110;
+    const int ChoiceSize = 72;
 
     /// <summary>The positions of the choices in TitleOptions.</summary>
     public const int EnterChoice = 0, CreditChoice = 1, ExitChoice = 2;
@@ -28,8 +43,11 @@ public class MainMenu : MonoBehaviour
     GameObject titleScreen;
     GameObject creditsScreen;
 
-    /// <summary>The name of the game on the title. Its place and size are a first draft, to be laid out with the art.</summary>
+    /// <summary>The name of the game on the title, at the top left.</summary>
     public Text Title { get; private set; }
+
+    /// <summary>The font of every text of the menu, or the built in font when the font asset is missing.</summary>
+    public Font MenuFont { get; private set; }
 
     /// <summary>Enter, Credit and Exit, in the order of EnterChoice, CreditChoice and ExitChoice.</summary>
     public OptionList TitleOptions { get; private set; }
@@ -51,13 +69,15 @@ public class MainMenu : MonoBehaviour
     /// </summary>
     public static readonly string[] CreditLines =
     {
-        "Made by the Escape from Grimoire team",
+        "Made by the " + GameTitle + " team",
         "(team names to come)",
         "",
         "Wizard character: Cute 2D Girl - Wizard by FIVE DUCK GAMES",
-        "Interface sounds by Kenney (www.kenney.nl), CC0",
+        "Sounds by Kenney (www.kenney.nl), CC0",
         "Sky: QMS Cartoon Skybox Pack FREE by Quantum Mana Studio",
         "Music: Tanukichi Adventure by MAKOOTO (OpenTracks)",
+        "Block textures: CrayonCraft by Happy_AlexRO",
+        "Font: Annie Use Your Telescope by Kimberly Geswein (SIL OFL)",
     };
 
     void Awake()
@@ -106,6 +126,12 @@ public class MainMenu : MonoBehaviour
 
     void BuildCanvas()
     {
+        MenuFont = Resources.Load<Font>(FontResource);
+        if (MenuFont == null)
+        {
+            Debug.LogWarning($"MainMenu: no font at Resources/{FontResource}, so the menu uses the built in font.", this);
+            MenuFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
         var canvas = UiBuilder.MakeCanvas(transform, "MainMenuCanvas");
         UiBuilder.EnablePointer(canvas);
         BuildTitleScreen(canvas.transform);
@@ -116,20 +142,24 @@ public class MainMenu : MonoBehaviour
     void BuildTitleScreen(Transform canvas)
     {
         titleScreen = MakeScreen(canvas, "TitleScreen");
-        // The painted sky is bright, so the light text sits on a tint that keeps it above 4.5 to 1. It is drawn first, behind everything else.
-        UiBuilder.MakeDim(titleScreen.transform, "Dim", TitleDim);
+        // The black background of the design. It is drawn first, behind everything else.
+        UiBuilder.MakeDim(titleScreen.transform, "Dim", TitleBackground);
         BuildArt(titleScreen.transform);
 
-        Title = UiBuilder.MakeText(titleScreen.transform, "Title", 56, TextAnchor.MiddleCenter, ChoiceAnchor, new Vector2(0f, 250f));
-        Title.text = "Escape from Grimoire";
+        // The name starts at its anchor and runs to the right, so its left edge stays put whatever its length.
+        Title = UiBuilder.MakeText(titleScreen.transform, "Title", TitleSize, TextAnchor.MiddleLeft, TitleAnchor, Vector2.zero);
+        Title.rectTransform.pivot = new Vector2(0f, 0.5f);
+        Title.font = MenuFont;
+        Title.text = GameTitle;
 
-        TitleOptions = new OptionList();
-        TitleOptions.Add(titleScreen.transform, "Enter", "Enter", 100, ChoiceAnchor, new Vector2(0f, 70f), StartGame);
-        TitleOptions.Add(titleScreen.transform, "Credit", "Credit", 100, ChoiceAnchor, new Vector2(0f, -90f), OpenCredits);
-        TitleOptions.Add(titleScreen.transform, "Exit", "Exit", 100, ChoiceAnchor, new Vector2(0f, -250f), Quit);
+        // In the design every choice is white, so the highlight is the bold face and the "> " in front of it.
+        TitleOptions = new OptionList { Font = MenuFont, Alignment = TextAnchor.MiddleRight, Idle = Color.white };
+        TitleOptions.Add(titleScreen.transform, "Enter", "Enter", ChoiceSize, new Vector2(ChoicesRightEdge, ChoiceHeights[0]), Vector2.zero, StartGame);
+        TitleOptions.Add(titleScreen.transform, "Credit", "Credit", ChoiceSize, new Vector2(ChoicesRightEdge, ChoiceHeights[1]), Vector2.zero, OpenCredits);
+        TitleOptions.Add(titleScreen.transform, "Exit", "Exit", ChoiceSize, new Vector2(ChoicesRightEdge, ChoiceHeights[2]), Vector2.zero, Quit);
     }
 
-    // The slot of the picture on the left half. The art keeps its aspect inside the slot, so a picture of any shape fits without stretching.
+    // The slot of the picture, under the name and left of the choices. The art keeps its aspect inside the slot, so a picture of any shape fits without stretching.
     void BuildArt(Transform parent)
     {
         var artObject = new GameObject("Art");
@@ -137,11 +167,12 @@ public class MainMenu : MonoBehaviour
         Art = artObject.AddComponent<Image>();
         Art.raycastTarget = false;
         var rect = Art.rectTransform;
-        rect.anchorMin = new Vector2(0.04f, 0.1f);
-        rect.anchorMax = new Vector2(0.58f, 0.9f);
+        rect.anchorMin = ArtMin;
+        rect.anchorMax = ArtMax;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
 
         var label = UiBuilder.MakeText(artObject.transform, "Placeholder", 40, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero);
+        label.font = MenuFont;
         label.text = "Character art goes here";
         label.color = new Color(1f, 1f, 1f, 0.6f);
 
@@ -162,11 +193,18 @@ public class MainMenu : MonoBehaviour
     {
         creditsScreen = MakeScreen(canvas, "CreditsScreen");
         UiBuilder.MakeDim(creditsScreen.transform, "Dim", Dim);
-        UiBuilder.MakeText(creditsScreen.transform, "Header", 80, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 330f)).text = "Credits";
+        var header = UiBuilder.MakeText(creditsScreen.transform, "Header", 80, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 330f));
+        header.font = MenuFont;
+        header.text = "Credits";
         for (int i = 0; i < CreditLines.Length; i++)
-            UiBuilder.MakeText(creditsScreen.transform, "Line" + i, 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 200f - 60f * i)).text = CreditLines[i];
+        {
+            // 52 pixels apart, so nine lines end above Back.
+            var line = UiBuilder.MakeText(creditsScreen.transform, "Line" + i, 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 220f - 52f * i));
+            line.font = MenuFont;
+            line.text = CreditLines[i];
+        }
         // Back is a list of one, so it lights up under the pointer like the choices of the title.
-        CreditOptions = new OptionList();
+        CreditOptions = new OptionList { Font = MenuFont, Idle = Color.white };
         CreditOptions.Add(creditsScreen.transform, "Back", "Back", 56, new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), CloseCredits);
     }
 }
