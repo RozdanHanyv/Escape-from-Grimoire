@@ -162,4 +162,73 @@ public class DimensionGateTests
         level.Manager.SetMode(DimensionMode.Mode3D);
         Assert.IsTrue(renderer.enabled, "A 3D gate should be drawn again in 3D.");
     }
+
+    [UnityTest]
+    public IEnumerator TheOutlineOfAGateShowsOnlyInTheViewWhereTheGateIsNotSolid()
+    {
+        yield return StartIn(DimensionMode.Mode3D);
+        var gate = AddGate(DimensionMode.Mode3D);
+        Assert.IsNotNull(gate.Outline, "The gate has no outline.");
+        Assert.IsFalse(gate.Outline.enabled, "The outline of a 3D gate showed in 3D, where the gate itself is drawn.");
+
+        level.Manager.SetMode(DimensionMode.Mode2D);
+        Assert.IsTrue(gate.Outline.enabled, "The outline of a 3D gate did not show in 2D.");
+        Assert.IsFalse(gateObject.GetComponent<Renderer>().enabled, "The gate itself must stay hidden in 2D.");
+
+        level.Manager.SetMode(DimensionMode.Mode3D);
+        Assert.IsFalse(gate.Outline.enabled, "The outline did not hide again in 3D.");
+        Assert.IsTrue(gateObject.GetComponent<Renderer>().enabled);
+    }
+
+    [UnityTest]
+    public IEnumerator TheOutlineFollowsTheBoxOfTheGateAndIsTranslucent()
+    {
+        yield return StartIn(DimensionMode.Mode3D);
+        var gate = AddGate(DimensionMode.Mode3D);
+        var line = gate.Outline;
+        Assert.AreEqual(16, line.positionCount);
+        var box = new Bounds(line.GetPosition(0), Vector3.zero);
+        for (int i = 1; i < line.positionCount; i++) box.Encapsulate(line.GetPosition(i));
+        var cube = gateObject.GetComponent<Renderer>().bounds;
+        Assert.That(Vector3.Distance(box.min, cube.min), Is.LessThan(0.001f), "The outline does not start at the corner of the gate.");
+        Assert.That(Vector3.Distance(box.max, cube.max), Is.LessThan(0.001f), "The outline does not end at the corner of the gate.");
+        Assert.That(line.startColor.a, Is.InRange(0.3f, 0.95f), "The outline should be translucent and not fully hidden.");
+        Assert.IsNull(line.GetComponent<Collider>(), "The outline must not block the player.");
+    }
+
+    [UnityTest]
+    public IEnumerator AGateThatTurnsItsOutlineOffHasNone()
+    {
+        yield return StartIn(DimensionMode.Mode3D);
+        gateObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        gateObject.SetActive(false);
+        gateObject.transform.position = new Vector3(4.5f, FloorTop + 1f, 0.5f);
+        var gate = gateObject.AddComponent<DimensionGate>();
+        typeof(DimensionGate).GetField("showOutline", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(gate, false);
+        gateObject.SetActive(true);
+        Assert.IsNull(gate.Outline, "A gate with showOutline off built an outline.");
+        level.Manager.SetMode(DimensionMode.Mode2D);
+        Assert.IsNull(gateObject.GetComponentInChildren<LineRenderer>());
+    }
+
+    [UnityTest]
+    public IEnumerator TheGatesOfLevelFiveShowTheirOutlineInTheOtherView()
+    {
+        level.Destroy();
+        var bot = new LevelBot();
+        yield return bot.Load("Level5");
+        var gates = Object.FindObjectsByType<DimensionGate>(FindObjectsInactive.Exclude);
+        Assert.AreEqual(12, gates.Length);
+        foreach (var gate in gates)
+        {
+            Assert.IsNotNull(gate.Outline, gate.name + " has no outline.");
+            bool solidHere = DimensionManager.Mode == gate.SolidIn;
+            Assert.AreEqual(!solidHere, gate.Outline.enabled, gate.name + " shows the wrong state in the first view.");
+        }
+        bot.Manager.SetMode(DimensionMode.Mode2D);
+        yield return TestLevel.WaitForTransition();
+        foreach (var gate in gates) Assert.AreEqual(gate.SolidIn != DimensionMode.Mode2D, gate.Outline.enabled, gate.name + " shows the wrong state in 2D.");
+        yield return bot.Unload();
+        level = new TestLevel();
+    }
 }
