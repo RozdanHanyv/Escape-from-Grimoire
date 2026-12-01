@@ -114,6 +114,31 @@ public class MovingPlatformTests
         Assert.IsTrue(level.Player.IsGrounded);
     }
 
+    // The column hangs from the underside of the body and keeps its bottom at a fixed height, whatever height the platform has.
+    [UnityTest]
+    public IEnumerator AColumnReachesFromTheUndersideOfThePlatformDownToItsBottom()
+    {
+        level.Floor(0, 2);
+        level.Start(new Vector3(0.5f, 1.02f, 0.5f));
+        var platform = MakePlatform(new Vector3(6.5f, 4.5f, 0.5f), new Vector3(0f, 3f, 0f), 2f);
+        var body = platform.GetComponentInChildren<BoxCollider>();
+        var columnObject = new GameObject("Column") { layer = LayerMask.NameToLayer("World3D") };
+        columnObject.transform.SetParent(platform.transform, false);
+        var columnBox = columnObject.AddComponent<BoxCollider>();
+        columnBox.size = Vector3.one;
+        columnObject.transform.localScale = new Vector3(1.9f, 1f, 1f);
+        var column = columnObject.AddComponent<PlatformColumn>();
+        column.Configure(body.transform, 0.5f);
+        float until = Time.time + 1.5f;
+        while (Time.time < until)
+        {
+            yield return new WaitForFixedUpdate();
+            Assert.That(columnBox.bounds.min.y, Is.EqualTo(0.5f).Within(0.02f), "The bottom of the column moved.");
+            Assert.That(columnBox.bounds.max.y, Is.EqualTo(body.bounds.min.y).Within(0.02f), "The column does not reach the underside of the platform.");
+        }
+        Assert.That(columnBox.bounds.size.y, Is.GreaterThan(4f), "The column did not follow the platform up.");
+    }
+
     [UnityTest]
     public IEnumerator ThePlayerStopsMovingWithThePlatformAfterAJump()
     {
