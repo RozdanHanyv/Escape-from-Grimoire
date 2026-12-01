@@ -5,7 +5,7 @@ using UnityEngine.TestTools;
 
 // Plays Level6, "Hazard Garden". It has six weave fields. A field is four blocks wide and full of hazards in three of the five lanes, and the two
 // lanes that are free of hazards lie next to each other. In 3D a hazard kills only in its own lane, so the player walks through the field in the
-// free corridor. The corridor is 1.2 blocks wide for the capsule, because a single free lane would leave only 0.1 on each side, which a person cannot hit.
+// free corridor. Two free lanes leave 1.4 blocks for the center of the capsule, which is 0.7 on each side when it walks the middle. A single free lane would leave only 0.2 on each side, which a person cannot hit.
 // In 2D every hazard kills at any depth, so the field is a wall of hazards that is too wide to jump. The scene also has a wall that is solid in 3D, a bridge that exists only in 2D,
 // and a single hazard that is jumped in 2D.
 public class LevelSixTests
@@ -28,13 +28,13 @@ public class LevelSixTests
     }
 
     [UnityTest]
-    public IEnumerator TheLevelHasFivePagesAFinishAndSixCheckpoints()
+    public IEnumerator TheLevelHasFivePagesAFinishAndNineCheckpoints()
     {
         yield return bot.Load(Scene);
         Assert.AreEqual(5, Object.FindObjectsByType<PagePickup>(FindObjectsInactive.Exclude).Length);
         Assert.AreEqual(5, bot.Progress.Total);
         Assert.AreEqual(1, Object.FindObjectsByType<ExitPortal>(FindObjectsInactive.Exclude).Length);
-        Assert.AreEqual(6, Object.FindObjectsByType<Checkpoint>(FindObjectsInactive.Exclude).Length);
+        Assert.AreEqual(9, Object.FindObjectsByType<Checkpoint>(FindObjectsInactive.Exclude).Length);
     }
 
     // Every field has hazards in three lanes and none in its two safe lanes, so a mistake in the build shows up here.
@@ -55,6 +55,25 @@ public class LevelSixTests
             for (int lane = 0; lane < 5; lane++)
                 Assert.AreEqual(lane == SafeLow[f] || lane == SafeLow[f] + 1 ? 0 : 4, lanes[lane], $"Field {f + 1} has the wrong number of hazards in lane {lane}.");
         }
+    }
+
+    // Every hazard of the level lies in a field, apart from the single one behind the wall, and each one is limited to its own lane in 3D.
+    [UnityTest]
+    public IEnumerator EveryHazardIsInAFieldOrIsTheSingleOneAndKillsOnlyInItsLaneIn3D()
+    {
+        yield return bot.Load(Scene);
+        int hazards = 0;
+        foreach (var zone in Object.FindObjectsByType<DeathZone>(FindObjectsInactive.Exclude))
+        {
+            if (zone.GetComponent<BoxCollider>().size.y > 0.6f) continue;
+            hazards++;
+            float x = zone.transform.position.x;
+            bool inField = false;
+            foreach (float first in FieldX) if (x > first && x < first + 4f) inField = true;
+            Assert.IsTrue(inField || Mathf.Approximately(x, 39.5f), "A hazard at x " + x + " is outside every field.");
+            Assert.IsTrue(zone.LimitsDepthIn3D, "The hazard at x " + x + " kills in every lane in 3D.");
+        }
+        Assert.AreEqual(6 * 12 + 1, hazards, "The level has a different number of hazards.");
     }
 
     // Walks a field in one lane and view, from 1.5 blocks before it to 1.5 blocks after it.
