@@ -80,9 +80,68 @@ public class AudioFeedbackTests
         // The test player is built without the respawn component, so add it like the prefab has it.
         var respawn = level.Player.gameObject.AddComponent<PlayerRespawn>();
         int before = AudioFeedback.Instance.PlayCount;
+        int deaths = AudioFeedback.Instance.CountOf(AudioCue.Death);
         respawn.Respawn();
-        Assert.AreEqual(before + 1, AudioFeedback.Instance.PlayCount, "The respawn played no sound.");
+        // The fall makes the hit of the death first and then the sound of the new start.
+        Assert.AreEqual(before + 2, AudioFeedback.Instance.PlayCount, "The respawn did not play the death and the respawn sound.");
+        Assert.AreEqual(deaths + 1, AudioFeedback.Instance.CountOf(AudioCue.Death), "The respawn played no death sound.");
         Assert.AreEqual(AudioCue.Respawn, AudioFeedback.Instance.LastCue);
+    }
+
+    [UnityTest]
+    public IEnumerator AJumpPlaysTheJumpSoundOnceAndTheLandingPlaysTheLandSound()
+    {
+        yield return StartLevel();
+        int jumps = AudioFeedback.Instance.CountOf(AudioCue.Jump);
+        int lands = AudioFeedback.Instance.CountOf(AudioCue.Land);
+        level.Player.debugJump = true;
+        yield return new WaitForSeconds(0.15f);
+        Assert.AreEqual(jumps + 1, AudioFeedback.Instance.CountOf(AudioCue.Jump), "The jump played no sound, or more than one.");
+        Assert.AreEqual(lands, AudioFeedback.Instance.CountOf(AudioCue.Land), "The land sound played while the player was still in the air.");
+        yield return new WaitForSeconds(0.2f);
+        yield return level.WaitForGround();
+        yield return new WaitForFixedUpdate();
+        Assert.AreEqual(lands + 1, AudioFeedback.Instance.CountOf(AudioCue.Land), "The landing after the jump played no sound, or more than one.");
+        Assert.AreEqual(jumps + 1, AudioFeedback.Instance.CountOf(AudioCue.Jump));
+    }
+
+    [UnityTest]
+    public IEnumerator AStartOnTheFloorPlaysNoLandSound()
+    {
+        int lands = AudioFeedback.Instance.CountOf(AudioCue.Land);
+        yield return StartLevel();
+        yield return new WaitForSeconds(0.3f);
+        Assert.AreEqual(lands, AudioFeedback.Instance.CountOf(AudioCue.Land), "A start on the floor played the land sound.");
+    }
+
+    [UnityTest]
+    public IEnumerator WalkingPlaysAFootstepEveryStepLengthAndStandingPlaysNone()
+    {
+        level.Floor(0, 40);
+        level.Start(Spawn);
+        yield return level.WaitForGround();
+        int steps = AudioFeedback.Instance.CountOf(AudioCue.Footstep);
+        yield return new WaitForSeconds(0.5f);
+        Assert.AreEqual(steps, AudioFeedback.Instance.CountOf(AudioCue.Footstep), "Standing still played a footstep.");
+        level.Player.debugMove = Vector2.right;
+        yield return new WaitForSeconds(1.5f);
+        level.Player.debugMove = Vector2.zero;
+        // The speed is 5 blocks a second and the step is 1.6 blocks, so 1.5 seconds with the start up make 3 or 4 steps.
+        int walked = AudioFeedback.Instance.CountOf(AudioCue.Footstep) - steps;
+        Assert.That(walked, Is.InRange(3, 5), "The number of footsteps does not fit the distance that the player walked.");
+    }
+
+    [UnityTest]
+    public IEnumerator NoFootstepSoundPlaysInTheAir()
+    {
+        yield return StartLevel();
+        level.Player.debugMove = Vector2.right;
+        level.Player.debugJump = true;
+        yield return new WaitForSeconds(0.1f);
+        int steps = AudioFeedback.Instance.CountOf(AudioCue.Footstep);
+        yield return new WaitForSeconds(0.2f);
+        level.Player.debugMove = Vector2.zero;
+        Assert.AreEqual(steps, AudioFeedback.Instance.CountOf(AudioCue.Footstep), "A footstep played while the player was in the air.");
     }
 
     [UnityTest]

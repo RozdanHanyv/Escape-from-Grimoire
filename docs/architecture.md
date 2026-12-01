@@ -20,7 +20,7 @@ The game is one level that can be played in two ways. In 3D mode the player walk
 | `MainMenu` | The `MainMenu` scene | Shows the title and a list of the levels, and loads the level that the player picks. |
 | `LevelCatalog` | A static class | Holds the title of each level for the level list and the corner of the level. |
 | `DimensionGate` | A block outside the `Grid` | Makes a block solid and visible in only one of the two views. |
-| `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a respawn, a page, a refused exit and the end of a level. |
+| `AudioFeedback` | Creates itself when play starts | Plays a short sound for a switch, a refused switch, a death, a respawn, a jump, a landing, a footstep, a page, a refused exit and the end of a level. |
 | `MusicPlayer` | Creates itself when play starts | Loops one music track in every scene, with a short fade-in. |
 | `SettingsMenu` | Creates itself when play starts | Shows the settings screen from the title or the pause menu. It sets the music volume, the effects volume, fullscreen and the camera shake. |
 
@@ -150,12 +150,16 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 | --- | --- |
 | `DimensionManager.Changed` to 2D or to 3D | `SwitchTo2D`, `SwitchTo3D` |
 | `DimensionManager.ToggleBlocked` | `SwitchRefused` |
+| `PlayerRespawn.Died`, raised before the player is moved | `Death` |
 | `PlayerRespawn.Respawned` | `Respawn` |
+| `PlayerController.Jumped` | `Jump` |
+| `PlayerController.Landed`, after at least 0.2 seconds in the air | `Land` |
+| `PlayerController.Stepped`, every 1.6 blocks walked on the ground | `Footstep` |
 | `LevelProgress.PagesChanged` with a higher count | `PageCollected` |
 | `LevelProgress.ExitRefused` | `ExitRefused` |
 | `LevelProgress.Completed` | `LevelComplete` |
 
-- Each cue maps to a clip that is loaded by name from `Resources/Audio`. The clips are in `Assets/ThirdParty/KenneyInterfaceSounds/Resources/Audio`, see `docs/credits.md`. To change a sound, replace the file or change its path in `ClipPaths`.
+- Each cue maps to a clip that is loaded by name from `Resources/Audio`. The clips are in the `Resources/Audio` folders of `Assets/ThirdParty/KenneyInterfaceSounds`, `KenneyImpactSounds` and `KenneyRpgAudio`, see `docs/credits.md`. A footstep rotates through three clips and plays at half volume, and a landing plays at 0.8 of the volume. A death plays its hit and then the respawn sound in the same frame. There is no sound for the lifts, because neither pack has a clip that loops. To change a sound, replace the file or change its path in `ClipPaths`.
 - A missing clip logs one warning at start and that cue stays silent. The cue still counts as played, so the event tests do not need the audio files.
 - The source plays one shot clips and ignores `Time.timeScale`, so the sound of the end of a level is heard while the game is stopped.
 - The first announcement of `PagesChanged` at the start of a level does not play a sound, because the count did not rise.
