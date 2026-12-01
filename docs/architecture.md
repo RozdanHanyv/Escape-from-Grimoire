@@ -134,7 +134,7 @@ A level scene can hold a `LevelProgress`, a few `PagePickup` objects, an `ExitPo
 - An `ExitPortal` is a trigger that calls `LevelProgress.TryComplete`. With `requireAllPages` on, which is the default, it raises `ExitRefused` while pages are missing. Otherwise the level is complete once, and `Completed` is raised.
 - Completing the level sets `Time.timeScale` to 0, so the player, the pages and the physics stop. `LevelProgress` restores the old value when it is destroyed. The transition and the shake use unscaled time, so a switch of the view still plays on the end screen. The camera follow uses scaled time and stands still.
 - A collected page stays collected after a respawn, because the pages are only reset when the scene reloads. A page that appears after `Start` is counted when it is collected and raises the total.
-- `LevelHud` builds its own canvas with the legacy `Text` component and the built in font, so a scene needs no UI objects. It shows the page count, a hint for two and a half seconds when the exit is refused, and the end screen. `R` or the Start button of a gamepad reloads the scene.
+- `LevelHud` builds its own canvas with the legacy `Text` component and the built in font, so a scene needs no UI objects. It shows the page count, a hint for two and a half seconds when the exit is refused, and the end screen. On the end screen `R` or the Start button of a gamepad reloads the scene, `Enter` or the South button loads the next level, and `M` or the East button loads the `MainMenu` scene. The next level is the next scene of the build list that is not the menu and not `LevelTest`, and the last level has no next level, so its end screen does not offer one. A level without a page counter shows no counter.
 
 The triggers need the same care as a `Checkpoint`. They must stay off the `World3D` and `Flat2D` layers, and the volume must reach the Z position of the player in the 2D view.
 
@@ -161,7 +161,7 @@ The triggers need the same care as a `Checkpoint`. They must stay off the `World
 
 `PauseMenu` creates itself after the first scene loads and keeps one instance across scene loads, like `AudioFeedback`. `Esc` or the Start button pauses a level and resumes a paused one. While paused, `R` restarts the level and `M` loads the scene named `MainMenu`.
 
-- A level can be paused only when a `DimensionManager` exists and the level is not complete. The main menu has no manager, and the end screen has its own restart key, so neither one can be paused.
+- A level can be paused only when a `DimensionManager` exists and the level is not complete. The main menu has no manager, and the end screen has its own keys, so neither one can be paused.
 - Pausing stores `Time.timeScale`, sets it to 0 and pauses the audio. Resuming restores the stored value. The player, the platforms and the physics stop with the clock.
 - The switch action of the input system is ignored while paused, and `PlayerController` does not remember a jump press while the clock is stopped. Without that guard the press would be used when the game goes on.
 - Loading any scene ends the pause. The pause menu then sets the clock to 1 and hides itself, so a restart or the menu never starts with a stopped clock.

@@ -4,13 +4,25 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The on screen text of a level. It builds its own canvas, so a scene only needs this component on any object.
-// It shows the page count, a hint when the exit is closed, and the end screen with a restart key.
+// It shows the page count, a hint when the exit is closed, and the end screen.
+// The end screen offers R or Start to play again, Enter or the South button for the next level when there is one, and M or the East button for the main menu.
 public class LevelHud : MonoBehaviour
 {
     [SerializeField] float hintSeconds = 2.5f;
 
     Text pageText, centerText, restartText;
     float hintUntil = float.NegativeInfinity;
+
+    const int UseActiveScene = -2;
+
+    /// <summary>The build index of the level that this HUD belongs to. It is the active scene unless it is set before the level ends. A test sets it.</summary>
+    public int CurrentBuildIndex { get; set; } = UseActiveScene;
+
+    /// <summary>The build index that Enter loads on the end screen, or -1 when this is the last level.</summary>
+    public int NextLevelBuildIndex { get; private set; } = -1;
+
+    /// <summary>The text of the end screen under the message, empty before the level ends.</summary>
+    public string EndScreenText => restartText.text;
 
     void Awake() => BuildCanvas();
 
@@ -33,8 +45,13 @@ public class LevelHud : MonoBehaviour
         // The hint is timed with unscaled time, because the clock stops when the level ends.
         if (centerText.text.Length > 0 && !restartText.enabled && Time.unscaledTime > hintUntil) centerText.text = string.Empty;
 
-        if (LevelProgress.Instance != null && LevelProgress.Instance.IsComplete && RestartPressed()) Restart();
+        if (LevelProgress.Instance == null || !LevelProgress.Instance.IsComplete) return;
+        if (RestartPressed()) Restart();
+        else if (NextLevelBuildIndex >= 0 && NextPressed()) Load(NextLevelBuildIndex);
+        else if (MenuAvailable && MenuPressed()) Load(PauseMenu.MenuScene);
     }
+
+    static bool MenuAvailable => Application.CanStreamedLevelBeLoaded(PauseMenu.MenuScene);
 
     // A level without pages has nothing to count, so the counter stays empty there.
     void OnPagesChanged(int collected, int total) => pageText.text = total > 0 ? $"Pages {collected}/{total}" : string.Empty;
@@ -48,7 +65,12 @@ public class LevelHud : MonoBehaviour
     void OnCompleted()
     {
         centerText.text = "You escaped";
-        restartText.text = "Press R or Start to play again";
+        int current = CurrentBuildIndex == UseActiveScene ? SceneManager.GetActiveScene().buildIndex : CurrentBuildIndex;
+        NextLevelBuildIndex = MainMenu.FindNextLevel(current);
+        var lines = new System.Collections.Generic.List<string> { "R or Start to play again" };
+        if (NextLevelBuildIndex >= 0) lines.Add("Enter or the South button for the next level");
+        if (MenuAvailable) lines.Add("M or the East button for the main menu");
+        restartText.text = string.Join("\n", lines);
         restartText.enabled = true;
     }
 
@@ -57,6 +79,32 @@ public class LevelHud : MonoBehaviour
         bool key = Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame;
         bool pad = Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame;
         return key || pad;
+    }
+
+    static bool NextPressed()
+    {
+        bool key = Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame;
+        bool pad = Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame;
+        return key || pad;
+    }
+
+    static bool MenuPressed()
+    {
+        bool key = Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame;
+        bool pad = Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame;
+        return key || pad;
+    }
+
+    static void Load(int buildIndex)
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(buildIndex);
+    }
+
+    static void Load(string sceneName)
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(sceneName);
     }
 
     static void Restart()
@@ -74,7 +122,7 @@ public class LevelHud : MonoBehaviour
         pageText.text = string.Empty;
         centerText = UiBuilder.MakeText(canvasObject.transform, "Message", 72, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f));
         centerText.text = string.Empty;
-        restartText = UiBuilder.MakeText(canvasObject.transform, "Restart", 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f));
+        restartText = UiBuilder.MakeText(canvasObject.transform, "Restart", 36, TextAnchor.UpperCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -50f));
         restartText.enabled = false;
     }
 }
