@@ -133,4 +133,12 @@ sealed class LevelBot
         NUnit.Framework.Assert.AreEqual(0, Respawns, "The player fell or was hit on the way to the " + where + ".");
         NUnit.Framework.Assert.That(Position.x, NUnit.Framework.Is.GreaterThanOrEqualTo(x - 0.05f), "The player stopped at x " + Position.x + " before the " + where + ".");
     }
+
+    /// <summary>Walks sideways in Z to a lane and stops within 0.1 of its middle. A weave field leaves a gap of only 0.2 between the capsule and the next lane.</summary>
+    public IEnumerator ToLane(float laneZ)
+    {
+        float direction = Position.z > laneZ ? -1f : 1f;
+        yield return Walk(new Vector2(0f, direction), 3f, () => direction < 0f ? Position.z <= laneZ + 0.1f : Position.z >= laneZ - 0.1f);
+        NUnit.Framework.Assert.That(Position.z, NUnit.Framework.Is.EqualTo(laneZ).Within(0.15f), "The player did not stop in lane " + laneZ + ".");
+    }
 }

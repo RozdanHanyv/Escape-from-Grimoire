@@ -238,47 +238,38 @@ public class LevelFiveTests
         }
     }
 
-    // Walks right until x, then checks that the player got there and did not fall or touch a spike. A Walk that runs out of time is silent,
-    // so without this a stalled player would only fail later at an unrelated page.
-    IEnumerator ReachX(float x, string where, float seconds)
-    {
-        yield return bot.Walk(Vector2.right, seconds, () => bot.Position.x >= x || bot.Respawns > 0);
-        Assert.AreEqual(0, bot.Respawns, "The player fell or was hit on the way to the " + where + ".");
-        Assert.That(bot.Position.x, Is.GreaterThanOrEqualTo(x - 0.05f), "The player stopped at x " + bot.Position.x + " before the " + where + ".");
-    }
-
     // Plays the whole level from the start to the exit in one go, so a seam between two sections cannot be broken without a test failing.
-    [UnityTest]
+    [UnityTest, Category("WholeLevel")]
     public IEnumerator TheWholeLevelCanBePlayedFromTheStartToTheExit()
     {
         yield return bot.Load(Scene);
         // Walls A to C. 2D for the Gate3D walls and 3D for the Gate2D wall between them, switching on the plain floor.
         yield return Switch(true);
-        yield return ReachX(19.5f, "x 19.5", 8f);
+        yield return bot.ReachX(19.5f, "x 19.5", 8f);
         yield return Switch(false);
-        yield return ReachX(25.5f, "x 25.5", 8f);
+        yield return bot.ReachX(25.5f, "x 25.5", 8f);
         Assert.AreEqual(1, bot.Progress.Collected, "Page 1 was not collected between the walls.");
         yield return Switch(true);
-        yield return ReachX(35f, "x 35", 8f);
+        yield return bot.ReachX(35f, "x 35", 8f);
         // The pit with the 2D bridge, the island with page 2, then the pit with the 3D bridge.
-        yield return ReachX(46f, "x 46", 10f);
+        yield return bot.ReachX(46f, "x 46", 10f);
         Assert.AreEqual(2, bot.Progress.Collected, "Page 2 was not collected on the island.");
         yield return Switch(false);
-        yield return ReachX(57f, "x 57", 8f);
+        yield return bot.ReachX(57f, "x 57", 8f);
         // The 2D stair up to the ledge, then the 3D pass through the wall on the ledge and page 3.
         yield return Switch(true);
         yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 67f && bot.Player.IsGrounded, 0.5f);
         Assert.That(bot.Position.y, Is.GreaterThan(3.9f), "The stair did not lead onto the ledge.");
-        yield return ReachX(69.5f, "x 69.5", 4f);
+        yield return bot.ReachX(69.5f, "x 69.5", 4f);
         yield return Switch(false);
         yield return bot.Walk(Vector2.right, 6f, () => bot.Progress.Collected >= 3);
         Assert.AreEqual(3, bot.Progress.Collected, "Page 3 was not collected on the ledge.");
         yield return bot.Walk(Vector2.right, 8f, () => bot.Position.x >= 82f && bot.Player.IsGrounded);
         // The last three walls.
         yield return Switch(true);
-        yield return ReachX(88f, "x 88", 8f);
+        yield return bot.ReachX(88f, "x 88", 8f);
         yield return Switch(false);
-        yield return ReachX(93f, "x 93", 6f);
+        yield return bot.ReachX(93f, "x 93", 6f);
         yield return Switch(true);
         yield return bot.Walk(Vector2.right, 10f, () => bot.Progress.IsComplete);
         Assert.AreEqual(0, bot.Respawns, "The player fell during the run.");
