@@ -320,13 +320,17 @@ public class MainMenuTests
         var menu = MakeMenu();
         var lines = new System.Collections.Generic.List<UnityEngine.UI.Text>();
         foreach (var text in Child(menu, "ControlsScreen").GetComponentsInChildren<UnityEngine.UI.Text>(true))
-            if (!text.name.StartsWith("Head") && !text.name.StartsWith("Row")) lines.Add(text);
+        {
+            // The cells of the table are Head0 to Head2 and Row0Col0 and so on. The header line "Header" is a centered line like the rest.
+            bool cell = (text.name.StartsWith("Head") && char.IsDigit(text.name[text.name.Length - 1])) || text.name.StartsWith("Row");
+            if (!cell) lines.Add(text);
+        }
         Assert.Greater(lines.Count, 5);
         for (int i = 0; i < lines.Count; i++)
             for (int j = i + 1; j < lines.Count; j++)
             {
                 float gap = Mathf.Abs(lines[i].rectTransform.anchoredPosition.y - lines[j].rectTransform.anchoredPosition.y);
-                Assert.That(gap, Is.GreaterThanOrEqualTo(40f), lines[i].name + " and " + lines[j].name + " are drawn over each other.");
+                Assert.That(gap, Is.GreaterThanOrEqualTo(48f), lines[i].name + " and " + lines[j].name + " are drawn over each other.");
             }
     }
 
